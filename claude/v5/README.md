@@ -434,6 +434,61 @@ Backups, all in /private/tmp/claude-501/s/570068356735/scratchpad/r12/:
 - work-before-example.tex (before the new example);
 - appendix-A.tex.
 
+## Twenty-second round (cube reverted to two squares; "Morley's"; 2026-12-10, 12:21)
+
+- Every Transfer Lemma cube (p. 9, p. 15, any future one) is back to its top and bottom squares: solid $f$ (resp. $f'$, $h$) in front, the dashed restriction $Y \dashrightarrow Y$ (resp. $\ulcorner Y \urcorner \dashrightarrow \ulcorner Y \urcorner$) behind, and inclusion signs $Y \subseteq X$, $\ulcorner Y \urcorner \subseteq X'$ on all four depth edges; hooked verticals $Y \to \ulcorner Y \urcorner$.
+  Red path: the left vertical and the dashed bottom restriction, as in the back-face squares. No diagonals, no small $y$ (rounds 20–21 undone).
+- Prose: "the cube in the margin commutes wherever its red path is defined, where the dashed arrows are the partial maps $f$ and $f'$ restricted to $Y$ and $\ulcorner Y \urcorner$"; "Then the cube is just its back face"; "The back face of the \TransL{} cube"; "The red path is defined where $h$ avoids $\ulcorner \bot \urcorner$; by the dichotomy, the cube commutes there."
+- "Morleys" is now spelled "Morley's" throughout (13 places).
+- Checks: 26 pages, no overfull boxes, no margin overflow, no overlapping notes; Definition 3 on p. 5.
+
+## Twenty-first round (the cube, corrected; 2026-12-10, midday)
+
+- The twentieth round misread "the dashed arrow from the LEFT X to Y": it is a diagonal across the face, to the right $Y$. Every Transfer Lemma cube (p. 9, p. 15, and any future one) now has:
+  - top-left node a small $y$ (the cube is read for one $y \in Y$ at a time), with $X \ni y$ and a plain red arrow $y \to \ulcorner Y \urcorner$;
+  - inclusion signs on all other depth edges: $Y \subseteq X$ on the right, $\ulcorner Y \urcorner \subseteq X'$ on both left and right (rotated `\supseteq`/`\ni` labels on tikz-cd phantom arrows from the $X$ side);
+  - dashed diagonals $X \dashrightarrow Y$ (left $X$ to right $Y$) and, red, $X' \dashrightarrow \ulcorner Y \urcorner$: $f$ and $f'$ with values restricted to $Y$ and $\ulcorner Y \urcorner$;
+  - no back horizontal edges (each was an inclusion followed by a diagonal, and the arrowheads collided);
+  - red path $y \to \ulcorner Y \urcorner \subseteq X' \dashrightarrow \ulcorner Y \urcorner$.
+- Prose: "That is, for every $y \in Y$ the cube in the margin commutes if its red path is defined, where the dashed arrows are the partial maps $f$ and $f'$, with values restricted to $Y$ and $\ulcorner Y \urcorner$."
+  Typical use: "Then the cube reduces to a square". §7 note: "For $Y = Y_1$ and $\ulcorner Y \urcorner = X'$, the \TransL{} cube reduces to this square". Claim 12 note: "The red path is defined if $\ulcorner y \urcorner h \neq \ulcorner \bot \urcorner$; by the dichotomy, the cube then commutes."
+- Checks: 26 pages, no overfull boxes, no margin overflow, no overlapping notes.
+
+## Twentieth round (the user's two items; 2026-12-10, 11:33)
+
+- Cubes, now the convention for every Transfer Lemma cube (the user: "and any future ones"): on the top and bottom faces, the dashed partial identity goes back from the left $X$ to $Y$ (and from the left $X'$ to $\ulcorner Y \urcorner$); the inclusion signs $Y \subseteq X$ and $\ulcorner Y \urcorner \subseteq X'$ sit on the right diagonals.
+  The red path is now the left vertical $Y \to \ulcorner Y \urcorner$ followed by the dashed bottom back edge $\ulcorner Y \urcorner \dashrightarrow \ulcorner Y \urcorner$ ($f'$, resp. $h$, restricted), which is defined exactly where $\ulcorner y \urcorner f' \in \ulcorner Y \urcorner$; this matches the red path of the back-face squares (Typical use; §7).
+  Applied to the Transfer Lemma cube (p. 9) and the Claim 12 cube (p. 15). (Superseded by the twenty-first round: a misreading.)
+- Claim 12 cylinders (p. 16): the route of $z$ under $g$ (over the upper cylinder to $x^\pi$, down to $y^\pi$, under the lower cylinder, up to $zg$) is highlighted in light red and labelled $g$; the note says "$g$ takes $z$ once around each cylinder (highlighted), back to $X_i$".
+- Checks: 26 pages, no overfull boxes, no margin overflow, no overlapping notes.
+
+## Nineteenth round (the user's three items; 2026-12-10, 08:57)
+
+- Before Definition 3: "In model-theoretic terms, the dimension of $X$ is its Morley rank, which we can refine by its Morley degree."
+  The gloss "the number of its orbits of top dimension" is left to Definition 3 itself, which keeps the sentence to two lines and Definition 3 on p. 5.
+- Transfer Lemma cube: the inclusions $Y \subseteq X$ and $\ulcorner Y \urcorner \subseteq X'$ are now rotated inclusion signs (tikz-cd phantom arrows from $X$ with a sloped `\supseteq`, so the open side faces $X$), the lower one red as part of the red path.
+  The partial identities back from $X$ to $Y$ and from $X'$ to $\ulcorner Y \urcorner$ stay diagonal dashed arrows.
+- §3 roadmap: the two-sentence legend before the figure is gone; only the heading "Roadmap." remains.
+- Checks: 26 pages, no overfull boxes, no margin overflow, no overlapping notes.
+
+## Eighteenth round (the user's four items; 2026-12-10, morning)
+
+On branch jingjie/mt26-rewrite only; main untouched. Not committed.
+
+1. **Morleys.** §1.3 is now "Morley rank and degree". Before Definition 3: "the dimension of X is its Morley rank, and the number of its orbits of top dimension is its Morley degree". Definition 3: "the *Morleys* of X are μ(X) = (dim X, deg X), ordered lexicographically". Every other "(Morley) measure" in the prose became "Morleys" (§3 "induction on the Morleys of Σ", "lowers the Morleys", "keep the full Morleys", "have Morleys (r, d)", "no larger Morleys", "whose Morleys are"). The label cl:quotient-measure is unchanged (internal).
+2. **Fixing Lemma (a)** proof: "(i) ⇒ (ii) ⇒ (iii) ⇒ (iv) ⇒ (v) is immediate. The work is in (v) ⇒ (i)." The "Rolled up" cylinder is gone from the (d) note (the zigzag stays).
+3. **§3 note and examples.**
+   - The two-lines RUNNING note and its "proof in reverse" are replaced by a **Roadmap** note at "Call": a ladder like the Remark 29 tree on the last page, read top-down §4 → §7, each stage reducing to the one above. Each stage has a small icon of how generators act on generic points (rows = objects, shaded = generic points, red = generators): §4 straight down ("generic points only renamed"); §5 shuffled onto the shaded part ("top, i.e. generic points onto generic points; strong objects"); §6 the a, b swap of a non-strong object ("top; objects may not be strong"); §7 squashed to a point ("all generators; low ones squash generic points"). Blue arrows up the left edge: "cut composites into blocks", "name the supports", "top generators only"; red IH labels: "quotient out generic points: dim drops, IH" above §4, "restrict the rest to images: μ drops, IH" below §7. Uses section numbers, not theorem numbers.
+   - The round-11 per-section flagship examples are back (recovered from VS Code local history, snapshot of 8 Dec 22:31), with letters A/B and ⩽ updated: §4 RUNNING q_abc / L_abc (Renaming note, canonical-action sentence, f/Z note, Claim 11 exits, §4.2 sentence); §5 top/low del_a vs const_⊥ (now at the definition of top, p. 18), RUNNING (s, e_bc) at "Throughout this section", X* example at "For a morphism"; §6 A ∖ {a, b} naming; §7 Σ = {q_abc} and "In the example above" in the Γ′ note. The §7 note lost its 4.25-line raise.
+   - New sentence after the canonical-action example: the non-generic point (a, c) goes to (b′, b) for b′ ≠ b, whereas every π with L_abc^π = L_a′b′c′ sends it to (a′, c′).
+   - Removed everywhere: X_ab, N_ab, s_ab, m_abc, const_ab, the blocks, the keep/swap notes.
+4. **Figures.**
+   - p. 14: f_j/X_n is a squiggly line (decorations.pathmorphing, snake, post length 1.5pt so arrow tips stay straight); legend too.
+   - p. 16: y labelled above its point (no longer touching the right face); y^π above right (off the X_i^π line).
+   - p. 20 (now the (s, e_bc) X* figure): the in order / reversed swap is a straight two-headed arrow labelled s*; the (b, c) → (c, b) arrow is an explicit out/in curve with no shortening; labels (b, c), (c, b) moved inside the square. The §6 naming swap is also a straight two-headed arrow. Lesson: short bent arrows with shorten or bend produce askew heads; use straight arrows, or out/in curves spanning ≥ 0.6cm without shortening.
+
+Layout: the trap examples note moved from item 1 to "Similarly, an endomorphism … is a leak" (item 1 now ends p. 7; anchored in item 2 it overlapped the leak note). New tool ../memory/tools/overlapcheck.py flags margin words drawn over each other (layoutcheck.py misses this). 26 pages, no overfull boxes, no overflow, no overlaps, no bare page; linebreak.py pixel-identical. Date line "10 December 2026, 08:34". Backups aux/backups/r18-before.tex, r18-final.tex.
+
 ## Seventeenth round (slanted inequalities; a review of the whole file; 2026-12-10)
 
 **\leqslant, \geqslant.** At the user's request, every \leq (40) and \geq (13) became \leqslant and \geqslant; two source lines past 110 characters were split (PDF unchanged).
