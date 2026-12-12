@@ -65,16 +65,16 @@
 
 \begin{document}
 
-\title{Which automata are monoids? -- no traps}
+\title{Which automata are monoids? -- no traps (or leaks)}
 \date{Michaelmas Term '26 -- 10 December 2026, 12:21}
 \author{{Mikołaj Bojańczyk}, {Arka Ghosh}, {Bartek Klin},
-and {Jingjie Yang} (Acknowledgements: Aidan Healy?; Claude Opus 5.5)}
+and Jingjie Yang* (Acknowledgements: Aidan Healy?; Claude Opus 5.5*)}
 \maketitle
 
 
-Work in the category of orbit-finite finitely supported sets and finitely supported functions between them.
-(Really, these sets are subsets of some ``monster'' equivariant orbit-finite set,
-which gets larger through the proof.)
+Work in the category of orbit-finite sets and finitely supported functions between them.
+(Really, these sets are subsets of some ``monster'' equivariant orbit-finite set, which gets larger through the proof.
+Note also that our definition of an orbit-finite set requires the set itself and all its elements to be finitely supported.)
 We have
 \[
     (X \xrightarrow{f} Y)^\pi = (X^\pi \xrightarrow{f^\pi} Y^\pi : x^\pi \mapsto (x f)^\pi)
@@ -85,7 +85,7 @@ where we need $\supp(Y)$ as well, we add it explicitly.
 
 \marginnote{\emph{RUNNING example.}
 $X = \A \sqcup \{\bot\}$; $\del_a \colon X \to X$ sends $a$ to $\bot$ and fixes all else.
-So $\supp(\del_a) = \{a\}$, $\del_a^\pi = \del_{a^\pi}$, and $\Sigma = \{\del_a : a \in \A\}$ is one orbit.
+So $\supp(\del_a) = \{a\}$, ${\del_a}^\pi = \del_{a^\pi}$, and $\Sigma = \{\del_a : a \in \A\}$ is one orbit.
 For distinct $a_1, \dots, a_n$:
 $\supp(\del_{a_1} \cdots \del_{a_n}) = \{a_1, \dots, a_n\}$, the atoms sent to $\bot$;
 so $\gen{\Sigma}$ is orbit-infinite, as $\sizeOf{\supp(f^\pi)} = \sizeOf{\supp(f)}$.\par\smallskip
@@ -119,8 +119,8 @@ so $\gen{\Sigma}$ is orbit-infinite, as $\sizeOf{\supp(f^\pi)} = \sizeOf{\supp(f
 \end{tikzpicture}
 
 By contrast, $\const_a \colon X \to X$ sends every atom to $a$ and fixes $\bot$;
-as $\const_a \const_b = \const_b$, the $\const_a$ generate only $\id_X$ and the $\const_a$:
-orbit-finite.\par\smallskip
+as $\const_a \const_b = \const_b$, the $\const_a$ generate only $\id_X$ and the $\const_a$'s
+-- forming $2$ orbits only.\par\smallskip
 \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
   \foreach \r in {0,1,2}
     \draw[gray] (0,-0.55*\r) -- (2.3,-0.55*\r);
@@ -156,65 +156,77 @@ The question is: (when) are there orbit-finitely many morphisms?
 %==========================================================================
 \section{Preliminaries}\label{sec:prelim}
 
-Throughout, $a, b, c$ are atoms, $\vec a, \vec b, \vec c$ are tuples of atoms,
-and $A, B, C$ are finite sets of atoms;
-$X, Y, Z$ are orbit-finite finitely supported sets, and $x, y, z$ are their elements;
-$f, g, h$ are functions or morphisms, and $\Sigma, \Delta, \Gamma$ are sets of morphisms;
+Throughout, $a, b, c$ are atoms, 
+$\vec a, \vec b, \vec c$ tuples of atoms,
+and $A, B, C$ finite sets of atoms;
+$X, Y, Z$ are orbit-finite nominal sets, 
+and $x, y, z$ their elements;
+$f, g, h$ are functions or morphisms, 
+and $\Sigma, \Delta, \Gamma$ sets of morphisms;
 and $\pi, \sigma, \tau$ are permutations of $\A$.
 Decorated letters, such as $X'$, $X_i$ or $f^*$, follow the same pattern.
 
-\subsection{Orbits}
+\subsection{Orbits}\label{subsec:prelim-orbits}
 Every finitely supported $x$ has a least support, written $\supp(x)$:
 a finite $A \subseteq \A$ supports $x$ iff $A \supseteq \supp(x)$.
 For a finite set $A \subseteq \A$ of atoms,
 let $\Aut_A(\A) = \{\pi \in \Aut(\A) : \text{$\pi$ fixes every atom of $A$}\}$.
 For a finitely supported $x$, we write
 \[
-    \supp_A(x) = \supp(x) \setminus A
-    \quad\text{and}\quad
     \Orbit_A(x) = \{ x^\pi : \pi \in \Aut_A(\A) \}
 \]
-for the atoms of $x$ outside $A$, and for the \emph{$A$-orbit} of $x$.
-\marginnote{\emph{Example.}
-$x = (a, b) \in \A^{(2)}$.
-$\Orbit_A(x)$ shrinks as $A$ grows:
-\begin{mitems}
-  \item $\Orbit_\varnothing(x) = \A^{(2)}$;
-  \item $\Orbit_{\{a\}}(x) = \{(a, c) : c \neq a\}$ (solid);
-  \item $\Orbit_{\{a, b\}}(x) = \{x\}$ (red).
-\end{mitems}
-Other $\{a\}$-orbits: $\{(c, a) : c \neq a\}$ (dashed), and all the pairs avoiding $a$.\par\smallskip
-\begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize]
-  \fill[sketchfill] (0,0) rectangle (3.6,3.6);
-  \draw[gray] (0,0) rectangle (3.6,3.6);
-  \draw[white, line width=2.5pt] (0,0) -- (3.6,3.6);
-  \draw[gray, densely dotted] (0,0) -- (3.6,3.6);
-  \draw[sketch, very thick] (1.1,0) -- (1.1,3.6);
-  \draw[sketch, thick, densely dashed] (0,1.1) -- (3.6,1.1);
-  \fill[white] (1.1,1.1) circle (2.5pt);
-  \fill[sketchpoint] (1.1,2.4) circle (2.2pt);
-  \node[right, sketchpoint] at (1.15,2.6) {$x = (a, b)$};
-  \node[below] at (1.1,0) {$a$};
-  \node[below] at (2.4,0) {$b$};
-  \node[left] at (0,1.1) {$a$};
-  \node[left] at (0,2.4) {$b$};
-\end{tikzpicture}\par\smallskip
-$\Orbit_A(x) \subseteq Y \ni x$ if $A$ supports $Y$, but not in general:
-$x \in \{x\}$, whereas $\Orbit_\varnothing(x) = \A^{(2)}$.
-It stays in the equivariant monster set.}%
+for the \emph{$A$-orbit} of $x$ (living in the monster set), where 
+\[
+    \supp_A(x) = \supp(x) \setminus A.
+\]
 We use freely the standard facts:
 \begin{itemize}
     \item $x^\pi = x^\sigma$ whenever $\pi$ and $\sigma$ agree on $\supp(x)$.
     \item $\supp(x^\pi) = \supp(x)^\pi$.
-    \item Every injection from a finite set of atoms into $\A$ extends to a permutation of $\A$.
-    So, as $\A$ is infinite, for finite $A$ and $B$,
-    every finite set of atoms outside $A$ can be mapped
-    by some $\pi \in \Aut_A(\A)$ outside $B$ whilst fixing $A$.
+    \item Every injection from a finite set of atoms into $\A$ extends to some $\pi \in \Aut(\A)$.
+    As $\A$ is infinite, for finite $A$ and $B$, every finite set of atoms outside $A$ can be mapped by some $\pi \in \Aut_A(\A)$ outside $B$.
     \item If $f$ is a finitely supported function,
     then $\supp(x) \cup \supp(f) \supseteq \supp(xf)$ for every $x$ in its domain.
     \item If $X$ is finite, then $\bigcup_{x \in X} \supp(x) = \supp(X)$
     -- similarly $\supp(x) \cup \supp(x') = \supp(x, x')$.
     \item If $X$ is nonempty, then $\bigcap_{x \in X} \supp(x) \subseteq \supp(X)$.
+    \item Particularly we have 
+\marginnote{\emph{Example.}
+For $x = (a, b) \in \A^{(2)}$:
+\begin{mitems}
+  \item $\Orbit_\varnothing(x) = \A^{(2)}$;
+  \item $\Orbit_{\{a\}}(x) = \{(a, \textunderscore) : \textunderscore \neq a\}$;
+  \item $\Orbit_{\{b\}}(x) = \{(\textunderscore, b) : \textunderscore \neq b\}$;
+  \item $\Orbit_{\{a, b\}}(x) = \{x\}$.
+\end{mitems} 
+Now, given $c \in \A \setminus \{a, b\}$:
+\begin{mitems}
+  \item $\Orbit_{\{a, b, c\}}(x) = \{x\}$;
+  \item $\Orbit_{\{a, c\}}(x) = \{(a, \textunderscore) : \textunderscore \neq a, c\}$;
+  \item $\Orbit_{\{c\}}(x) = (\A \setminus \{c\})^{(2)}$;
+\end{mitems}\par\smallskip
+\begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize]
+  \fill[sketchfill] (0,0) rectangle (3.6,3.6);
+  \draw[gray] (0,0) rectangle (3.6,3.6);
+  \draw[sketch, very thick] (1.1,0) -- (1.1,3.6);
+  \draw[sketch, thick, densely dashed] (0,2.4) -- (3.6,2.4);
+  \fill[sketchpoint] (1.1,2.4) circle (2.2pt);
+  \draw[sketch, dotted] (0,3.3) -- (3.6,3.3);
+  \draw[sketch, dotted] (3.3,0) -- (3.3,3.6);
+  \draw[white, line width=2.5pt] (0,0) -- (3.6,3.6);
+  \node[right, sketchpoint] at (1.15,2.6) {$x = (a, b)$};
+  \node[above] at (1.1,-.45) {$a$};
+  \node[above] at (2.4,-.45) {$b$};
+  \node[above] at (3.3,-.45) {$c$};
+  \node[left] at (0,1.1) {$a$};
+  \node[left] at (0,2.4) {$b$};
+  \node[left] at (0,3.3) {$c$};
+\end{tikzpicture}}%
+    \[
+        A \cap \supp(x) \subseteq \supp(\Orbit_A(x)) \subseteq A.
+    \] 
+    In fact, at least one containment is an equality:
+    either $\supp(x) \subseteq A$ and $\Orbit_A(x) = \{x\}$, or else one can show $A \subseteq \supp(\Orbit_A(x))$.
     \item A finitely supported set is orbit-finite iff it is a finite union of $A$-orbits,
     for some (equivalently, every) finite $A$ that supports it.
     \item Orbit-finite sets are preserved under (finite) Cartesian products, (finite) disjoint sums,
@@ -241,12 +253,11 @@ These facts reduce the orbit-finiteness of $\gen{\Sigma}$ to a bound on supports
         \{ (X, Y, A) \in (\text{objects of $\gen{\Sigma}$})^2 \times \binom{\A}{\leqslant N + K} : A
         \supseteq \supp(X, Y) \}
     \]
-    is orbit-finite, it suffices to show that, given $(X, Y, A)$,
+    is orbit-finite, to show that $\gen{\Sigma}$ is orbit-finite it suffices to show that, given $(X, Y, A)$,
     there are only finitely many morphisms $(X \xrightarrow{f} Y) \in \gen{\Sigma}$ supported by $A$.
     But any such $A$-supported $f \subseteq X \times Y$ is a union of $A$-orbits in $X \times Y$,
     of which there are finitely many:
     as $X, Y$ are both orbit-finite, so is $X \times Y$.
-    So there are only finitely many such $f$, and $\gen{\Sigma}$ has orbit-finitely many morphisms.
 \end{proof}
 
 \subsection{Dimension and generic points}
@@ -254,101 +265,70 @@ These facts reduce the orbit-finiteness of $\gen{\Sigma}$ to a bound on supports
     Let \marginnote{\emph{Example.}
 $X = \A \sqcup \A^{(2)}$ is equivariant, so $\supp_X(x) = \supp(x)$,
 of size $1$ on $\A$ and $2$ on $\A^{(2)}$.
-So $\dim(X) = 2$, and
+Thus $\dim(X) = 2$, and
 \begin{mitems}
   \item $\Gen{\varnothing} X = \A^{(2)}$;
-  \item $\Gen{\{b\}} X$ = the pairs avoiding $b$: the shaded area minus the dotted lines.
+  \item $\Gen{\{b\}} X = (\A \setminus \{b\})^{(2)}$.
 \end{mitems}\par\smallskip
 \begin{tikzpicture}[x=0.72cm,y=0.72cm,font=\footnotesize]
   \draw[gray, thick] (0,0) -- (0,2.6);
   \node[below] at (0,0) {$\A$};
   \fill[sketchfill] (0.7,0) rectangle (3.3,2.6);
-  \draw[white, line width=2.5pt] (2.2,0) -- (2.2,2.6);
-  \draw[white, line width=2.5pt] (0.7,1.5) -- (3.3,1.5);
+  \draw[sketch, very thick, densely dashed] (2.2,0) -- (2.2,2.6);
+  \draw[sketch, very thick, densely dashed] (0.7,1.5) -- (3.3,1.5);
   \draw[white, line width=2.5pt] (0.7,0) -- (3.3,2.6);
   \draw[gray] (0.7,0) rectangle (3.3,2.6);
-  \draw[gray, densely dotted] (0.7,0) -- (3.3,2.6);
-  \draw[gray, densely dotted] (2.2,0) -- (2.2,2.6);
-  \draw[gray, densely dotted] (0.7,1.5) -- (3.3,1.5);
   \node[below] at (2.2,0) {$b$};
   \node[left] at (0.7,1.5) {$b$};
   \node[below] at (1.3,-0.05) {$\A^{(2)}$};
 \end{tikzpicture}\par\smallskip
 Beware that for a finite $X$, $\dim(X) \leqslant 0$ and $\Gen{B} X = X$ for any finite $B \subseteq \A$.}%
-$X$ be an orbit-finite finitely supported set.
+$X$ be an orbit-finite nominal set.
     For $x \in X$ we write $\supp_X(x) = \supp_{\supp(X)}(x) = \supp(x) \setminus \supp(X)$.
     The size of $\supp_X(x)$ is constant on each $\supp(X)$-orbit, so it is bounded on $X$;
-    the \emph{dimension} of $X$ is
+    the \emph{(atom) dimension} of $X$ is
     \[
         \dim(X) = \max_{x \in X} \sizeOf{\supp_X(x)},
     \]
     with $\dim(\varnothing) = -\infty$.
-    Given a finite $B \subseteq \A$, the \emph{generic points of $X$ avoiding $B$} are
+    Given a finite $B \subseteq \A$, the \emph{$B$-generic points of $X$} are
     \[
         \Gen{B} X = \{ x \in X : \sizeOf{\supp_X(x)} = \dim(X) \text{ and } \supp_X(x) \cap B = \varnothing \}.
     \]
 \end{definition}
-So $\Gen{\varnothing} X$ consists of the \emph{generic points} of $X$,
-those with the most atoms outside $\supp(X)$,
-and $\Gen{B} X$ of those generic points whose atoms outside $\supp(X)$ also avoid $B$.
-Clearly we have: \begin{itemize}
-    \item $\Gen{B'} X \subseteq \Gen{B} X$ for $B' \supseteq B$, and 
-    \item $\Gen{B \cup \supp(X)} X = \Gen{B} X = \Gen{B \setminus \supp(X)} X$.
-\end{itemize}
-As $\sizeOf{\supp_X(x)} \leqslant \dim(X)$ for all $x \in X$,
-a point $x \in X$ lies in $\Gen{B} X$ iff it still has $\dim(X)$ atoms outside $\supp(X) \cup B$.
-Like everything defined from supports, $\Gen{B}$ is equivariant:
-$(\Gen{B} X)^\pi = \Gen{B^\pi} X^\pi$ for every $\pi \in \Aut(\A)$.
 
-Now we specialise to a single orbit.
-Every point $x^\pi$ of $\Orbit_A(x)$, with $\pi \in \Aut_A(\A)$,
-has the same atoms as $x$ in $A$ and as many atoms as $x$ outside $A$: 
-$\supp(x^\pi) = \supp(x)^\pi$, where $\pi$ fixes $A$ pointwise and is injective.
-The set $\Orbit_A(x)$ is fixed by $\Aut_A(\A)$, i.e.~supported by $A$,
-and its support contains the atoms that all its points share; so:
-\begin{plainlemma}
-    Let $x$ be finitely supported and let $A, B \subseteq \A$ be finite.
-    Then \marginnote{In fact $\supp(\Orbit_A(x)) = A$ whenever $\Orbit_A(x) \neq \{x\}$,
-i.e.\ some $a \in \supp(x)$ lies outside $A$.
-E.g.\ $\supp(\Orbit_{\{b\}}(a)) = \supp(\A \setminus \{b\}) = \{b\}$.
-\begin{mitems}
-  \item $c \in A \cap \supp(x)$: shared by all points.
-  \item $c \in A \setminus \supp(x)$: in no point.
-  If $c \notin \supp(\Orbit_A(x))$, then for a fresh $d$, $(c \; d)$ fixes $\Orbit_A(x)$,
-  but maps $x^\pi$, with $a^\pi = d$, to a point containing $c$.
-\end{mitems}}%
-$A \supseteq \supp(\Orbit_A(x)) \supseteq \supp(x) \cap A$.
-    For every $x' \in \Orbit_A(x)$, we have $\Orbit_A(x') = \Orbit_A(x)$, and thus
-    \begin{align*}
-        \supp(x') \setminus A &\subseteq \supp(x') \setminus \supp(\Orbit_A(x)) \\
-        &\subseteq \supp(x') \setminus (\supp(x') \cap A);
-    \end{align*}
-    as the two ends are equal, $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$.
-    Hence
-    \begin{gather*}
-        \dim(\Orbit_A(x)) = \sizeOf{\supp_A(x)}, \\
-        \Gen{B} \Orbit_A(x) = \{ x' \in \Orbit_A(x) : \supp_A(x') \cap B = \varnothing \}.
-    \end{gather*}
-\end{plainlemma}
+Clearly we have: 
+\begin{itemize}
+    \item $\Gen{B'} X \subseteq \Gen{B} X$ for finite $B' \supseteq B$, and
+    \item $\Gen{B \cup \supp(X)} X = \Gen{B} X = \Gen{B \setminus \supp(X)} X$.
+    \item 
+    As $\sizeOf{\supp_X(x)} \leqslant \dim(X)$ for all $x \in X$,
+    a point $x \in X$ lies in $\Gen{B} X$ iff it still has $\dim(X)$ atoms outside $\supp(X) \cup B$.
+
+    \item 
+    Like everything defined from supports, $\Gen{B}$ is equivariant:
+    $(\Gen{B} X)^\pi = \Gen{B^\pi} X^\pi$ for every $\pi \in \Aut(\A)$.
+\end{itemize}
+
+
+In the next subsection we will explain how $\Gen{B} X$ relates to $X$ model-theoretically,
+but let us start from an orbit-oriented perspective.
 
 \begin{plainlemma}[Generic points of an orbit]
-    Let \marginnote{\emph{Example.}
+    Let $x$ be finitely supported 
+\marginnote{\emph{Example.}
 $x = (a, b) \in \A^{(2)}$, $A = \{a\}$, $B = \{b\}$.
 The solid line $\Orbit_A(x)$ splits into two $\{a, b\}$-orbits:
 \begin{mitems}
-  \item $\{x\}$ (red), of dimension~$0$;
+  \item $\{x\}$, of dimension~$0$;
   \item the rest, $\Gen{B} \Orbit_A(x)$, of dimension~$1$.
 \end{mitems}
 So $x \notin \Gen{B} \Orbit_A(x)$.
-And $\Gen{B} \Orbit_\varnothing(x)$ is the shaded area minus the dotted lines,
-again without $x$.\par\smallskip
+\par\smallskip
 \begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize]
   \fill[sketchfill] (0,0) rectangle (3.6,3.6);
-  \draw[white, line width=2.5pt] (2.4,0) -- (2.4,3.6);
-  \draw[white, line width=2.5pt] (0,2.4) -- (3.6,2.4);
   \draw[gray] (0,0) rectangle (3.6,3.6);
   \draw[white, line width=2.5pt] (0,0) -- (3.6,3.6);
-  \draw[gray, densely dotted] (0,0) -- (3.6,3.6);
   \draw[gray, densely dotted] (2.4,0) -- (2.4,3.6);
   \draw[gray, densely dotted] (0,2.4) -- (3.6,2.4);
   \draw[sketch, very thick] (1.1,0) -- (1.1,3.6);
@@ -359,60 +339,75 @@ again without $x$.\par\smallskip
   \node[below] at (2.4,0) {$b$};
   \node[left] at (0,1.1) {$a$};
   \node[left] at (0,2.4) {$b$};
-\end{tikzpicture}\par\smallskip
-In the proof, $\supp_A(x) = \{b\}$, and $\tau$ maps it into $B$ ...
-\begin{mitems}
-  \item as $\id_\A$ does iff $b^\tau = b$ (red point);
-  \item as $(b \; b')$, for $b' \notin \{a, b\}$, does iff $b^\tau \neq b$ (the rest).
-\end{mitems}}%
-$x$ be finitely supported and let $A, B \subseteq \A$ be finite.
+\end{tikzpicture}
+\par\smallskip\noindent\emph{Non-example.} $\Orbit_{\{a,b\}}(x) = \{x\} \subseteq \Orbit_A(x)$ has lower dimension,
+and $\Gen{B} \{x\} = \{x\} \not\subseteq \Gen{B} \Orbit_A(x)$.
+}%
+    and let $A, B \subseteq \A$ be finite.
+    Then for every $x' \in \Orbit_A(x)$ we have $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$, so:
+    \begin{gather*}
+        \dim(\Orbit_A(x)) = \sizeOf{\supp_A(x)}, \\
+        \Gen{B} \Orbit_A(x) = \{ x' \in \Orbit_A(x) : \supp_A(x') \cap B = \varnothing \}.
+    \end{gather*}
+Moreover:
     \begin{enumerate}[(a)]
-        \item $\Gen{B} \Orbit_A(x)$ is a single $(A \cup B)$-orbit (hence nonempty) in $\Orbit_A(x)$,
+        \item 
+        $\Gen{B} \Orbit_A(x)$ is a single $(A \cup B)$-orbit (hence nonempty) in $\Orbit_A(x)$,
         and it is the unique one of maximal dimension, $\dim(\Orbit_A(x))$.
-        \item If $\Orbit_{A'}(x') \subseteq \Orbit_A(x)$ has the same dimension,
-        then $\Gen{B} \Orbit_{A'}(x')$ is a subset of $\Gen{B} \Orbit_A(x)$.
-        For example, $\Orbit_{A'}(x) \subseteq \Orbit_A(x)$ for $A' \supseteq A$,
-        with the same dimension iff $A' \setminus A$ avoids $\supp(x)$.
+
+        \item 
+        If $\Orbit_{A'}(x') \subseteq \Orbit_A(x)$ has the same dimension,
+        then \[
+            \Gen{B} \Orbit_{A'}(x') \subseteq \Gen{B} \Orbit_A(x).
+        \]
+        Particularly, this applies when $x' = x$ and $A' \supseteq A$ with $A' \setminus A$ disjoint from $\supp(x)$.
     \end{enumerate}
 \end{plainlemma}
 \begin{proof}
-    (a) Given $\pi \in \Aut_A(\A)$,
-    it is easy to check that $\Orbit_{A \cup B}(x^\pi)$ consists of the $x^\tau$
-    with $\tau \in \Aut_A(\A)$ such
-    that $\pi$ and $\tau$ map the same subset of $\supp_A(x)$ into $B$, in the same way;
-    and, by the previous lemma, its dimension is $\sizeOf{\supp_{A \cup B}(x^\pi)}$.
-    So a $\pi \in \Aut_A(\A)$ which moves $\supp_A(x)$ outside $B$ (which of course exists)
-    maximises this dimension, and only such $\pi$ do,
-    as $\supp_{A \cup B}(x^\pi) = \supp_A(x)^\pi \setminus B$;
-    and this $\Orbit_{A \cup B}(x^\pi)$ of dimension
-    $\sizeOf{\supp_A(x)^\pi} = \sizeOf{\supp_A(x)} = \dim(\Orbit_A(x))$ is precisely $\Gen{B} \Orbit_A(x)$.
+    One way to see that $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$ is as follows: 
+    recall from \S\ref{subsec:prelim-orbits} that $\supp(x') \cap A \subseteq \supp(\Orbit_A(x')) = \supp(\Orbit_A(x)) \subseteq A$,
+    which gives \[
+        \supp_{\supp(x') \cap A}(x') \supseteq \supp_{\supp(\Orbit_A(x))}(x') \supseteq \supp_A(x')
+    \]
+    -- the two ends are equal. 
+    For the further points:
+
+    (a) Given $\pi, \tau \in \Aut_A(\A)$,
+    it is easy to check that\marginnote{Continuing from above:
+    $\supp_A(x) = \{b\} = B$, so each $\tau \in \Aut_A(\A)$ either
+\begin{mitems}
+  \item fixes $b$, in which case $x^\tau \in \{x\}$;
+  \item moves $b$ out of $B$, in which case $x^\tau $ lies in the other $(A \cup B)$-orbit of $\Orbit_A(x)$.
+\end{mitems}\par\smallskip
+Note that the criterion is not an ``iff'' as stated because of local symmetries.
+(But, also, to show that orbit-finiteness does not depend on the choice of a specific finite support, this implication is enough.)}%
+    \[
+        \Orbit_{A \cup B}(x^\pi) = \Orbit_{A \cup B}(x^\tau)
+    \] whenever $\pi$ and $\tau$ map the same subset of $\supp_A(x)$ into $B$ in the same way.
+    Now $\Orbit_{A \cup B}(x^\pi)$ has dimension $\sizeOf{\supp_{A \cup B}(x^\pi)} = \sizeOf{\supp_A(x)^\pi \setminus B}$.
+    All those $x^\pi$'s that attain the maximum dimension $\sizeOf{\supp_A(x)^\pi} = \dim(\Orbit_A(x))$ therefore all lie in the same $(A \cup B)$-orbit,
+    which also is precisely the set $\Gen{B} \Orbit_A(x)$.
 
 
-    (b) Write \marginnote{With $x, A, B$ from above:
-$\Orbit_{\{a,b\}}(x) = \{x\} \subseteq \Orbit_A(x)$,
-but $\Gen{B} \{x\} = \{x\} \not\subseteq \Gen{B} \Orbit_A(x)$:
-the dimension drops from $1$ to $0$.}%
-$Y = \Orbit_A(x)$ and $Y' = \Orbit_{A'}(x')$, and let $y \in Y'$.
-    The points of $Y$ all have the same atoms in $A \supseteq \supp(Y)$, as $Y$ is a single $A$-orbit.
-    So an atom of $\supp_{Y'}(y)$ in $\supp(Y)$ would lie in every point of $Y \supseteq Y'$,
-    and hence in $\supp(Y')$, which it avoids.
-    Thus $\supp_{Y'}(y) \subseteq \supp_Y(y)$;
-    both sets have $\dim(Y') = \dim(Y)$ atoms, by the previous lemma, so they are equal.
-    Therefore $\Gen{B} Y' \subseteq \Gen{B} Y$.
-    For the example, $\Aut_{A'}(\A) \subseteq \Aut_A(\A)$,
-    and $\sizeOf{\supp_{A'}(x)} = \sizeOf{\supp_A(x)}$ iff $A' \setminus A$ avoids $\supp(x)$.
+    (b) Each point of $\Orbit_{A'}(x')$ is some $x'^\pi$ with $\pi \in \Aut_{A'}(\A)$.
+    It also lies in $\Orbit_A(x)$, on which $\supp(\cdot) \cap A$ is constant, as $\Aut_A(\A)$ fixes $A$.
+    So, taking $\sigma \in \Aut_{A'}(\A)$ that maps $\supp_{A'}(x')$ outside $A$,
+    \[
+        \supp(x'^\pi) \cap A = \supp(x'^\sigma) \cap A \subseteq A',
+    \]
+    as $\supp(x'^\sigma) = (\supp(x') \cap A') \cup \supp_{A'}(x')^\sigma$.
+    That is, $\supp_{A'}(x'^\pi) \subseteq \supp_A(x'^\pi)$.
+    Both sets have $\dim(\Orbit_{A'}(x')) = \dim(\Orbit_A(x))$ atoms, by the above, so they are equal.
+    Hence $x'^\pi \in \Gen{B} \Orbit_{A'}(x')$ iff $\supp_A(x'^\pi)$ avoids $B$, iff $x'^\pi \in \Gen{B} \Orbit_A(x)$.
 \end{proof}
 
-For a general set, the generic points are assembled from those of its orbits:
+The generic points of a general orbit-finite set are assembled from those of its orbits:
 \begin{plainlemma}[Generic points of a set]
-    Let $X$ be orbit-finite and finitely supported, and write
+    Let $X$ be orbit-finite, and write
     \begin{align*}
-        X = {} & \Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_k) \\
-        {} \sqcup {} & \Orbit_{\supp(X)}(x_{k+1}) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_n)
+        X = {} & \overbrace{\Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_k)}^{\text{all those $x \in X$ with $\sizeOf{\supp_X(x)} = \dim(X)$}} \\
+        {} \sqcup {} & \underbrace{\Orbit_{\supp(X)}(x_{k+1}) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_n)}_{\text{lower-dimensional $\supp(X)$-orbits}}.
     \end{align*}
-    as the disjoint union of its $\supp(X)$-orbits,
-    where the first $k$ are precisely those of dimension $\dim(X)$
-    -- so their union consists of precisely those $x \in X$ with $\sizeOf{\supp_X(x)} = \dim(X)$.
     
     Then, for every finite $B \subseteq \A$:
     \begin{enumerate}[(a)]
@@ -440,8 +435,7 @@ So $X$ still has \textbf{two} $(B \cup \supp(X))$-orbits of top dimension.\par\s
   \foreach \y/\l in {0.7/a,1.4/b,2.1/c,2.9/d} \node[left] at (0,\y) {$\l$};
 \end{tikzpicture}}%
         \[
-            \Gen{B} \Orbit_{\supp(X)}(x_i) = \Gen{B \cup \supp(X)} \Orbit_{\supp(X)}(x_i)
-            \quad \text{for $1 \leqslant i \leqslant k$};
+            \Gen{B} \Orbit_{\supp(X)}(x_1), \dots, \Gen{B} \Orbit_{\supp(X)}(x_k);
         \]
         all other $(B \cup \supp(X))$-orbits of $X$ have smaller dimension.
     \end{enumerate}
@@ -466,18 +460,18 @@ So $X$ still has \textbf{two} $(B \cup \supp(X))$-orbits of top dimension.\par\s
 \subsection{Morley rank and degree}
 In model-theoretic terms, the dimension of $X$ is its Morley rank; there is an accompanying notion of Morley degrees.
 \begin{definition}\label{def:morley}
-    The \emph{degree} $\deg(X)$ of $X$ is the number of $\supp(X)$-orbits of $X$ of dimension $\dim(X)$,
-    and the \emph{Morley's} of $X$ are $\mu(X) = (\dim(X), \deg(X))$, ordered lexicographically.
+    The \emph{degree} $\deg(X)$ of an orbit-finite set $X$ is the number of $\supp(X)$-orbits of $X$ of dimension $\dim(X)$,
+    and the \emph{Morley's} of $X$ are \[\mu(X) = (\dim(X), \deg(X)),\] ordered lexicographically.
 \end{definition}
 So $\mu(\varnothing) = (-\infty, 0)$, and every nonempty $X$ has $\mu(X) \in \N \times \N_{\geqslant 1}$.
 Here too $\supp(X)$ can be replaced by any finite $A \supseteq \supp(X)$:
-by the previous lemma~(b), $\dim(X)$ is the largest dimension of an $A$-orbit of $X$,
+by the previous lemma, $\dim(X)$ is the largest dimension of an $A$-orbit of $X$,
 and $\deg(X)$ is the number of $A$-orbits of $X$ of this dimension.
 So $\mu(X)$ can be computed from the $A$-orbits of $X$;
-in particular, $\mu(\Gen{B} X) = \mu(X)$ for every finite $B$, by the previous lemma.
+\textcolor{red}{in particular, $\mu(\Gen{B} X) = \mu(X)$ for every finite $B$.}
 This makes the following facts clear.
 \begin{plainlemma}
-    Let $X$ and $Y$ be orbit-finite and finitely supported.
+    Let $X$ and $Y$ be orbit-finite.
     \begin{enumerate}[(a)]
         \item If $X \subseteq Y$, then $\mu(X) \leqslant \mu(Y)$.
         \item Let $X \xrightarrow{f} Y$ be a morphism and $A \supseteq \supp(f)$ finite.
@@ -485,8 +479,8 @@ This makes the following facts clear.
         and $\supp_A(x) \supseteq \supp_A(xf)$, so $\dim(\Orbit_A(xf)) \leqslant \dim(\Orbit_A(x))$.
         Hence $\mu(Xf) \leqslant \mu(X)$.
 
-        If $f$ is injective, then $\supp_A(x f) = \supp_A(x)$ -- so no dimension drops.
-        Nor are any orbits merged, so $\mu(Xf) = \mu(X)$.
+        If $f$ is injective, then $\supp_A(x f) = \supp_A(x)$ -- so no dimension drops;
+        nor are any orbits merged, and therefore $\mu(Xf) = \mu(X)$.
     \end{enumerate}
 \end{plainlemma}
 
@@ -497,17 +491,9 @@ so that $\Orbit_A(x) \subseteq X$.
     We say that $f$ \emph{generically fixes} $\Orbit_A(x)$
     if $f$ is the identity on $\Gen{\supp(f)} \Orbit_A(x)$.
 \end{definition}
-The intuition is that $f$ fixes those points of $\Orbit_A(x)$ whose atoms outside $A$ it cannot see.
-But \marginnote{\emph{Sanity check:} $\Gen{B} Y$ needs only the set $Y$ (Definition~\ref{def:dim}).
-E.g.\ $\Orbit_\varnothing(a) = \A = \Orbit_\varnothing(b)$,
-and $\Orbit_{\{a\}}(a) = \{a\} = \Orbit_{\{a, c\}}(a)$.
-Same for the intuition: $\supp_A(x') = \supp_{\Orbit_A(x)}(x')$ for $x' \in \Orbit_A(x)$.}%
-in fact the definition depends only on the single-orbit subset
-$\Orbit_A(x) \subseteq X$, and not on $x$ or $A$.
 
-If $f$ generically fixes $\Orbit_A(x)$ and $\pi \in \Aut_A(\A)$,
-then $f^\pi$ is an endomorphism of $X$ that generically fixes $\Orbit_A(x)$, by equivariance,
-as $X^\pi = X$ and $\Orbit_A(x)^\pi = \Orbit_A(x)$.
+This notion is again equivariant: if $f$ generically fixes $\Orbit_A(x)$,
+then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\pi$.
 
 \begin{fixlemma}\phantomsection\label{lem:fixing}
     Let $X \xrightarrow{f} X$, $x$ and $A$ be as above.
@@ -554,6 +540,7 @@ So \FixL~(c) needs the same dimension, in both directions.\par\smallskip
     \node at (0.95,0.6) {$h_a$};
   \end{scope}
 \end{tikzpicture}}%
+\color{red}
     That (i) $\Rightarrow$ (ii) $\Rightarrow$ (iii) $\Rightarrow$ (iv) $\Rightarrow$ (v) is immediate;
     the work is in (v) $\Rightarrow$ (i).
     The set $\Gen{\supp(f)} \Orbit_A(x)$ is a single $(A \cup \supp(f))$-orbit,
@@ -861,7 +848,7 @@ Call \marginnote[-2\baselineskip]{\emph{Roadmap.}\par\smallskip
     \node[lab,sketch] at (0.3,{(\a+\b)/2}) {\l};}
   \node[ih] at (0,-5.5) {restrict the rest to images: $\mu$ drops, IH};
 \end{tikzpicture}}%
-a category \emph{trapless} if it contains no traps, and \emph{leakless} if it contains no leaks.
+a category \emph{trapless} if it contains no traps (respectively, \emph{leakless} if it contains no leaks).
 So Lemma~\ref{lem:trap-then-oinf} says that an orbit-finite $\gen{\Sigma}$ is trapless and leakless.
 We now prove the converse:
 \begin{theorem}\label{thm:trapless-leakless-then-of}
