@@ -306,15 +306,16 @@ Clearly we have:
     a point $x \in X$ lies in $\Gen{B} X$ iff it still has $\dim(X)$ atoms outside $\supp(X) \cup B$.
 
     \item 
-    Like everything defined from supports, $\Gen{B}$ is equivariant:
+    $\Gen{}$ is equivariant:
     $(\Gen{B} X)^\pi = \Gen{B^\pi} X^\pi$ for every $\pi \in \Aut(\A)$.
+    And $\Gen{B} X \subseteq X$ is supported by $B \cup \supp(X)$ so is still orbit-finite.
 \end{itemize}
 
 
 In the next subsection we will explain how $\Gen{B} X$ relates to $X$ model-theoretically,
 but let us start from an orbit-oriented perspective.
 
-\begin{plainlemma}[Generic points of an orbit]
+\begin{plainlemma}[Generic points of a single orbit]
     Let $x$ be finitely supported 
 \marginnote{\emph{Example.}
 $x = (a, b) \in \A^{(2)}$, $A = \{a\}$, $B = \{b\}$.
@@ -364,9 +365,8 @@ Moreover:
     \end{enumerate}
 \end{plainlemma}
 \begin{proof}
-    One way to see that $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$ is as follows: 
-    recall from \S\ref{subsec:prelim-orbits} that $\supp(x') \cap A \subseteq \supp(\Orbit_A(x')) = \supp(\Orbit_A(x)) \subseteq A$,
-    which gives \[
+    To see $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$: recall from \S\ref{subsec:prelim-orbits} that $\supp(x') \cap A \subseteq \supp(\Orbit_A(x')) = \supp(\Orbit_A(x)) \subseteq A$,
+    giving \[
         \supp_{\supp(x') \cap A}(x') \supseteq \supp_{\supp(\Orbit_A(x))}(x') \supseteq \supp_A(x')
     \]
     -- the two ends are equal. 
@@ -389,16 +389,11 @@ Note that the criterion is not an ``iff'' as stated because of local symmetries.
     which also is precisely the set $\Gen{B} \Orbit_A(x)$.
 
 
-    (b) Each point of $\Orbit_{A'}(x')$ is some $x'^\pi$ with $\pi \in \Aut_{A'}(\A)$.
-    It also lies in $\Orbit_A(x)$, on which $\supp(\cdot) \cap A$ is constant, as $\Aut_A(\A)$ fixes $A$.
-    So, taking $\sigma \in \Aut_{A'}(\A)$ that maps $\supp_{A'}(x')$ outside $A$,
-    \[
-        \supp(x'^\pi) \cap A = \supp(x'^\sigma) \cap A \subseteq A',
-    \]
-    as $\supp(x'^\sigma) = (\supp(x') \cap A') \cup \supp_{A'}(x')^\sigma$.
-    That is, $\supp_{A'}(x'^\pi) \subseteq \supp_A(x'^\pi)$.
-    Both sets have $\dim(\Orbit_{A'}(x')) = \dim(\Orbit_A(x))$ atoms, by the above, so they are equal.
-    Hence $x'^\pi \in \Gen{B} \Orbit_{A'}(x')$ iff $\supp_A(x'^\pi)$ avoids $B$, iff $x'^\pi \in \Gen{B} \Orbit_A(x)$.
+    (b) As $\Gen{B} \Orbit_{A'}(x') = \{(x')^\pi : \pi \in \Aut_{A'}(\A), \supp_{A'}((x')^\pi) \cap B = \varnothing\} \subseteq \Orbit_A(x)$,
+    to show $(x')^\pi \in \Gen{B} \Orbit_{A}(x)$ it suffices to prove that $\supp_{A'}((x')^\pi) = \supp_{A}((x')^\pi)$
+    -- and since these have the same size by assumption, it suffices to prove that $\supp_{A'}((x')^\pi) \subseteq \supp_{A}((x')^\pi)$.
+    But having some $a \in \supp_{A'}((x')^\pi) \cap A$ is impossible: 
+    $(x')^\pi$ and any $y \in \Gen{A} \Orbit_{A'}((x')^\pi)$ are in $\Orbit_A(x)$, the same $A$-orbit.
 \end{proof}
 
 The generic points of a general orbit-finite set are assembled from those of its orbits:
@@ -408,13 +403,8 @@ The generic points of a general orbit-finite set are assembled from those of its
         X = {} & \overbrace{\Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_k)}^{\text{all those $x \in X$ with $\sizeOf{\supp_X(x)} = \dim(X)$}} \\
         {} \sqcup {} & \underbrace{\Orbit_{\supp(X)}(x_{k+1}) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_n)}_{\text{lower-dimensional $\supp(X)$-orbits}}.
     \end{align*}
-    
     Then, for every finite $B \subseteq \A$:
     \begin{enumerate}[(a)]
-        \item
-        \(
-            \Gen{B} X = \Gen{B} \Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Gen{B} \Orbit_{\supp(X)}(x_k);
-        \)
         \item the $(B \cup \supp(X))$-orbits of $X$ of dimension $\dim(X)$ are
 \marginnote{\emph{Example.}
 $X = \{a, b\} \times (\A \setminus \{a, b, c\}) \subseteq \A^2$ has $\supp(X) = \{a, b, c\}$;
@@ -437,24 +427,25 @@ So $X$ still has \textbf{two} $(B \cup \supp(X))$-orbits of top dimension.\par\s
         \[
             \Gen{B} \Orbit_{\supp(X)}(x_1), \dots, \Gen{B} \Orbit_{\supp(X)}(x_k);
         \]
-        all other $(B \cup \supp(X))$-orbits of $X$ have smaller dimension.
+        all other $(B \cup \supp(X))$-orbits of $X$ have smaller dimension;
+
+        \item
+        \(
+            \Gen{B} X = \Gen{B} \Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Gen{B} \Orbit_{\supp(X)}(x_k).
+        \)        
     \end{enumerate}
 \end{plainlemma}
 \begin{proof}
-    (a) Each $x \in X$ lies in exactly one $\Orbit_{\supp(X)}(x_i)$,
+    (a) The $(B \cup \supp(X))$-orbits of $X$ refine the $\supp(X)$-orbits.
+    Out of the $(B \cup \supp(X))$-orbits that any given $\Orbit_{\supp(X)}(x_i)$ splits into,
+    we saw that exactly one -- namely $\Gen{B} \Orbit_{\supp(X)}(x_i)$ -- has the maximal dimension
+    $\dim(\Orbit_{\supp(X)}(x_i))$ (which is at most $\dim(X)$, with equality iff $i \leq k$);
+    the others have smaller dimension.
+
+    (b) Each $x \in X$ lies in exactly one $\Orbit_{\supp(X)}(x_i)$,
     which has dimension $\sizeOf{\supp_X(x)}$.
     So $x \in \Gen{B} X$ iff $i \leqslant k$ and $\supp_X(x)$ avoids $B$, that is,
-    iff $i \leqslant k$ and $x \in \Gen{B} \Orbit_{\supp(X)}(x_i)$.
-
-    (b) Each $\Orbit_{\supp(X)}(x_i)$ is a union of $(B \cup \supp(X))$-orbits.
-    We saw that exactly one of these $(B \cup \supp(X))$-orbits has the maximal dimension
-    $\dim(\Orbit_{\supp(X)}(x_i))$, namely $\Gen{B} \Orbit_{\supp(X)}(x_i)$;
-    the others have smaller dimension.
-    This is also $\Gen{B \cup \supp(X)} \Orbit_{\supp(X)}(x_i)$,
-    as $\supp_{\Orbit_{\supp(X)}(x_i)}(y) = \supp_X(y)$ avoids $\supp(X)$ for every $y$ in it.
-    As $\dim(\Orbit_{\supp(X)}(x_i))$ is $\dim(X)$ for $i \leqslant k$, and smaller for $i > k$,
-    the $(B \cup \supp(X))$-orbits of $X$ of dimension $\dim(X)$ are precisely the
-    $\Gen{B} \Orbit_{\supp(X)}(x_i)$ with $i \leqslant k$.
+    iff $i \leqslant k$ and $x \in \Gen{B} \Orbit_{\supp(X)}(x_i)$.    
 \end{proof}
 
 \subsection{Morley rank and degree}
@@ -467,16 +458,15 @@ So $\mu(\varnothing) = (-\infty, 0)$, and every nonempty $X$ has $\mu(X) \in \N 
 Here too $\supp(X)$ can be replaced by any finite $A \supseteq \supp(X)$:
 by the previous lemma, $\dim(X)$ is the largest dimension of an $A$-orbit of $X$,
 and $\deg(X)$ is the number of $A$-orbits of $X$ of this dimension.
-So $\mu(X)$ can be computed from the $A$-orbits of $X$;
-\textcolor{red}{in particular, $\mu(\Gen{B} X) = \mu(X)$ for every finite $B$.}
-This makes the following facts clear.
+So $\mu(X)$ can be computed from the $A$-orbits of $X$, and one can easily check:
 \begin{plainlemma}
     Let $X$ and $Y$ be orbit-finite.
     \begin{enumerate}[(a)]
+        \item $\mu(X) = \mu(\Gen{B} X)$ for every finite $B$.
         \item If $X \subseteq Y$, then $\mu(X) \leqslant \mu(Y)$.
-        \item Let $X \xrightarrow{f} Y$ be a morphism and $A \supseteq \supp(f)$ finite.
+        \item Let $f : X \to Y$ be supported by some finite $A$.
         Then $f$ maps each $A$-orbit $\Orbit_A(x)$ of $X$ onto $\Orbit_A(xf)$,
-        and $\supp_A(x) \supseteq \supp_A(xf)$, so $\dim(\Orbit_A(xf)) \leqslant \dim(\Orbit_A(x))$.
+        with $\supp_A(x) \supseteq \supp_A(xf)$ so $\dim(\Orbit_A(xf)) \leqslant \dim(\Orbit_A(x))$.
         Hence $\mu(Xf) \leqslant \mu(X)$.
 
         If $f$ is injective, then $\supp_A(x f) = \supp_A(x)$ -- so no dimension drops;
@@ -484,7 +474,8 @@ This makes the following facts clear.
     \end{enumerate}
 \end{plainlemma}
 
-\subsection{Generic fixing}
+\subsection{Generically fixing}
+Finally, we are ready to introduce the key notion that we will use to study morphisms. 
 Let $X \xrightarrow{f} X$ be an endomorphism, $x \in X$, and $A \supseteq \supp(X)$ finite,
 so that $\Orbit_A(x) \subseteq X$.
 \begin{definition}
@@ -500,19 +491,19 @@ then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\
     \begin{enumerate}[(a)]
         \item The following are equivalent:
         \begin{enumerate}[(i)]
-            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for all $B \supseteq \supp(f)$;
+            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for all finite $B \supseteq \supp(f)$;
             \item $f$ fixes all points of $\Gen{\supp(f)} \Orbit_A(x)$, i.e.\ generically fixes $\Orbit_A(x)$;
-            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for some $B \supseteq \supp(f)$;
-            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for some $B$;
-            \item $f$ fixes some point of $\Gen{B} \Orbit_A(x)$ for some $B \supseteq \supp(f)$.
+            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for some finite $B \supseteq \supp(f)$;
+            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for some finite $B$;
+            \item $f$ fixes some point of $\Gen{B} \Orbit_A(x)$ for some finite $B \supseteq \supp(f)$.
         \end{enumerate}
         \item If endomorphisms $f_1, \dots, f_n$ of $X$ all generically fix $\Orbit_A(x)$,
-        then so does $f_1 \cdots f_n$.
-        \item If $\Orbit_{A'}(x') \subseteq \Orbit_A(x)$ has the same dimension,
-        where $A' \supseteq \supp(X)$,
+        then so does their composite $f_1 \cdots f_n$.
+        \item Let $A' \supseteq \supp(X)$ be finite. 
+        If $\Orbit_{A'}(x') \subseteq \Orbit_A(x)$ has the same dimension,
         then $f$ generically fixes $\Orbit_{A'}(x')$ iff it generically fixes $\Orbit_A(x)$.
-        \item (Rotation) Let $X \xrightarrow{g} Y \xrightarrow{h} X$ be morphisms
-        such that $A$ contains $\supp(g)$ and $\supp(Y)$.
+        \item Let $X \xrightarrow{g} Y \xrightarrow{h} X$ be morphisms
+        such that $A \supseteq \supp(g) \cup \supp(Y)$.
         If $g h$ generically fixes $\Orbit_A(x)$, then $h g$ generically fixes $\Orbit_A(x g)$.
     \end{enumerate}
 \end{fixlemma}
@@ -541,8 +532,7 @@ So \FixL~(c) needs the same dimension, in both directions.\par\smallskip
   \end{scope}
 \end{tikzpicture}}%
 \color{red}
-    That (i) $\Rightarrow$ (ii) $\Rightarrow$ (iii) $\Rightarrow$ (iv) $\Rightarrow$ (v) is immediate;
-    the work is in (v) $\Rightarrow$ (i).
+    We only need to show $(v) \Rightarrow (i)$.
     The set $\Gen{\supp(f)} \Orbit_A(x)$ is a single $(A \cup \supp(f))$-orbit,
     and it contains $\Gen{B} \Orbit_A(x)$ for every $B \supseteq \supp(f)$.
     The functions $f$ and $\id_X$ are both supported by $A \cup \supp(f)$;
@@ -610,13 +600,7 @@ $B = \supp(g h) \cup \supp(h g)$, and pick $x'$ in the nonempty set $\Gen{B} \Or
 \section{Traps and leaks: sound certificates of orbit-infiniteness}\label{sec:traps}
 \begin{definition}\label{def:trap}
     An endomorphism $X \xrightarrow{f} X$ is a \emph{trap},
-\emph{witnessed by} $(x, A)$ for some $x \in X$ and some finite $A \supseteq \supp(X)$, if:
-    \begin{enumerate}
-        \item $f$ generically fixes $\Orbit_A(x)$; and
-        \item $x f \neq x$, but $f$ generically fixes $\Orbit_A(x f)$.%
-    \end{enumerate}
-
-Similarly, \marginnote{\emph{Examples.}
+\marginnote{\emph{Examples.}
 $\del_a$ is a trap witnessed by $(a, \varnothing)$:
 it moves $a$, but generically fixes $\Orbit_\varnothing(a) = \A$ and $\Orbit_\varnothing(\bot) = \{\bot\}$.
 
@@ -634,8 +618,16 @@ of which there are orbit-infinitely many.\par\smallskip
 \end{tikzpicture}\par\smallskip
 
 On the other hand, $h_a$ from above is not a trap.
-}%
-an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
+
+$\del_a$ is also a leak witnessed by $(a, \varnothing)$:
+$a \notin \supp(a \del_a) = \supp(\bot) = \varnothing$.}%
+\emph{witnessed by} $(x, A)$ for some $x \in X$ and some finite $A \supseteq \supp(X)$, if:
+    \begin{enumerate}
+        \item $f$ generically fixes $\Orbit_A(x)$; and
+        \item $x f \neq x$, but $f$ generically fixes $\Orbit_A(x f)$.%
+    \end{enumerate}
+
+Similarly, an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
 \emph{witnessed by} $(x, A)$ for some $x \in X$ and some finite $A \supseteq \supp(X)$, if:
 \begin{enumerate}
     \item $f$ generically fixes $\Orbit_A(x)$; and
@@ -645,13 +637,9 @@ an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
 \end{definition}
 
 
-\marginnote{\emph{Example.}
-$\del_a$ is also a leak witnessed by $(a, \varnothing)$:
-$a \notin \supp(a \del_a) = \supp(\bot) = \varnothing$.}%
-
 
 \begin{lemma}\label{lem:trap-then-oinf}
-    If \marginnote{\emph{Example: look for traps in $\gen{\Sigma}$, not just in $\Sigma$.}
+    If \marginnote{\emph{Remark. We need look in $\gen{\Sigma}$, not just in $\Sigma$.}
 On $\A \sqcup \{\bot, \top\}$, let $\Sigma$ consist of the maps $\del'_a \colon a \mapsto \bot$,
 $\bot \mapsto \top$, fixing all else.
 $\del'_a$ is not a trap.
@@ -699,7 +687,7 @@ $\gen{\Sigma}$ contains a trap or a leak, then it is orbit-infinite.
   \foreach \i in {1,2,3} {
     \pgfmathsetmacro{\a}{0.95*\i-0.65}
     \pgfmathsetmacro{\b}{0.95*\i-0.2}
-    \ifnum\k=1 \fill[sketchfill] (\b-0.15,-0.42*\i+0.09) rectangle (\b+0.49,-1.35); \fi
+    \ifnum\k=1 \fill[gray!50] (\b-0.15,-0.42*\i+0.09) rectangle (\b+0.49,-1.35); \fi
     \node[above] at (\a,0) {\scriptsize $x_{\i}$};
     \foreach \r in {1,2,3} {
       \pgfmathsetmacro{\c}{\b+0.34*\k*mod(\r-\i,2)}
@@ -743,7 +731,7 @@ equivariance, each $f_j$ is an endomorphism of $X$ that generically fixes $\Orbi
     As $n$ was arbitrary, by Lemma~\ref{lem:of-iff-bdd-supp} we see that $\gen{\Sigma}$ is orbit-infinite.
 \end{proof}
 
-We also record a useful lemma, allowing traps and leaks to be moved along suitable injections.
+We also record a handy lemma, allowing traps and leaks to be moved along suitable injections.
 \begin{translemma}\phantomsection\label{lem:transfer}
     Let $X \xrightarrow{f} X$ and $X' \xrightarrow{f'} X'$ be endomorphisms,
     and let $A \supseteq \supp(X) \cup \supp(X')$ be finite.
@@ -809,6 +797,7 @@ $y \mapsto \ulcorner y \urcorner$ is injective and supported by $A$,
 %==========================================================================
 \section{Completeness: the induction}\label{sec:induction}
 Call \marginnote[-2\baselineskip]{\emph{Roadmap.}\par\smallskip
+%TODO: REVISE SKETCH
 \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth,
     stage/.style={anchor=west,align=left,text width=3.05cm,inner sep=0pt},
     gm/.style={->,sketchpoint,thick,shorten <=2pt,shorten >=2pt},
@@ -823,12 +812,12 @@ Call \marginnote[-2\baselineskip]{\emph{Roadmap.}\par\smallskip
   % generically trivial: generic points only renamed (straight down)
   \foreach \x in {0.97,1.27} \draw[gm] (\x,0.27) -- (\x,-0.27);
   \draw[->,gray,shorten <=2pt,shorten >=2pt] (0.45,0.27) -- (0.62,-0.27);
-  \node[stage] at (1.6,0) {\S\ref{sec:trivial}: generic points only renamed};
+  \node[stage] at (1.6,0) {\S\ref{sec:trivial}: generic points mapped in the obvious way};
   % top: generic points onto generic points, shuffled
   \draw[gm] (0.92,-1.28) -- (1.33,-1.82);
   \draw[gm] (1.12,-1.28) -- (0.92,-1.82);
   \draw[gm] (1.33,-1.28) -- (1.12,-1.82);
-  \node[stage] at (1.6,-1.55) {\S\ref{sec:strong}: top, i.e.\ generic points onto generic points; strong objects};
+  \node[stage] at (1.6,-1.55) {\S\ref{sec:strong}: generic points onto generic points};
   % an object that is not strong: (a b) fixes it
   \draw[gray] (0.35,-3.15) -- (1.45,-3.15);
   \foreach \x in {0.42,1.38} \fill (\x,-3.15) circle (1.4pt);
@@ -904,7 +893,6 @@ In~\S\ref{sec:strong} the generators may act on generic points arbitrarily,
 as long as they keep the full Morley's $(r, d)$ (they are \emph{top}) and the objects are strong.
 In~\S\ref{sec:named} we drop strongness,
 and in~\S\ref{sec:low} we drop the assumption that the generators are top.
-\newpage % the margin of this section is full
 
 
 %==========================================================================
