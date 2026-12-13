@@ -833,8 +833,8 @@ For the inductive step, fix $(r, d) \geqslant (1, 1)$,
         \node[call] (S) at (2.15,0) {$\Sigma$, with $\mu(\Sigma) = (r, d)$};
         % the box, bottom up: ever more special cases
         \node[sub,anchor=south] (t) at (2.15,0.95) {top generators};
-        \node[sub,above=5mm of t] (s) {$+$ strong objects};
-        \node[sub,above=5mm of s] (o) {$+$ single orbit of objects, all morphisms map generic points in the obvious way};
+        \node[sub,above=5mm of t] (s) {\textcolor{sketchpoint}{$+$} strong objects};
+        \node[sub,above=5mm of s] (o) {\textcolor{sketchpoint}{$+$} single orbit of objects, all morphisms map generic points in the obvious way};
         \draw[rounded corners=3pt] ([xshift=-1.5mm,yshift=-2mm]t.south west) coordinate (bsw)
             rectangle ([xshift=1.5mm,yshift=2mm]o.north east) coordinate (bne);
         \draw[to] (S) -- node[lab] {\S\ref{sec:low}} (S |- bsw);
@@ -842,13 +842,13 @@ For the inductive step, fix $(r, d) \geqslant (1, 1)$,
         \draw[to] (s) -- node[lab] {\S\ref{sec:strong}} (o);
         % back to the general case, with a lower Morley's
         \coordinate (bn) at (S |- bne);
-        \node[call,above=7mm of bn] (S2) {$\Sigma'$, with $\mu(\Sigma') < (r, d)$};
-        \draw[to] (o) -- node[lab,pos=0.6] {\S\ref{sec:trivial} (\textcolor{sketchpoint}{+IH})} (S2);
+        \node[call,above=7mm of bn] (S2) {\textcolor{sketchpoint}{IH:} $\Sigma'$, with $\mu(\Sigma') < (r, d)$};
+        \draw[to] (o) -- node[lab,pos=0.6] {\S\ref{sec:trivial}} (S2);
         % dashed: back from Sigma' to Sigma, which then makes its second call
         \draw[to,dashed,rounded corners=3pt] ([yshift=-1.2mm]S2.east) -| (4.6,0.12) -- ([yshift=1.2mm]S.east);
-        \draw[to,rounded corners=3pt] ([yshift=-1.2mm]S.east) -- node[below,font=\scriptsize,inner sep=1.5pt] {\S\ref{sec:low} (\textcolor{sketchpoint}{+IH})} (4.95,-0.12) |- ([yshift=1.2mm]S2.east);
+        \draw[to,rounded corners=3pt] ([yshift=-1.2mm]S.east) -- node[below,font=\scriptsize,inner sep=1.5pt] {\S\ref{sec:low}} (4.95,-0.12) |- ([yshift=1.2mm]S2.east);
         \node[above=1.5mm of S2,inner sep=0pt] (dots) {$\vdots$};
-        \node[call,above=1.5mm of dots] (B) {base case: $\mu(\Sigma) < (1, 1)$};
+        \node[call,above=1.5mm of dots] (B) {\textcolor{sketchpoint}{Base case:} $\mu(\Sigma) < (1, 1)$};
         \end{tikzpicture}}%
 and assume as the \emph{inductive hypothesis} (IH) that Theorem~\ref{thm:trapless-leakless-then-of} holds
 for every $\Sigma_0$ with $\mu(\Sigma_0) < (r, d)$.
@@ -862,7 +862,7 @@ the support is a tuple instead of just a set), they all lie in a single orbit,
 and every morphism acts on the generic points of its domain in the obvious way;
 this action can be quotiented away, which lowers the Morley's.
 We then relax the assumptions one at a time, starting already in~\S\ref{sec:trivial}.
-In~\S\ref{sec:strong} the generators may act on generic points arbitrarily,
+Continuing in~\S\ref{sec:strong}, the generators may act on generic points arbitrarily,
 as long as they keep the full Morley's $(r, d)$ (they are \emph{top}) and the objects are strong.
 In~\S\ref{sec:named} we drop strongness,
 and in~\S\ref{sec:low} we drop the assumption that the generators are top.
@@ -875,167 +875,170 @@ Recall (e.g.~from Tzevelekos) that a finitely supported set $X$ is \emph{strong}
     \forall \pi \in \Aut(\A) : X^\pi = X \iff \text{$\pi$ fixes every atom of $\supp(X)$}.
 \]
 (The implication from right to left always holds.)
-\marginnote{\emph{Example.}
-$\A \setminus \{a\}$ is strong, as is every equivariant set;
-$\A \setminus \{a, b\}$ is not, as the transposition of $a$ and $b$ fixes it.\par\smallskip
-\begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
-  \draw[gray] (0,0) -- (2.6,0);
-  \foreach \x in {0.2,1.9,2.4} \fill (\x,0) circle (1.5pt);
-  \draw[gray,fill=white] (0.7,0) circle (1.5pt) node[below] {$a$};
-  \draw[gray,fill=white] (1.4,0) circle (1.5pt) node[below] {$b$};
-  \draw[<->,sketchpoint,thick] (0.74,0.09) to[out=65,in=115] (1.36,0.09);
-\end{tikzpicture}}%
-\begin{definition}\label{def:renaming}
+        \marginnote{\emph{Example.}
+        Every equivariant set is strong, as is $\A \setminus \{a\}$;
+        but $\A \setminus \{a, b\}$ is not: the transposition $(a \; b)$ fixes it.\par\smallskip
+        \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+        \draw[gray] (0,0) -- (2.6,0);
+        \foreach \x in {0.2,1.9,2.4} \fill (\x,0) circle (1.5pt);
+        \draw[gray,fill=white] (0.7,0) circle (1.5pt) node[below] {$a$};
+        \draw[gray,fill=white] (1.4,0) circle (1.5pt) node[below] {$b$};
+        \draw[<->,sketchpoint,thick] (0.74,0.09) to[out=65,in=115] (1.36,0.09);
+        \end{tikzpicture}}%
+\begin{definition}\label{def:rebasing}
     Let $X$ and $Y$ be strong sets in the same orbit.
-    The \emph{renaming} of $x \in \Gen{\supp(Y)} X$ from $X$ to $Y$ is $x^{X \to Y} = x^\pi$
-for any $\pi$ with $X^\pi = Y$ that fixes every atom of $\supp_X(x)$.
+    The \emph{rebasing} of $x \in \Gen{\supp(Y)} X$ from $X$ to $Y$ is \[
+        x^{X \to Y} = x^\pi, \quad\text{where $\pi \in \Aut_{\supp_X(x)}(\A)$ satisfies $X^\pi = Y$}.
+    \]
 \end{definition}
 This $x^{X \to Y}$ is well-defined:
-renaming moves the atoms of $x$ in $\supp(X)$ as every $\pi$ with $X^\pi = Y$ does
--- these $\pi$ agree on $\supp(X)$, as $X$ is strong --
-and fixes the others, which avoid $\supp(X) \cup \supp(Y)$.
-(One choice is to fix every atom outside $\supp(X) \cup \supp(Y)$.)
+        \marginnote{%
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,
+            req/.style={->,sketchpoint,thick,shorten <=2pt,shorten >=2pt},
+            free/.style={->,gray,shorten <=2pt,shorten >=2pt},
+            br/.style={decorate,decoration={brace,amplitude=3pt}}]
+        % whatever: the rest of supp(X) cup supp(Y), and the atoms outside everything
+        \fill[gray!25] (1.15,0) -- (1.8,0) -- (0.75,-0.9) -- (0.1,-0.9) -- cycle;
+        \fill[gray!25] (2.85,0) rectangle (4.2,-0.9);
+        \foreach \r in {0,1} \draw[gray] (0,-0.9*\r) -- (4.3,-0.9*\r);
+        \node[left] at (-0.05,-0.45) {$\pi$};
+        \foreach \a/\b in {1.3/0.6,1.65/0.25,3.0/3.35,3.35/3.0,3.7/3.7,4.05/4.05} \draw[free] (\a,0) -- (\b,-0.9);
+        % forced: supp(X) onto supp(Y)
+        \foreach \a/\b in {0.25/0.95,0.6/1.3,0.95/1.65} \draw[req] (\a,0) -- (\b,-0.9);
+        % fixed: supp_X(x)
+        \foreach \x in {2.15,2.5} \draw[req] (\x,0) -- (\x,-0.9);
+        \foreach \x in {0.25,0.6,0.95,1.3,1.65,2.15,2.5,3.0,3.35,3.7,4.05} {\fill (\x,0) circle (1.5pt); \fill (\x,-0.9) circle (1.5pt);}
+        \draw[br] (0.1,0.12) -- (1.1,0.12) node[midway,above=2pt] {$\supp(X)$};
+        \draw[br] (2.0,0.12) -- (2.65,0.12) node[midway,above=2pt] {$\supp_X(x)$};
+        \draw[br] (1.8,-1.02) -- (0.8,-1.02) node[midway,below=2pt] {$\supp(Y)$};
+        \end{tikzpicture}}%
+\begin{itemize}
+    \item 
+    any such $\pi, \pi'$ agree on $\supp(x) = \supp_X(x) \sqcup (X \cap \supp(x))$:
+    on the first part because it is fixed,
+    and on the second part because $X$ is strong -- $X^\pi = X^{\pi'}$ forces $\pi^{-1} \pi'$ to be the identity on $\supp(X)$.    
+    
+    \item 
+    and such a $\pi$ certainly exists: $X, Y$ being in the same orbit gives an injection $\supp(X) \to \supp(Y)$,
+    which can be then extended to a permutation of $\supp(X) \cup \supp(Y)$,
+    and then to an element of $\Aut_{\supp(X) \cup \supp(Y)}(\A)$.
+\end{itemize}
 
-\begin{lemma}[Renaming]\label{lem:renaming}
-    Let \marginnote[-5.25\baselineskip]{\emph{Example.}
-For $a \neq b$, take $X = \A \setminus \{a\}$ and $Y = \A \setminus \{b\}$.
-$c^{X \to Y} = c$ for $c \neq a, b$: the transposition of $a$ and $b$ maps $X$ to $Y$ and fixes $c$.
-$b^{X \to Y}$ is undefined, as $b \in \supp(Y)$:
-the $\pi$ of the definition would need $a^\pi = b = b^\pi$.\par\smallskip
-\begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
-  \foreach \r in {0,1} \draw[gray] (0,-0.75*\r) -- (2.9,-0.75*\r);
-  \node[left] at (-0.05,0) {$X$};
-  \node[left] at (-0.05,-0.75) {$Y$};
-  \foreach \x/\l in {0.4/a,1.0/b,1.7/c} \node[above] at (\x,0) {$\l$};
-  \foreach \x in {1.7,2.2,2.7} \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,0) -- (\x,-0.75);
-  \node[gray] at (1.0,-0.375) {?};
-  \foreach \x in {1.0,1.7,2.2,2.7} \fill (\x,0) circle (1.5pt);
-  \draw[gray,fill=white] (0.4,0) circle (1.5pt);
-  \foreach \x in {0.4,1.7,2.2,2.7} \fill (\x,-0.75) circle (1.5pt);
-  \draw[gray,fill=white] (1.0,-0.75) circle (1.5pt);
-\end{tikzpicture}}%
-$X$, $Y$, $Z$ be strong sets in the same orbit.
+The following is basic, but we will nonetheless spell out the proof since this ``rebasing'' notion does not seem standard in the literature.
+\begin{lemma}[rebasing]\label{lem:rebasing}
+    Let $X$, $Y$, $Z$ be strong sets in the same orbit.
     \begin{enumerate}[(a)]
-        \item If $x \in \Gen{\supp(Y)} X$, then $\supp_Y(x^{X \to Y}) = \supp_X(x)$;
-        so $x^{X \to Y} \in \Gen{B} Y$ iff $x \in \Gen{B} X$, for every finite $B$;
-        in particular $x^{X \to Y} \in \Gen{\supp(X)} Y$.
-        \item $x^{X \to X} = x$ for $x \in \Gen{\supp(X)} X = \Gen{\varnothing} X$;
+        \item 
+        $x^{X \to Y} \in \Gen{B} Y$ iff $x \in \Gen{B} X$, for every finite $B$ and every $x \in \Gen{\supp(Y)} X$;
+        particularly $x^{X \to Y} \in \Gen{\supp(X)} Y$.
+        \item 
+        $x^{X \to X} = x$ for $x \in \Gen{\supp(X)} X = \Gen{\varnothing} X$,
         and $(x^{X \to Y})^{Y \to Z} = x^{X \to Z}$ for $x \in \Gen{\supp(Y) \cup \supp(Z)} X$.
-        \item Renaming $\Gen{\supp(Y)} X \to \Gen{\supp(X)} Y$, $x \mapsto x^{X \to Y}$,
+        \item 
+        $\Gen{\supp(Y)} X \xrightarrow{x \mapsto x^{X \to Y}} \Gen{\supp(X)} Y$
         is supported by $\supp(X) \cup \supp(Y)$.
     \end{enumerate}
 \end{lemma}
 \begin{proof}
-    (a) Let $\pi$ be as in Definition~\ref{def:renaming}.
-    It fixes $\supp_X(x)$, which avoids $\supp(X) \cup \supp(Y)$,
-    and it maps $\supp(x) \cap \supp(X)$ into $\supp(Y)$; so $\supp_Y(x^\pi) = \supp_X(x)$.
-    This set has $\dim(X) = \dim(Y)$ atoms;
-    so $x^\pi \in \Gen{B} Y$ iff $x \in \Gen{B} X$, for every finite $B$;
-    in particular $x^\pi \in \Gen{\supp(X)} Y$, as $x \in \Gen{\supp(X)} X$.
+    (a) Take any $\pi$ from the definition of $x^{X \to Y}$. 
+    Since \[
+        \supp_Y(x^\pi) = (\supp_X(x))^\pi = \supp_X(x)
+    \] has $\dim(X) = \dim(Y)$ atoms,
+    we have $x^\pi \in \Gen{B} Y$ iff $x \in \Gen{B} X$, for every finite $B$ (not necessarily supported by $\pi$!).
+    In particular $x^\pi \in \Gen{\supp(X)} Y$, as $x \in \Gen{\supp(X)} X \subseteq \Gen{\supp(X) \cup \supp(Y)} X = \Gen{\supp(Y)} X$ by assumption.
 
-    (b) For $Y = X$, the identity is a $\pi$ as in Definition~\ref{def:renaming}; so $x^{X \to X} = x$.
-    For the second claim, $x^{X \to Y} \in \Gen{\supp(Z)} Y$ by~(a), as $x \in \Gen{\supp(Z)} X$.
-    If $\pi$ and $\sigma$ are as in Definition~\ref{def:renaming}
-    for renaming $x$ from $X$ to $Y$ and $x^{X \to Y}$ from $Y$ to $Z$, then $X^{\pi\sigma} = Z$,
-    and $\pi\sigma$ fixes $\supp_X(x) = \supp_Y(x^{X \to Y})$, by~(a);
-    so $(x^{X \to Y})^{Y \to Z} = x^{\pi\sigma} = x^{X \to Z}$.
+    (b) When $Y = X$ we can take $\pi = \id_\A$ in the definition, so $x^{X \to X} = x^{\id_\A} = x$.
+    For the second claim, given $x \in \Gen{\supp(Y) \cup \supp(Z)} X$ we have $x^{X \to Y} \in \Gen{\supp(Z)} Y$ by~(a),
+    so $(x^{X \to Y})^{Y \to Z}$ is defined.
+    Taking any $\pi$ and $\tau$ that define $x^{X \to Y} = x^\pi$ and $(x^{X \to Y})^{Y \to Z} = (x^{X \to Y})^\tau$,
+    we see $X^{\pi \tau} = Y^\tau = Z$ and $\pi, \tau$ both fix $\supp_X(x) = \supp_Y(x^{X \to Y})$;
+    so $\pi \tau$ can be used to define $x^{X \to Z} = x^{\pi\tau} = (x^{X \to Y})^{Y \to Z}$.
 
-    (c) Let $\sigma \in \Aut_{\supp(X) \cup \supp(Y)}(\A)$, so that $X^\sigma = X$ and $Y^\sigma = Y$,
-    and let $x \in \Gen{\supp(Y)} X$; then also $x^\sigma \in \Gen{\supp(Y)} X$.
-    If $\pi$ is as in Definition~\ref{def:renaming} for $x$,
-    then $\sigma^{-1} \pi \sigma$ maps $X$ to $Y^\sigma = Y$
-    and fixes every atom of $\supp_X(x^\sigma) = \supp_X(x)^\sigma$;
-    so $(x^\sigma)^{X \to Y} = x^{\sigma \sigma^{-1} \pi \sigma} = (x^{X \to Y})^\sigma$.
-    Therefore $\sigma$ maps the graph of renaming to itself:
-    renaming is supported by $\supp(X) \cup \supp(Y)$.
-\marginnote{\emph{RUNNING example.}
-For distinct $a, b, c$, let $q_{abc} \colon \A^{(2)} \to \A^{(2)}$ send $(a, b) \mapsto (a, c)$,
-$(a, x) \mapsto (b, x)$ for $x \neq b$, and the rest to $(b, a)$.
-Its image $L_{abc} = \{(b, x) : x \neq b\} \sqcup \{(a, c)\}$, a line and a point,
-is strong, with support $\{a, b, c\}$.
-Let $\Delta$ be the set of restrictions $L_{abc} \xrightarrow{q_{bde}} L_{bde}$:
-\begin{mitems}
-  \item $(b, x) \mapsto (d, x)$ for $x \neq d$;
-  \item $(b, d) \mapsto (b, e)$, onto the new point;
-  \item $(a, c) \mapsto (d, b)$, onto the new line.
-\end{mitems}
-Every composite $L_{abc} \to L_{a'b'c'}$ is the bijection $(b, x) \mapsto (b', x)$ for $x \neq b'$,
-with the leftovers swapping roles: $(b, b') \mapsto (a', c')$ and $(a, c) \mapsto (b', b)$
-(or $(a, c) \mapsto (a', c')$ if $b' = b$).
-So it depends only on its ends:
-$\gen{\Delta}$ is orbit-finite, with supports $\subseteq \{a, b, c, a', b', c'\}$,
-hence trapless and leakless.\par\smallskip
-\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-  \foreach \r/\l in {0/{L_{abc}},1/{L_{bde}},2/{L_{dfe}}} {
-    \draw[gray] (0,-0.6*\r) -- (2.45,-0.6*\r);
-    \node[left] at (-0.05,-0.6*\r) {$\l$};
-  }
-  \foreach \x/\l in {0.2/a,0.6/b,1.0/c,1.4/d,1.8/f} \node[above] at (\x,0) {$\l$};
-  % q_bde
-  \foreach \x in {0.2,1.0,1.8,2.2} \draw[->,gray] (\x,-0.07) -- (\x,-0.53);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.4,0) -- (2.9,-0.6);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.9,0) -- (0.6,-0.6);
-  % q_dfe
-  \foreach \x in {0.2,0.6,1.0,2.2} \draw[->,gray] (\x,-0.67) -- (\x,-1.13);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.8,-0.6) -- (2.9,-1.2);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.9,-0.6) -- (1.4,-1.2);
-  % points; hollow: the missing (b, b), (d, d), (f, f)
-  \foreach \r/\h in {0/0.6,1/1.4,2/1.8} {
-    \foreach \x in {0.2,0.6,1.0,1.4,1.8,2.2} {
-      \ifdim\x pt=\h pt \draw[gray,fill=white] (\x,-0.6*\r) circle (1.5pt);
-      \else \fill (\x,-0.6*\r) circle (1.5pt); \fi}
-    \fill (2.9,-0.6*\r) circle (1.5pt);
-  }
-  \foreach \r/\l in {0/{(a,c)},1/{(b,e)},2/{(d,e)}} \node[right,font=\scriptsize] at (2.95,-0.6*\r) {$\l$};
-\end{tikzpicture}}%
+    (c) Let $\sigma \in \Aut_{\supp(X) \cup \supp(Y)}(\A)$ and let $x \in \Gen{\supp(Y)} X$; 
+    then $x^\sigma \in \Gen{\supp(Y^\sigma)} X^\sigma = \Gen{\supp(Y)} X$ too.
+    If $\pi$ is used to define $x^{X \to Y} = x \pi$,
+    then $\pi^\sigma = \sigma^{-1} \pi \sigma$ maps $X^\sigma = X$ to $Y^\sigma = Y$
+    and fixes every atom of $\supp_{X^\sigma}(x^\sigma) = \supp_X(x)^\sigma$;
+    so $\pi^\sigma$ may be used to define $(x^\sigma)^{X \to Y} = x^\sigma \pi^\sigma = (x \pi)^\sigma = (x^{X \to Y})^\sigma$.
+    In other words, $\sigma$ fixes the morphism $\Gen{\supp(Y)} X \xrightarrow{x \mapsto x^{X \to Y}} \Gen{\supp(X)} Y$.
 \end{proof}
 
-A morphism $X \xrightarrow{f} Y$ between strong sets in the same orbit \emph{acts canonically}
-if it acts on generic points by renaming:
+A morphism $X \xrightarrow{f} Y$ between strong sets in the same orbit 
+            \marginnote{\emph{RUNNING example.}
+            For distinct $a, b, c$, let $q_{abc} \colon \A^{(2)} \to \A^{(2)}$ send: 
+            \begin{mitems}
+                \item $(a, b) \mapsto (a, c)$,
+                \item $(a, x) \mapsto (b, x)$ for $x \neq b$,
+                \item and the rest to $(b, a)$.
+            \end{mitems}
+            Its image $L_{abc} = \{(b, x) : x \neq b\} \sqcup \{(a, c)\}$, a line and a point, is strong 
+            and $\supp(L_{abc}) = \{a, b, c\}$.
+            
+            Let $\Delta$ be the set of restrictions $L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}$ with $a' = b$, sending:
+            \begin{mitems}
+            \item $(b, x) \mapsto (b', x)$ for $x \neq b, b'$;
+            \item $(b, b') = (a', b') \mapsto (a', c')$, which is the new point;
+            \item $(a, c) \mapsto (b', a') = (b', b)$, so onto the new line.
+            \end{mitems}\par\smallskip
+
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}},2/{L_{a''b''c''}}} {
+                \draw[gray] (0,-0.6*\r) -- (2.3,-0.6*\r);
+                \node[left] at (-0.05,-0.6*\r) {$\l$};
+            }
+            \foreach \x/\l in {0.15/a,0.48/b,0.81/c,1.14/b',1.47/c',1.8/b'',2.13/c''} \node[above] at (\x,0) {$\l$};
+            % q_{a'b'c'}, with a' = b
+            \foreach \x in {0.15,0.81,1.47,1.8,2.13} \draw[->,gray] (\x,-0.07) -- (\x,-0.53);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.14,0) -- (2.7,-0.6);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.7,0) -- (0.48,-0.6);
+            % q_{a''b''c''}, with a'' = b'
+            \foreach \x in {0.15,0.48,0.81,1.47,2.13} \draw[->,gray] (\x,-0.67) -- (\x,-1.13);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.8,-0.6) -- (2.7,-1.2);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.7,-0.6) -- (1.14,-1.2);
+            % points; hollow: the missing (b, b), (b', b'), (b'', b'')
+            \foreach \r/\h in {0/0.48,1/1.14,2/1.8} {
+                \foreach \x in {0.15,0.48,0.81,1.14,1.47,1.8,2.13} {
+                \ifdim\x pt=\h pt \draw[gray,fill=white] (\x,-0.6*\r) circle (1.5pt);
+                \else \fill (\x,-0.6*\r) circle (1.5pt); \fi}
+                \fill (2.7,-0.6*\r) circle (1.5pt);
+            }
+            \foreach \r/\l in {0/{(a,c)},1/{(a',c')},2/{(a'',c'')}} \node[right,font=\scriptsize] at (2.75,-0.6*\r) {$\l$};
+            \end{tikzpicture}\par\smallskip
+
+            Every composite $L_{abc} \to L_{a''b''c''}$ in $\gen{\Delta}$ more generally is the bijection 
+            \[
+                (b, x) \mapsto (b'', x) \quad\text{for $x \neq b, b''$}
+            \]
+            with the leftovers swapping roles: $(b, b'') \mapsto (a'', c'')$ and $(a, c) \mapsto (b'', b)$
+            (if $b'' \neq b$, otherwise $(a, c) \mapsto (a'', c'')$).
+            So it is supported by $\{a, b, c, a'', b'', c''\}$;
+            hence $\gen{\Delta}$ is orbit-finite.}%
+\emph{acts canonically} if it acts on generic points by rebasing:
 \[
     x f = x^{X \to Y} \qquad \text{for all $x \in \Gen{\supp(Y)} X$.}
 \]
 An endomorphism $X \xrightarrow{f} X$ that acts canonically fixes every generic point of $X$,
-by Lemma~\ref{lem:renaming}(b).
-In the running example, every morphism acts canonically:
-for $x \notin \{a, b, c, a', b', c'\}$,
-both renaming from $L_{abc}$ to $L_{a'b'c'}$
-and every morphism $L_{abc} \to L_{a'b'c'}$ send $(b, x) \mapsto (b', x)$.
-The non-generic point $(a, c)$ is another matter: for $b' \neq b$ it goes to $(b', b)$,
-whereas every $\pi$ with $L_{abc}^\pi = L_{a'b'c'}$ sends it to $(a', c')$.
+by Lemma~\ref{lem:rebasing}(b).
 
 
 \subsection{Quotient}\label{sec:quotient}
 Throughout this subsection, $\Delta$ is a nonempty equivariant orbit-finite set of morphisms
-with $\mu(\Delta) = (r, d)$ and $\gen{\Delta}$ trapless and leakless;
+with $\mu(\Delta) = (r, d) \geqslant (1, 1)$ and $\gen{\Delta}$ trapless and leakless;
 the objects of $\gen{\Delta}$ are strong and lie in a single orbit;
 and every morphism of $\gen{\Delta}$ acts canonically.
-As the objects lie in a single orbit, they all have Morley's $(r, d)$.
-Recall that $r \geqslant 1$.
-We quotient away the generic part, on which the morphisms act by renaming.
+As the objects lie in a single orbit, they all have Morley's $(r, d)$ where $r \geqslant 1$.
+We will quotient away the generic part, where all morphisms act by rebasing.
 
-Let $\bot$ be a fixed equivariant element that does not occur in any object of $\gen{\Delta}$.
+Let $\bot$ be a fixed equivariant element that does not occur in any object of $\Delta$.
 For objects $X$ and $Z$ of $\gen{\Delta}$, and for $x \in X$ or $x = \bot$,
 write $\ulcorner x \urcorner^X_Z = ((X, Z), x)$, and put
 \[
-    X / Z = \{ \ulcorner x \urcorner^X_Z : x \in (X \setminus \Gen{\supp(Z)} X) \sqcup \{\bot\} \}:
+    X / Z = \{ \ulcorner x \urcorner^X_Z : x \in (X \setminus \Gen{\supp(Z)} X) \sqcup \{\bot\} \}.
 \]
-the generic points of $X$ that avoid $\supp(Z)$ are collapsed to $\bot$,
+That is, the $\supp(Z)$-generic points of $X$ are collapsed to $\bot$,
 and the result is tagged with $(X, Z)$.
-\marginnote{%
-\begin{tikzpicture}[font=\footnotesize, >=stealth]
-  \draw (0,0) ellipse (0.85 and 1.1);
-  \fill[sketchshade] (0,0.3) ellipse (0.66 and 0.55);
-  \draw[sketch] (0,0.3) ellipse (0.66 and 0.55);
-  \node[sketch] at (0,0.3) {\scriptsize $\Gen{\supp(Z)} X$};
-  \node at (0,-1.35) {$X$};
-  \draw[->] (1.05,0) -- (1.75,0);
-  \draw (2.8,0) ellipse (0.85 and 1.1);
-  \fill[sketchpoint] (2.8,0.3) circle (2pt) node[right] {$\ulcorner \bot \urcorner$};
-  \node at (2.8,-1.35) {$X / Z$};
-\end{tikzpicture}}%
-We write just $\ulcorner x \urcorner$ when $X$ and $Z$ are clear from the context.
-For a generator $(X \xrightarrow{f} Y) \in \Delta$, let $X / Z \xrightarrow{f / Z} Y / Z$ be the function
+For a generator $(X \xrightarrow{f} Y) \in \Delta$, 
+let $X / Z \xrightarrow{f / Z} Y / Z$ be the function
 \begin{align*}
     f / Z : \ulcorner \bot \urcorner^X_Z &\mapsto \ulcorner \bot \urcorner^Y_Z, \\
         \ulcorner x \urcorner^X_Z &\mapsto \begin{cases}
@@ -1044,41 +1047,50 @@ For a generator $(X \xrightarrow{f} Y) \in \Delta$, let $X / Z \xrightarrow{f / 
         \end{cases}
 \end{align*}
 and let
+        \marginnote{In the running example, 
+        consider $(L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}) \in \Delta$ and another object $L_{a'' b'' c''}$.
+        With $Z = L_{a''b''c''}$, the $\supp(Z)$-generic points (shaded) collapse to $\ulcorner \bot \urcorner$,
+        and $q_{a'b'c'} / Z$ sends $\ulcorner (b, a) \urcorner, \ulcorner (b, c) \urcorner \mapsto \ulcorner \bot \urcorner$ (red):
+        neither $L_{a'b'c'}$ nor $Z$ knows $a$ or $c$.
+        Each $X / Z$ has $\leqslant 3 + 3 + 1$ points
+        (the non-generic ones, the $(b, z)$ with $z \in \supp(Z)$, and $\bot$):
+        $\mu(\Delta') = (0, 7) < (1, 1) = \mu(\Delta)$.\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}}} {
+            \fill[sketchshade,rounded corners=2pt] (0,-0.6*\r-0.09) rectangle (2.6,-0.6*\r+0.09);
+            \draw[gray] (0,-0.6*\r) -- (2.6,-0.6*\r);
+            \node[left] at (-0.05,-0.6*\r) {$\l$};
+        }
+        \foreach \x/\l in {0.15/a,0.48/b,0.81/c,1.14/b',1.47/c',1.8/a'',2.13/b'',2.46/c''} \node[above] at (\x,0.05) {$\l$};
+        % points; haloed: not generic, so they survive; hollow: the missing (b, b), (b', b')
+        \foreach \x in {0.15,0.81,1.8,2.13,2.46} {\fill[white] (\x,0) circle (2.6pt); \fill (\x,0) circle (1.5pt);}
+        \foreach \x in {1.14,1.47} \fill (\x,0) circle (1.5pt);
+        \foreach \x in {0.48,1.47,1.8,2.13,2.46} {\fill[white] (\x,-0.6) circle (2.6pt); \fill (\x,-0.6) circle (1.5pt);}
+        \foreach \x in {0.15,0.81} \fill (\x,-0.6) circle (1.5pt);
+        \draw[gray,fill=white] (0.48,0) circle (1.5pt);
+        \draw[gray,fill=white] (1.14,-0.6) circle (1.5pt);
+        \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} {\fill (3.0,-0.6*\r) circle (1.5pt); \node[right,font=\scriptsize] at (3.05,-0.6*\r) {$\l$};}
+        % q_{a'b'c'} / Z on the surviving points
+        \foreach \x in {1.8,2.13,2.46} \draw[->,gray] (\x,-0.07) -- (\x,-0.53);
+        \foreach \x in {0.15,0.81} \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,0) -- (\x,-0.6);
+        \draw[->,gray,shorten <=2pt,shorten >=2pt] (3.0,0) -- (0.48,-0.6);
+        \end{tikzpicture}}
 \[
     \Delta' = \{ X / Z \xrightarrow{f / Z} Y / Z : (X \xrightarrow{f} Y) \in \Delta,
-    \text{ $Z$ an object of $\gen{\Delta}$} \}.
+    \text{ $Z$ an object of $\Delta$} \}.
 \]
 The tag makes $X / Z$ determine $X$ and $Z$,
-even when $X \setminus \Gen{\supp(Z)} X$ is empty.\marginnote{\emph{Example.}
-In the running example, take $f = q_{bde}$ on $L_{abc}$, and $Z = L_{bde}$.
-Then $f / Z$ sends
-$\ulcorner (b, a) \urcorner, \ulcorner (b, c) \urcorner \mapsto \ulcorner \bot \urcorner$ (red),
-as $(d, a), (d, c) \in \Gen{\supp(Z)} L_{bde}$: $L_{bde}$ forgets $a$ and $c$.
-Each $X / Z$ has $\leqslant 3 + 3 + 1$ points
-(the non-generic ones, the $(b, z)$ with $z \in \supp(Z)$, and $\bot$):
-$\mu(\Delta') = (0, 7) < (1, 1) = \mu(\Delta)$.\par\smallskip
-\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=stealth]
-  \foreach \y/\l in {0/{(b,a)},-0.35/{(b,c)},-0.7/{(a,c)},-1.05/{(b,d)},-1.4/{(b,e)},-1.75/{\bot}} {
-    \fill (0,\y) circle (1.5pt); \node[left] at (-0.05,\y) {$\ulcorner \l \urcorner$};}
-  \foreach \y/\l in {-0.7/{(d,b)},-1.05/{(b,e)},-1.4/{(d,e)},-1.75/{\bot}} {
-    \fill (1.9,\y) circle (1.5pt); \node[right] at (1.95,\y) {$\ulcorner \l \urcorner$};}
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0,0) -- (1.9,-1.75);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0,-0.35) -- (1.9,-1.75);
-  \foreach \y in {-0.7,-1.05,-1.4,-1.75} \draw[->,gray,shorten <=2pt,shorten >=2pt] (0,\y) -- (1.9,\y);
-  \node at (0,0.35) {\footnotesize $L_{abc} / Z$};
-  \node at (1.9,0.35) {\footnotesize $L_{bde} / Z$};
-  \node at (0.95,-2.1) {\footnotesize $f / Z$};
-\end{tikzpicture}}
+even when $X \setminus \Gen{\supp(Z)} X$ is empty.
 So $\supp(X / Z) = \supp(X) \cup \supp(Z)$, and composable generators of $\Delta'$ agree on $Z$.
 
 \begin{claim}\label{cl:quotient-measure}
-    $\Delta'$ is an equivariant orbit-finite set of morphisms with $\mu(\Delta') < (r, d)$ 
-    -- because $\mu(\Gen{\supp(Z)} X) = \mu(X)$ and standard Morley results, but we can check directly.
+    $\Delta'$ is equivariant and orbit-finite with $\mu(\Delta') < (r, d)$.
 \end{claim}
+This follows from $\mu(\Gen{\supp(Z)} X) = \mu(X)$ and standard Morley results, but we can also check directly:
 \begin{proof}
-    $\Delta'$ is equivariant, as it is defined equivariantly from $\Delta$ and $\bot$;
-    and it is orbit-finite, as the image of the orbit-finite set of pairs of a generator and an object.
-    Let $X$ and $Z$ be objects, and $A = \supp(X) \cup \supp(Z) = \supp(X / Z)$.
+    $\Delta'$ is equivariant as it is defined equivariantly from $\Delta$ and $\bot$,
+    and it is orbit-finite as $\Delta$ and the set of objects in $\gen{\Delta}$ are so. $\Delta \times \text{objects}(\gen{\Delta})$ is so.
+    Now consider an arbitrary object $X/Z$ of $\Delta'$.
     For $x \in X \setminus \Gen{\supp(Z)} X$,
     the point $\ulcorner x \urcorner^X_Z$ has the same atoms outside $A$ as $x$,
     and these are fewer than $r$:
@@ -1104,8 +1116,8 @@ So $\supp(X / Z) = \supp(X) \cup \supp(Z)$, and composable generators of $\Delta
     a morphism $X_0 / X_n \to X_i / X_n$ of $\gen{\Delta'}$ (an identity if $i = 0$).
 
     Recall that $f_1 \cdots f_n$ acts canonically:
-    on $\Gen{\supp(X_n)} X_0$ it is renaming from $X_0$ to $X_n$,
-    so its restriction there is supported by $\supp(X_0) \cup \supp(X_n)$, by Lemma~\ref{lem:renaming}(c).
+    on $\Gen{\supp(X_n)} X_0$ it is rebasing from $X_0$ to $X_n$,
+    so its restriction there is supported by $\supp(X_0) \cup \supp(X_n)$, by Lemma~\ref{lem:rebasing}(c).
 
     Now we look at $X_0 \setminus \Gen{\supp(X_n)} X_0$, and define the \emph{exit sets}
     \[
@@ -1118,7 +1130,7 @@ So $\supp(X / Z) = \supp(X) \cup \supp(Z)$, and composable generators of $\Delta
     We have $Y_0 = \varnothing$ and $Y_i \subseteq Y_{i+1}$;
     and if $x \notin Y_i$, then
     $\ulcorner x \urcorner^{X_0}_{X_n} h_i = \ulcorner x f_1 \cdots f_i \urcorner^{X_i}_{X_n}$:
-    a point that has not been sent to $\ulcorner \bot \urcorner$ has been moved by the original functions.
+    \textcolor{red}{a point that has not been sent to $\ulcorner \bot \urcorner$ has been moved by the original functions.}
     Moreover, \marginnote{%
 How $f_1 \cdots f_n$ maps $X_0$, part by part.
 \newline $Y_i$: the white slices left of its cut.\par\smallskip
@@ -1166,7 +1178,7 @@ How $f_1 \cdots f_n$ maps $X_0$, part by part.
   \begin{scope}[yshift=-3.68cm]
     \draw[tag] (0.05,0) -- (0.45,0); \node[right] at (0.45,0) {$f_j / X_n$};
     \draw[stp] (1.45,0) -- (1.85,0); \node[right] at (1.85,0) {$f_{i+1}$};
-    \draw[ren] (2.55,0) -- (3.08,0); \node[right] at (3.08,0) {renaming};
+    \draw[ren] (2.55,0) -- (3.08,0); \node[right] at (3.08,0) {rebasing};
   \end{scope}
 \end{tikzpicture}\par\smallskip
 In the running example,
@@ -1197,7 +1209,7 @@ if $i < j$ and $h_j = h_i^\pi$ for some $\pi$, then $Y_j = Y_i^\pi$, and so $Y_i
         by the definition of $f_{i+1} / X_n$;
         and $X_{i+1} \xrightarrow{f_{i+2} \cdots f_n} X_n$ acts canonically (it is an
         identity if $i + 1 = n$).
-        So the third stage is renaming, supported by $\supp(X_{i+1}) \cup \supp(X_n)$.
+        So the third stage is rebasing, supported by $\supp(X_{i+1}) \cup \supp(X_n)$.
     \end{itemize}
     Altogether, this restriction is supported
     by $\supp(h_i) \cup \supp(h_{i+1}) \cup \supp(f_{i+1}) \cup \supp(X_0)
@@ -1218,6 +1230,19 @@ if $i < j$ and $h_j = h_i^\pi$ for some $\pi$, then $Y_j = Y_i^\pi$, and so $Y_i
 \begin{claim}\label{cl:quotient-trapless}
     As $\gen{\Delta}$ is trapless and leakless, so is $\gen{\Delta'}$.
 \end{claim}
+            \marginnote{%
+            The \TransL{} cube, for $Y = X_0 \setminus \Gen{\supp(Z)} X_0$
+            and $\ulcorner Y \urcorner = X_0 / Z \setminus \{\ulcorner \bot \urcorner\}$.
+            The red path is defined where $h$ avoids $\ulcorner \bot \urcorner$;
+            by the dichotomy, the cube commutes there.\par\smallskip
+            \begin{tikzcd}[ampersand replacement=\&, row sep=1.8em, column sep=1.3em]
+            \& Y \ar[rr, dashed] \ar[dd, hook, sketchpoint, thick] \&\& Y \ar[dd, hook] \\
+            X_0 \ar[ur, phantom, "\supseteq"{sloped}] \ar[rr, "f"{pos=0.75}, crossing over]
+            \&\& X_0 \ar[ur, phantom, "\supseteq"{sloped}] \\
+            \& \ulcorner Y \urcorner \ar[rr, dashed, sketchpoint, thick] \&\& \ulcorner Y \urcorner \\
+            X_0 / Z \ar[ur, phantom, "\supseteq"{sloped}] \ar[rr, "h"']
+            \&\& X_0 / Z \ar[ur, phantom, "\supseteq"{sloped}]
+            \end{tikzcd}}%
 \begin{proof}
     Identities are neither traps nor leaks, as traps and leaks move a point;
     any other morphism of $\gen{\Delta'}$ has the form
@@ -1233,20 +1258,7 @@ if $i < j$ and $h_j = h_i^\pi$ for some $\pi$, then $Y_j = Y_i^\pi$, and so $Y_i
     as $h$ fixes $\ulcorner \bot \urcorner$;
     so it is $(\ulcorner x \urcorner, A)$ for some $x \in X_0 \setminus \Gen{\supp(Z)} X_0$,
     and $A \supseteq \supp(X_0 / Z) = \supp(X_0) \cup \supp(Z)$.
-    Note \marginnote{%
-The \TransL{} cube, for $Y = X_0 \setminus \Gen{\supp(Z)} X_0$
-and $\ulcorner Y \urcorner = X_0 / Z \setminus \{\ulcorner \bot \urcorner\}$.
-The red path is defined where $h$ avoids $\ulcorner \bot \urcorner$;
-by the dichotomy, the cube commutes there.\par\smallskip
-\begin{tikzcd}[ampersand replacement=\&, row sep=1.8em, column sep=1.3em]
-  \& Y \ar[rr, dashed] \ar[dd, hook, sketchpoint, thick] \&\& Y \ar[dd, hook] \\
-  X_0 \ar[ur, phantom, "\supseteq"{sloped}] \ar[rr, "f"{pos=0.75}, crossing over]
-  \&\& X_0 \ar[ur, phantom, "\supseteq"{sloped}] \\
-  \& \ulcorner Y \urcorner \ar[rr, dashed, sketchpoint, thick] \&\& \ulcorner Y \urcorner \\
-  X_0 / Z \ar[ur, phantom, "\supseteq"{sloped}] \ar[rr, "h"']
-  \&\& X_0 / Z \ar[ur, phantom, "\supseteq"{sloped}]
-\end{tikzcd}}%
-the dichotomy, for $y \in X_0 \setminus \Gen{\supp(Z)} X_0$:
+    Note the dichotomy, for $y \in X_0 \setminus \Gen{\supp(Z)} X_0$:
     \begin{itemize}
         \item if $y f_1 \cdots f_j \notin \Gen{\supp(Z)} X_j$ for $j = 1, \dots, n$,
         then $\ulcorner y \urcorner h = \ulcorner y f \urcorner$;
@@ -1260,34 +1272,129 @@ the dichotomy, for $y \in X_0 \setminus \Gen{\supp(Z)} X_0$:
     its image is $X_0 / Z \setminus \{\ulcorner \bot \urcorner\}$,
     so the condition of the lemma follows from the dichotomy above.
     This contradicts the assumption that $\gen{\Delta}$ is trapless and leakless.
+            \marginnote{%
+            $\pi$ swaps the atoms $\supp_A(x)$ of $x$ outside $A$ with atoms outside $B$, fixing all else.
+            So $\supp_A(x^\pi) = \supp_A(x)^\pi$ avoids $B$: $x^\pi \in \Gen{B} \Orbit_A(x)$.\par\smallskip
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \draw[gray,rounded corners=6pt] (0,0) rectangle (4.8,2.05);
+            \node[below left] at (4.8,2.05) {$B$};
+            \draw[gray] (1.35,1.0) ellipse (1.0 and 0.6);
+            \node at (1.35,1.0) {$A$};
+            \draw[sketch] (3.75,0.95) ellipse (0.95 and 0.62);
+            \node at (4.0,1.1) {$\supp_A(x)$};
+            \draw[sketch] (3.75,-0.95) ellipse (0.95 and 0.62);
+            \node[left] at (2.78,-0.95) {$\supp_A(x)^\pi$};
+            \draw[<->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (3.55,0.7) -- (3.55,-1.2);
+            \node[left] at (3.55,-0.2) {$\pi$};
+            \end{tikzpicture}}%    
 
     So suppose that $\ulcorner x \urcorner h = \ulcorner \bot \urcorner$.
     As $\ulcorner x f \urcorner \neq \ulcorner \bot \urcorner$, the dichotomy gives an $i \geqslant 1$ with
     \[
         y = x f_1 \cdots f_i \in \Gen{\supp(Z)} X_i.
     \]
-    Let \marginnote{%
-$\pi$ swaps the atoms $\supp_A(x)$ of $x$ outside $A$ with atoms outside $B$, fixing all else.
-So $\supp_A(x^\pi) = \supp_A(x)^\pi$ avoids $B$: $x^\pi \in \Gen{B} \Orbit_A(x)$.\par\smallskip
-\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-  \draw[gray,rounded corners=6pt] (0,0) rectangle (4.8,2.05);
-  \node[below left] at (4.8,2.05) {$B$};
-  \draw[gray] (1.35,1.0) ellipse (1.0 and 0.6);
-  \node at (1.35,1.0) {$A$};
-  \draw[sketch] (3.75,0.95) ellipse (0.95 and 0.62);
-  \node at (4.0,1.1) {$\supp_A(x)$};
-  \draw[sketch] (3.75,-0.95) ellipse (0.95 and 0.62);
-  \node[left] at (2.78,-0.95) {$\supp_A(x)^\pi$};
-  \draw[<->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (3.55,0.7) -- (3.55,-1.2);
-  \node[left] at (3.55,-0.2) {$\pi$};
-\end{tikzpicture}}%
-$B = A \cup \supp(x) \cup \supp(h) \cup \supp(f_1) \cup \cdots \cup \supp(f_n)$.
+    Let $B = A \cup \supp(x) \cup \supp(h) \cup \supp(f_1) \cup \cdots \cup \supp(f_n)$.
     It contains
     \begin{itemize}
         \item $\supp(X_j)$ for every $j$: for $j < n$ as $X_j$ is the domain of $f_{j+1}$, and $X_n = X_0$;
         \item $\supp(f)$ and $\supp(f_1 \cdots f_i)$;
         \item $\supp(y)$, as $y = x f_1 \cdots f_i$.
     \end{itemize}
+            \marginnote[-1\baselineskip]{%
+            $f$ goes once around the upper cylinder, $f^\pi$ once around the lower.
+            $h$ fixes $\ulcorner x^\pi \urcorner$:
+            so $z$, unlike $y$, avoids the shading on $X_i$, and $x^\pi f = x^\pi$ (a ring).
+            $\pi$ moves the step $x \mapsto y$ to its mirror image $x^\pi \mapsto y^\pi$.
+            $g$ takes $z$ once around each cylinder (highlighted), back to $X_i$;
+            as the morphisms of $\gen{\Delta}$ act canonically,
+            its last two steps rebase $y^\pi$, and it fixes the shaded part of $X_i$.\par\smallskip
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            % two cylinders of radius 0.56 and length 2.35, touching along X_0, seen from the right:
+            % the point at angle u (from the top, over the front) and axial position t
+            % is drawn at (t - 0.12 sin u, 0.56 + 0.56 cos u) on the upper one, 1.12 lower on the lower one
+            \foreach \c in {0.56,-0.56} {
+                \filldraw[gray,fill=gray!8] (2.35,\c) ellipse (0.12 and 0.56);
+                \draw[gray] plot[domain=0:180,samples=25,variable=\u] ({-0.12*sin(\u)},{\c+0.56*cos(\u)});
+                \draw[gray!40,densely dashed] plot[domain=180:360,samples=25,variable=\u]
+                ({-0.12*sin(\u)},{\c+0.56*cos(\u)});
+            }
+            \draw[gray] (0,1.12) -- (2.35,1.12) (0,-1.12) -- (2.35,-1.12);
+            \fill[sketchfill] (1.15,0.46) rectangle (2.23,0.66);
+            \fill[sketchfill] (0.65,-0.66) rectangle (1.08,-0.46);
+            % the rows: X_i on the front of the upper cylinder, X_0 where they touch, X_i^pi on the lower
+            \foreach \y/\l in {0.56/{X_i},-0.56/{X_i^\pi}} {
+                \draw[gray] (-0.12,\y) -- (2.23,\y); \node[left] at (-0.17,\y) {$\l$};}
+            \draw[gray] (0,0) -- (2.35,0); \node[left] at (-0.05,0) {$X_0$};
+            \foreach \y/\l in {0.86/{f_{i+1} \cdots f_n},0.28/{f_1 \cdots f_i},
+                -0.28/{(f_1 \cdots f_i)^\pi},-0.86/{(f_{i+1} \cdots f_n)^\pi}}
+                \node[right] at (2.49,\y) {\scriptsize $\l$};
+            % the route of z under g, highlighted: over the upper cylinder to x^pi, down to y^pi,
+            % under the lower cylinder and up its back, then up to z g
+            \begin{scope}[sketchpoint!20,line width=3pt,line cap=round,line join=round]
+                \draw plot[domain=90:-180,samples=40,variable=\u]
+                ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)})
+                -- (0.83,-0.56)
+                -- plot[domain=90:360,samples=40,variable=\u]
+                ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)})
+                -- (1.43,0.56);
+            \end{scope}
+            \node[sketchpoint,below] at (1.08,-1.12) {$g$};
+            % steps from X_0: x |-> y up, and its mirror image x^pi |-> y^pi down; x^pi |-> z up
+            \foreach \xa/\ya/\xb/\yb in {1.75/0/2.08/0.56, 0.5/0/0.83/-0.56, 0.5/0/0.23/0.56}
+                \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\xa,\ya) -- (\xb,\yb);
+            % the ring of x^pi: from z over the top and down the back, back to x^pi
+            \draw[sketchpoint,thick] plot[domain=90:0,samples=10,variable=\u]
+                ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)});
+            \draw[->,sketchpoint!60,densely dashed] plot[domain=0:-152,samples=25,variable=\u]
+                ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)});
+            % g continues from y^pi under the lower cylinder and up its back to X_0, then up to z g
+            \draw[sketchpoint,thick] plot[domain=90:180,samples=10,variable=\u]
+                ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)});
+            \draw[sketchpoint!60,densely dashed] plot[domain=180:360,samples=25,variable=\u]
+                ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)});
+            \draw[->,sketchpoint,thick,shorten >=2pt] (1.35,0) -- (1.43,0.56);
+            \fill (1.75,0) circle (1.5pt) node[below right=-1pt] {$x$};
+            \fill (2.08,0.56) circle (1.5pt) node[above=-0.5pt] {$y$};
+            \fill (0.5,0) circle (1.5pt) node[below left=-1pt] {$x^\pi$};
+            \fill (0.23,0.56) circle (1.5pt) node[below left=-1pt] {$z$};
+            \fill (0.83,-0.56) circle (1.5pt) node[above right=-2pt] {$y^\pi$};
+            \fill (1.43,0.56) circle (1.5pt) node[above left=-1pt] {$z g$};
+            \end{tikzpicture}\par\smallskip
+            {\raggedright Shaded: $\Gen{\supp(Z)} X_i$ and $\Gen{\supp(X_i) \cup \supp(Z)} X_i^\pi$.\par}}%
+                \[
+                    g = (f_{i+1} \cdots f_n) f^\pi (f_1 \cdots f_i) \quad \text{of $X_i$}
+                \]
+                in $\gen{\Delta}$ (where $f_{i+1} \cdots f_n$ is the identity if $i = n$) is a trap,
+                witnessed by $(z, A')$, where $A' = A \cup \supp(f_1 \cdots f_i) \cup \supp(X_i)$.
+                \begin{itemize}
+                \item $g$ \marginnote{As in the \FixL~(d), whose $h g$ is our $g$, with
+            \begin{mitems}
+            \item red: $\Orbit_{A'}(x^\pi)$ and $f_1 \cdots f_i$;
+            \item blue: $\Orbit_{A'}(z)$ and $(f_{i+1} \cdots f_n) f^\pi$;
+            \item shaded: their generic points.
+            \end{mitems}\par\smallskip
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r in {0,2} \fill[sketchfill] (1.0,-0.6*\r-0.1) rectangle (2.55,-0.6*\r+0.1);
+            \foreach \r in {1,3} \fill[sketchfill] (1.2,-0.6*\r-0.1) rectangle (2.75,-0.6*\r+0.1);
+            \foreach \r/\l in {0/{X_0},1/{X_i},2/{X_0},3/{X_i}} {
+                \draw[gray] (0,-0.6*\r) -- (2.85,-0.6*\r);
+                \node[left] at (-0.05,-0.6*\r) {$\l$};
+            }
+            \draw[decorate,decoration={brace,amplitude=3pt},sketchpoint]
+                (-0.52,-1.2) -- node[left=2pt] {$f f^\pi$} (-0.52,0);
+            \draw[decorate,decoration={brace,amplitude=3pt},sketch]
+                (2.95,-0.6) -- node[right=2pt] {$g$} (2.95,-1.8);
+            % the representative x^pi and z
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.3,0) -- (0.6,-0.6);
+            \fill[sketchpoint] (0.3,0) circle (1.5pt) node[above] {$x^\pi$};
+            \fill[sketch] (0.6,-0.6) circle (1.5pt) node[below] {$z$};
+            % a generic point and its zigzag
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.5,0) -- (2.2,-0.6);
+            \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (2.2,-0.6) -- (1.5,-1.2);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.5,-1.2) -- (2.2,-1.8);
+            \foreach \r in {0,2} \fill[sketchpoint] (1.5,-0.6*\r) circle (1.5pt);
+            \foreach \r in {1,3} \fill[sketch] (2.2,-0.6*\r) circle (1.5pt);
+            \end{tikzpicture}}%    
     Let $\pi \in \Aut_A(\A)$ swap the atoms of $\supp_A(x)$ with distinct atoms outside $B$,
     fixing all other atoms,
     so that $x^\pi \in \Gen{B} \Orbit_A(x)$.
@@ -1295,7 +1402,7 @@ $B = A \cup \supp(x) \cup \supp(h) \cup \supp(f_1) \cup \cdots \cup \supp(f_n)$.
     as $A$ supports the tagging;
     so $\ulcorner x^\pi \urcorner h = \ulcorner x^\pi \urcorner \neq \ulcorner \bot \urcorner$,
     as $h$ generically fixes $\Orbit_A(\ulcorner x \urcorner)$.
-    By the dichotomy, $x^\pi f = x^\pi$, and $x^\pi f_1 \cdots f_j \notin \Gen{\supp(Z)} X_j$ for every $j$;
+    By the dichotomy, $x^\pi f = x^\pi$, and $x^\pi f_1 \cdots f_j \notin \Gen{\supp(Z)} X_j$ for every $j$;    
     in particular
     \[
         z = x^\pi f_1 \cdots f_i \in X_i \setminus \Gen{\supp(Z)} X_i.
@@ -1303,102 +1410,7 @@ $B = A \cup \supp(x) \cup \supp(h) \cup \supp(f_1) \cup \cdots \cup \supp(f_n)$.
     As $f$ fixes $x^\pi \in \Gen{B} \Orbit_A(x)$ and $B \supseteq \supp(f)$,
     it generically fixes $\Orbit_A(x)$, by the \FixL~(a);
     and so does the endomorphism $f^\pi$ of $X_0$ in $\gen{\Delta}$, by equivariance.
-    We show that the endomorphism \marginnote[-1\baselineskip]{%
-$f$ goes once around the upper cylinder, $f^\pi$ once around the lower.
-$h$ fixes $\ulcorner x^\pi \urcorner$:
-so $z$, unlike $y$, avoids the shading on $X_i$, and $x^\pi f = x^\pi$ (a ring).
-$\pi$ moves the step $x \mapsto y$ to its mirror image $x^\pi \mapsto y^\pi$.
-$g$ takes $z$ once around each cylinder (highlighted), back to $X_i$;
-as the morphisms of $\gen{\Delta}$ act canonically,
-its last two steps rename $y^\pi$, and it fixes the shaded part of $X_i$.\par\smallskip
-\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-  % two cylinders of radius 0.56 and length 2.35, touching along X_0, seen from the right:
-  % the point at angle u (from the top, over the front) and axial position t
-  % is drawn at (t - 0.12 sin u, 0.56 + 0.56 cos u) on the upper one, 1.12 lower on the lower one
-  \foreach \c in {0.56,-0.56} {
-    \filldraw[gray,fill=gray!8] (2.35,\c) ellipse (0.12 and 0.56);
-    \draw[gray] plot[domain=0:180,samples=25,variable=\u] ({-0.12*sin(\u)},{\c+0.56*cos(\u)});
-    \draw[gray!40,densely dashed] plot[domain=180:360,samples=25,variable=\u]
-      ({-0.12*sin(\u)},{\c+0.56*cos(\u)});
-  }
-  \draw[gray] (0,1.12) -- (2.35,1.12) (0,-1.12) -- (2.35,-1.12);
-  \fill[sketchfill] (1.15,0.46) rectangle (2.23,0.66);
-  \fill[sketchfill] (0.65,-0.66) rectangle (1.08,-0.46);
-  % the rows: X_i on the front of the upper cylinder, X_0 where they touch, X_i^pi on the lower
-  \foreach \y/\l in {0.56/{X_i},-0.56/{X_i^\pi}} {
-    \draw[gray] (-0.12,\y) -- (2.23,\y); \node[left] at (-0.17,\y) {$\l$};}
-  \draw[gray] (0,0) -- (2.35,0); \node[left] at (-0.05,0) {$X_0$};
-  \foreach \y/\l in {0.86/{f_{i+1} \cdots f_n},0.28/{f_1 \cdots f_i},
-      -0.28/{(f_1 \cdots f_i)^\pi},-0.86/{(f_{i+1} \cdots f_n)^\pi}}
-    \node[right] at (2.49,\y) {\scriptsize $\l$};
-  % the route of z under g, highlighted: over the upper cylinder to x^pi, down to y^pi,
-  % under the lower cylinder and up its back, then up to z g
-  \begin{scope}[sketchpoint!20,line width=3pt,line cap=round,line join=round]
-    \draw plot[domain=90:-180,samples=40,variable=\u]
-      ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)})
-      -- (0.83,-0.56)
-      -- plot[domain=90:360,samples=40,variable=\u]
-      ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)})
-      -- (1.43,0.56);
-  \end{scope}
-  \node[sketchpoint,below] at (1.08,-1.12) {$g$};
-  % steps from X_0: x |-> y up, and its mirror image x^pi |-> y^pi down; x^pi |-> z up
-  \foreach \xa/\ya/\xb/\yb in {1.75/0/2.08/0.56, 0.5/0/0.83/-0.56, 0.5/0/0.23/0.56}
-    \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\xa,\ya) -- (\xb,\yb);
-  % the ring of x^pi: from z over the top and down the back, back to x^pi
-  \draw[sketchpoint,thick] plot[domain=90:0,samples=10,variable=\u]
-    ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)});
-  \draw[->,sketchpoint!60,densely dashed] plot[domain=0:-152,samples=25,variable=\u]
-    ({0.35+0.15*(90-\u)/270-0.12*sin(\u)},{0.56+0.56*cos(\u)});
-  % g continues from y^pi under the lower cylinder and up its back to X_0, then up to z g
-  \draw[sketchpoint,thick] plot[domain=90:180,samples=10,variable=\u]
-    ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)});
-  \draw[sketchpoint!60,densely dashed] plot[domain=180:360,samples=25,variable=\u]
-    ({0.95+0.4*(\u-90)/270-0.12*sin(\u)},{-0.56+0.56*cos(\u)});
-  \draw[->,sketchpoint,thick,shorten >=2pt] (1.35,0) -- (1.43,0.56);
-  \fill (1.75,0) circle (1.5pt) node[below right=-1pt] {$x$};
-  \fill (2.08,0.56) circle (1.5pt) node[above=-0.5pt] {$y$};
-  \fill (0.5,0) circle (1.5pt) node[below left=-1pt] {$x^\pi$};
-  \fill (0.23,0.56) circle (1.5pt) node[below left=-1pt] {$z$};
-  \fill (0.83,-0.56) circle (1.5pt) node[above right=-2pt] {$y^\pi$};
-  \fill (1.43,0.56) circle (1.5pt) node[above left=-1pt] {$z g$};
-\end{tikzpicture}\par\smallskip
-{\raggedright Shaded: $\Gen{\supp(Z)} X_i$ and $\Gen{\supp(X_i) \cup \supp(Z)} X_i^\pi$.\par}}%
-    \[
-        g = (f_{i+1} \cdots f_n) f^\pi (f_1 \cdots f_i) \quad \text{of $X_i$}
-    \]
-    in $\gen{\Delta}$ (where $f_{i+1} \cdots f_n$ is the identity if $i = n$) is a trap,
-    witnessed by $(z, A')$, where $A' = A \cup \supp(f_1 \cdots f_i) \cup \supp(X_i)$.
-    \begin{itemize}
-    \item $g$ \marginnote{As in the \FixL~(d), whose $h g$ is our $g$, with
-\begin{mitems}
-  \item red: $\Orbit_{A'}(x^\pi)$ and $f_1 \cdots f_i$;
-  \item blue: $\Orbit_{A'}(z)$ and $(f_{i+1} \cdots f_n) f^\pi$;
-  \item shaded: their generic points.
-\end{mitems}\par\smallskip
-\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-  \foreach \r in {0,2} \fill[sketchfill] (1.0,-0.6*\r-0.1) rectangle (2.55,-0.6*\r+0.1);
-  \foreach \r in {1,3} \fill[sketchfill] (1.2,-0.6*\r-0.1) rectangle (2.75,-0.6*\r+0.1);
-  \foreach \r/\l in {0/{X_0},1/{X_i},2/{X_0},3/{X_i}} {
-    \draw[gray] (0,-0.6*\r) -- (2.85,-0.6*\r);
-    \node[left] at (-0.05,-0.6*\r) {$\l$};
-  }
-  \draw[decorate,decoration={brace,amplitude=3pt},sketchpoint]
-    (-0.52,-1.2) -- node[left=2pt] {$f f^\pi$} (-0.52,0);
-  \draw[decorate,decoration={brace,amplitude=3pt},sketch]
-    (2.95,-0.6) -- node[right=2pt] {$g$} (2.95,-1.8);
-  % the representative x^pi and z
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.3,0) -- (0.6,-0.6);
-  \fill[sketchpoint] (0.3,0) circle (1.5pt) node[above] {$x^\pi$};
-  \fill[sketch] (0.6,-0.6) circle (1.5pt) node[below] {$z$};
-  % a generic point and its zigzag
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.5,0) -- (2.2,-0.6);
-  \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (2.2,-0.6) -- (1.5,-1.2);
-  \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.5,-1.2) -- (2.2,-1.8);
-  \foreach \r in {0,2} \fill[sketchpoint] (1.5,-0.6*\r) circle (1.5pt);
-  \foreach \r in {1,3} \fill[sketch] (2.2,-0.6*\r) circle (1.5pt);
-\end{tikzpicture}}%
-generically fixes $\Orbit_{A'}(z)$,
+    We show that the endomorphism generically fixes $\Orbit_{A'}(z)$,
     by the \FixL~(d), applied to $x^\pi$, $A'$
     and $X_0 \xrightarrow{f_1 \cdots f_i} X_i \xrightarrow{(f_{i+1} \cdots f_n) f^\pi} X_0$:
     by the \FixL~(b) and~(c), their composite $f f^\pi$ generically fixes $\Orbit_A(x)$
@@ -1441,7 +1453,7 @@ and $\supp_{X_i}(y)^\pi$ still avoids $\supp(X_i) \cup \supp(Z) \subseteq B$.\pa
         y^\pi \in \Gen{\supp(X_i) \cup \supp(Z)} X_i^\pi.
     \]
     As $X_i^\pi \xrightarrow{(f_{i+1} \cdots f_n)^\pi (f_1 \cdots f_i)} X_i$ acts canonically,
-    $z g = (y^\pi)^{X_i^\pi \to X_i}$, which lies in $\Gen{\supp(Z)} X_i$ by Lemma~\ref{lem:renaming}(a);
+    $z g = (y^\pi)^{X_i^\pi \to X_i}$, which lies in $\Gen{\supp(Z)} X_i$ by Lemma~\ref{lem:rebasing}(a);
     but $z \notin \Gen{\supp(Z)} X_i$.
     \item $g$ generically fixes $\Orbit_{A'}(z g)$:
     as $z g \in \Gen{\varnothing} X_i$ and $A' \supseteq \supp(X_i)$,
@@ -1466,7 +1478,7 @@ and $\supp_{X_i}(y)^\pi$ still avoids $\supp(X_i) \cup \supp(Z) \subseteq B$.\pa
 
 \subsection{Generically trivial generators}\label{sec:gen-trivial}
 We now lift \marginnote[-1.5\baselineskip]{\emph{Examples.}
-If $X = Y$ is equivariant, renaming is the identity,
+If $X = Y$ is equivariant, rebasing is the identity,
 and~$(\dagger)$ says that $f$ fixes $\Gen{\supp(f)} X$; the running example $\del_a$ does.
 For distinct $a, b$, let $t_{ab} \colon \A \setminus \{a\} \to \A \setminus \{b\}$ send $b$ to $a$,
 fixing all else: it acts canonically, so satisfies~$(\dagger)$.\par\smallskip
@@ -1483,7 +1495,7 @@ fixing all else: it acts canonically, so satisfies~$(\dagger)$.\par\smallskip
   \draw[gray,fill=white] (1.0,-0.75) circle (1.5pt);
 \end{tikzpicture}}%
 the assumption that every morphism of $\gen{\Delta}$ acts canonically.
-It suffices that every morphism $X \xrightarrow{f} Y$ acts by renaming on those generic points
+It suffices that every morphism $X \xrightarrow{f} Y$ acts by rebasing on those generic points
 whose atoms it \textcolor{red}{cannot see}:\[
     x f = x^{X \to Y} \qquad \text{for all $x \in \Gen{\supp(f) \cup \supp(Y)} X$.} \tag{$\dagger$}
 \]
@@ -1498,7 +1510,7 @@ and a morphism that acts canonically satisfies~$(\dagger)$.
 \begin{proof}
     \emph{Step 1: endomorphisms.}
     Let $(X \xrightarrow{f} X) \in \gen{\Delta}$; we show that $f$ acts canonically.
-    As $x^{X \to X} = x$ by Lemma~\ref{lem:renaming}(b),
+    As $x^{X \to X} = x$ by Lemma~\ref{lem:rebasing}(b),
     this means that $x f = x$ for all $x \in \Gen{\supp(X)} X = \Gen{\varnothing} X$.
     So far, $(\dagger)$ gives this only for the $x$ in the smaller set $\Gen{\supp(f)} X$.
     Let $A = \supp(X)$, so that $\supp_A = \supp_X$.
@@ -1572,7 +1584,7 @@ it does not act canonically, and is a trap and a leak, witnessed by $(b, \{a\})$
 \end{tikzpicture}}%
 take any $x \in \Gen{\supp(Y)} X$.
     Then $x^{X \to Y} \in \Gen{\supp(X)} Y$, and $\supp_Y(x^{X \to Y}) = \supp_X(x)$,
-    by Lemma~\ref{lem:renaming}(a).
+    by Lemma~\ref{lem:rebasing}(a).
     Put $B = \supp_X(x)$, which is disjoint from $\supp(X) \cup \supp(Y)$,
     and consider the composite endomorphism
     \[
@@ -1581,7 +1593,7 @@ take any $x \in \Gen{\supp(Y)} X$.
     On one hand, by Step~1 we have $x^{X \to Y} (g_B f) = x^{X \to Y}$.
     On the other hand, $B$ is disjoint from $\supp(g_B)$;
     so $x^{X \to Y} \in \Gen{\supp(g_B) \cup \supp(X)} Y$,
-    and by~$(\dagger)$ and Lemma~\ref{lem:renaming}(b) we have
+    and by~$(\dagger)$ and Lemma~\ref{lem:rebasing}(b) we have
     \[
         x^{X \to Y} g_B = (x^{X \to Y})^{Y \to X} = x.
     \]
@@ -1655,8 +1667,8 @@ $(-)^*$ records which.
 Composites are cut into blocks acting on the pairs as $\id$, e.g.\ $e_{bc}$ and $s e_{bc} s = e_{cb}$:
 generically trivial, so \S\ref{sec:trivial} applies.}%
 this section, $\Sigma$ is top, with $\mu(\Sigma) = (r, d)$,
-and every object of $\gen{\Sigma}$ is strong.
-So every object of $\gen{\Sigma}$ has Morley's $(r, d)$, being the domain or codomain of a top generator.
+and every object of $\Sigma$ is strong.
+So every object of $\Sigma$ has Morley's $(r, d)$, being the domain or codomain of a top generator.
 
 A morphism is top exactly if it maps the generic points of its domain
 whose atoms it \textcolor{red}{cannot see} onto those of its codomain:
@@ -1704,7 +1716,7 @@ whose atoms it \textcolor{red}{cannot see} onto those of its codomain:
     hence every morphism of $\gen{\Sigma}$ is top.
 \end{proof}
 
-Next we record how each morphism acts on the generic points of its domain, up to renaming.
+Next we record how each morphism acts on the generic points of its domain, up to rebasing.
 For an object $X$ of $\gen{\Sigma}$, consider the set
 \[
     X^* = \{ \Orbit_\varnothing((X, x, \vec{a})) : x \in \Gen{\varnothing} X, \text{ $\vec{a}$ lists $\supp_X(x)$} \},
@@ -1819,7 +1831,7 @@ and consider composable morphisms $(X \xrightarrow{f} Y), (Y \xrightarrow{g} Z) 
     Hence $(fg)^* = f^* g^*$, and $(-)^*$ is a functor.
 \end{proof}
 
-The morphisms that $(-)^*$ sends to identities act by renaming on the generic points
+The morphisms that $(-)^*$ sends to identities act by rebasing on the generic points
 whose atoms they \textcolor{red}{cannot see}:
 \begin{claim}\label{cl:star-trivial}
     Let $Z$ be an object and $X \xrightarrow{f} Y$ a morphism of $\gen{\Sigma}$.
@@ -1933,7 +1945,7 @@ $*$-prefixes of $(f_0, \dots, f_n)$,
 
 \begin{theorem}\label{thm:strong}
     Let $\Sigma$ be top, with $\mu(\Sigma) = (r, d)$ and $\gen{\Sigma}$ trapless and leakless,
-    and let every object of $\gen{\Sigma}$ be strong.
+    and let every object of $\Sigma$ be strong.
     Then $\gen{\Sigma}$ is orbit-finite.
 \end{theorem}
 \begin{proof}
@@ -1992,7 +2004,7 @@ The transposition of $a$ and $b$ fixes $X$ but swaps the two.\par\smallskip
     \]
     \begin{enumerate}[(a)]
         \item $\Stil$ is a top equivariant orbit-finite set of morphisms,
-        with $\mu(\Stil) = \mu(\Sigma)$, and every object of $\gen{\Stil}$ is named, hence strong.
+        with $\mu(\Stil) = \mu(\Sigma)$, and every object of $\Stil$ is named, hence strong.
         \item If $\gen{\Sigma}$ is trapless and leakless, then so is $\gen{\Stil}$.
         \item If $\gen{\Stil}$ is orbit-finite, then so is $\gen{\Sigma}$.
     \end{enumerate}
@@ -2189,26 +2201,25 @@ and to the tagging $y \mapsto (y, X_1)$ from $Y_1 \subseteq X_1$ onto $X'$.
     Then $\gen{\Sigma}$ is orbit-finite.
 \end{theorem}
 \begin{proof}
-    We \marginnote{%
-\begin{tikzpicture}[font=\footnotesize,>=stealth]
-  \node[anchor=west] (a) at (0,0) {Thm.~\ref{thm:trivial}: generically trivial};
-  \node[anchor=west] (b) at (0,-0.95) {Thm.~\ref{thm:strong}: top, strong objects};
-  \node[anchor=west] (c) at (0,-1.9) {Thm.~\ref{thm:top}: top};
-  \node[anchor=west] (d) at (0,-2.85) {Thm.~\ref{thm:all}: all generators};
-  \node[anchor=west,sketchpoint] at (0.2,0.4) {\scriptsize IH for $\Delta'$};
-  \node[anchor=west,sketchpoint] at (0.2,-3.25) {\scriptsize IH for $\Gamma'$};
-  \draw[<-,sketch] (0.4,-0.22) -- node[right] {\scriptsize Lemma~\ref{lem:factorisation} (Factorisation)} (0.4,-0.73);
-  \draw[<-,sketch] (0.4,-1.17) -- node[right] {\scriptsize Lemma~\ref{lem:naming} (Naming)} (0.4,-1.68);
-  \draw[<-,sketch] (0.4,-2.12) -- node[right] {\scriptsize applied to $\Stop$} (0.4,-2.63);
-\end{tikzpicture}\par\smallskip
-Each theorem reduces to the one its arrow points to; IH (red): the inductive hypothesis.}%
+    We 
+        \marginnote{\emph{Summary of the proof:}\par\smallskip%
+        \begin{tikzpicture}[font=\footnotesize,>=stealth]
+        \node[anchor=west] (a) at (0,0) {Thm.~\ref{thm:trivial}: generically trivial morphisms};
+        \node[anchor=west] (b) at (0,-0.95) {Thm.~\ref{thm:strong}: top generators, strong objects};
+        \node[anchor=west] (c) at (0,-1.9) {Thm.~\ref{thm:top}: top generators};
+        \node[anchor=west] (d) at (0,-2.85) {Thm.~\ref{thm:all}: all generators};
+        \node[anchor=west,sketchpoint] at (0.2,0.4) {\scriptsize IH for $\Delta'$};
+        \node[anchor=west,sketchpoint] at (0.2,-3.25) {\scriptsize IH for $\Gamma'$};
+        \draw[<-,sketch] (0.4,-0.22) -- node[right] {\scriptsize Lemma~\ref{lem:factorisation} (Factorisation)} (0.4,-0.73);
+        \draw[<-,sketch] (0.4,-1.17) -- node[right] {\scriptsize Lemma~\ref{lem:naming} (Naming)} (0.4,-1.68);
+        \draw[<-,sketch] (0.4,-2.12) -- node[right] {\scriptsize applied to $\Stop$} (0.4,-2.63);
+        \end{tikzpicture}\par\smallskip}%
 saw above that $\gen{\Stop}$ and $\Gamma$ are orbit-finite,
     and that $\Gamma'$ is an equivariant orbit-finite set of morphisms with $\mu(\Gamma') < (r, d)$.
     And $\gen{\Gamma'}$ is trapless and leakless by Claim~\ref{cl:restriction-cannot-create-traps},
     as $\gen{\Gamma} \subseteq \gen{\Sigma}$ is.
-    So $\gen{\Gamma'}$ is orbit-finite by the inductive hypothesis, and so is $\gen{\Gamma}$,
-    by Claim~\ref{cl:restriction-cannot-create-unbounded-supp}.
-    Hence $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$ is orbit-finite.
+    Hence $\gen{\Gamma'}$ is orbit-finite by the inductive hypothesis; by Claim~\ref{cl:restriction-cannot-create-unbounded-supp}, so is $\gen{\Gamma}$.
+    It follows that $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$ is orbit-finite.
 \end{proof}
 This completes the inductive step, and with it the proof of Theorem~\ref{thm:trapless-leakless-then-of}.
 \qed
@@ -2216,7 +2227,7 @@ This completes the inductive step, and with it the proof of Theorem~\ref{thm:tra
 \begin{remark}
     The inductive hypothesis is used exactly twice:
 for $\Delta'$ in Lemma~\ref{lem:quotient}, and for $\Gamma'$ in Theorem~\ref{thm:all}.
-    The condition $r \geqslant 1$ is used only in Claim~\ref{cl:quotient-measure}, to make the dimension drop.
+    The condition $r \geqslant 1$ is used only in Claim~\ref{cl:quotient-measure} to make the dimension drop.
 \end{remark}
 
 
