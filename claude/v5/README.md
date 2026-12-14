@@ -8,7 +8,7 @@ To build, run this twice from this folder (three times after the numbering chang
 pdflatex -interaction=nonstopmode -halt-on-error -output-directory=aux MT26.tex
 ```
 
-The output is `aux/MT26.pdf`, 26 pages, with no overfull boxes. The class is still tufte-handout. No local style file is needed: the preamble inlines the parts of `yjj-misc26.sty` the file uses (see "Preamble" below). Examples and sketches sit in unnumbered margin notes (`\marginnote`).
+The output is `aux/MT26.pdf`, 27 pages, with no overfull boxes. The class is still tufte-handout. No local style file is needed: the preamble inlines the parts of `yjj-misc26.sty` the file uses (see "Preamble" below). Examples and sketches sit in unnumbered margin notes (`\marginnote`).
 
 ## Terminology (new in v5)
 
@@ -434,6 +434,67 @@ Backups, all in /private/tmp/claude-501/s/570068356735/scratchpad/r12/:
 - work-before-example.tex (before the new example);
 - appendix-A.tex.
 
+## Twenty-third round (whole-file check: correctness, simplifications, notation; 2026-12-14)
+
+The user asked for a check of the whole file, in that order of priority. Numbers below are those of the compiled PDF.
+Backups: `aux/backups/r23-before.tex` (the file as found, including the user's uncommitted edit in Lemma 14) and `aux/backups/r23-final.tex`.
+
+- **Verdict.** The argument is sound: no statement was false and no proof needed a new idea. §5–§7 were clean apart from typos.
+- **Correctness: twelve local slips fixed**, all in §1.4 and §4.
+  - Fixing Lemma (a), proof: $\Orbit_A(f)$ → $\Orbit_A(x)$ (twice).
+  - Rebasing is well defined: $\supp(x) = \supp_X(x) \sqcup (\supp(X) \cap \supp(x))$; it is $\pi' \pi^{-1}$ that is the identity on $\supp(X)$ (right action);
+    existence of $\pi$: a *bijection* $\supp(X) \to \supp(Y)$, extended to the union and then by the identity to an element of $\Aut_{\supp_X(x)}(\A)$
+    (the old text ended in $\Aut_{\supp(X) \cup \supp(Y)}(\A)$, whose elements send $X$ to $X$).
+  - Lemma 9 (a), proof: the inclusion ran backwards; now $x \in \#_{\supp(Y)} X \subseteq \#_\varnothing X = \#_{\supp(X)} X$.
+  - Claim 11: $(X_0 / Z)$ in the injection and in its margin note; the third listed member of $A_+$ is $\supp(x f_1 \cdots f_i)$ (the old $x_i$ was never defined); $\supp(f_1 \cdots f_i)$ in item 1.
+  - Claim 12: $N_\Delta$ bounds $|\supp(X)|$ "as the objects lie in a single orbit" (a generator need not support its codomain);
+    the legend of the exit-sets figure matches the picture again (dashed $f_j / X_n$, thick $f_{i+1}$, squiggle rebasing: commit d77a56a had swapped the two style definitions and the legend's style keys, so only the picture flipped);
+    "this restriction to $Y_{i+1} \smallsetminus Y_i$".
+  - Lemma 14, Step 2: $\ldots = \supp(g_B) \cup \supp(X)$.
+- **Simplifications.**
+  - Single-orbit lemma (b) and Fixing Lemma (c) assume $A' \supseteq A$ (every use has it); the proof of (b) is then two lines.
+  - The grey aside in the Remark beside Lemma 6 said that passing from the witness $(x, A)$ to $(x, A \cap \supp(f))$ "annoyingly doesn't follow"; it does, by the Fixing Lemma (a), and the note now says how.
+  - Lemma 9 (a) states $\supp_Y(x^{X \to Y}) = \supp_X(x)$ (it was proved inside (a) and used unsourced in (b) and in Lemma 14); Lemma 14 cites it.
+  - Claim 11: $A_\times$ is named where it is first written out, and used in the Fixing Lemma (c) step.
+  - Lemma 6, last sentence: disjointness is cited, not derived a second time. Lemma 14, Step 1: the leak bullet is direct. Theorem 15: objects first in the definition of generically canonical.
+  - Removed: the commented-out old proof of Claim 10; a doubled "in $\gen{\Delta'}$" in Claim 11; the dead `remark` hooks in the preamble.
+- **Notation and typos** (about 70 places): `\colon` for typing; `\notin`; `\leqslant`; `\smallsetminus`; `\_` for placeholders; "the Fixing Lemma (a)" with article and tie; "object of $\gen{\Delta}$";
+  "(respectively, a leak)"; "iff"; $\id_\A$; "orbit-finite set" (the word "nominal" is gone); $\Sigma'$ in the inductive hypothesis, as in the call graph;
+  the introduction's composite is indexed $X_0, \dots, X_n$ like §4 and §6; $x^\pi$ for the action in Lemma 9 (c); upright (i)–(iv) in the proof of the Fixing Lemma (a); typos.
+- **Layout.** As found, the file had margin notes below the text block on pp. 7, 18, 20, 25, 26 (the edits since round 22), 4 overfull boxes and 6 `\textunderscore` warnings.
+  Page breaks here are fragile: one display following a shorter line moved every break from p. 3 on.
+  - New: `\usepackage{needspace}`, and `\needspace{h}` before four anchors whose margin note is $h$ tall
+    (the single-orbit lemma, Lemma 6, "This $x^{X \to Y}$ is well-defined", "A morphism … acts canonically"): the anchor moves to the next page when the note would not fit.
+  - Raised notes (`\marginnote[-k\baselineskip]`): the quotient example (3), the cautionary remark (3.5), the §5 example (2) and RUNNING example (2.5), the $X^*$ example (5), the generator of $\Gamma'$ (4), the back face in Claim 25 (1).
+  - `\noindent` before three margin pictures (call graph, quotient example, summary).
+  - Result: 27 pages, no overfull box, no warning, no margin overflow, no overlap; p. 21 has no margin note (as before the round).
+- **Checks.** Before the edits: a full read, then workflow wf_aa6f651b-fe1 (five correctness readers by section, one for simplifications, one for notation; every candidate went to a refuter and a re-deriver): no mathematical error beyond the twelve slips.
+  After the edits: workflow wf_9492e648-4fa (three proof re-checkers for §1–2, rebasing, and §4–7; a plan-against-diff auditor; a residue sweep; a page-by-page visual check; flagged items went to a refuter):
+  no mathematical error, no broken LaTeX, every plan item applied, all 105 diff hunks accounted for. Four cosmetic follow-ups applied:
+  "we see that $B$ is disjoint" in Lemma 14 (a loose line on p. 19); the §5 RUNNING example note raised by 2 lines, not 2.5 (gap to the note above);
+  "any $\rho$ with $X^\rho = Y$ restricts to a bijection $\supp(X) \to \supp(Y)$" in the existence of $\pi$ (an arbitrary bijection would not do);
+  `\colon` in the first display, $(X^\pi \xrightarrow{f^\pi} Y^\pi \colon x^\pi \mapsto (x f)^\pi)$.
+- **Page-break blemishes left as they are** (each fix moves every later break, and the text is still being edited):
+  the sentence introducing the lemma "Generic points of a set" is the last line of p. 4; the Transfer Lemma's head and first bullet end p. 8; the last two lines of the proof of Lemma 9 (c) open p. 12.
+- **Left alone:** $x$ as the free atom in the §4 example; "Step 1" as `\emph` and "Step 2" as `\paragraph` in Lemma 14; $f_0, \dots, f_n$ in Lemma 21 and §7; "Particularly"; tags on the right in §7 against the left in §4 and §6.
+  Offered, not done: one direct proof of Claim 10 that also covers "equivariant and orbit-finite".
+- **The user's review, same day: what was undone.** Backup `aux/backups/r23-reviewed.tex`.
+  - Restored as the user wrote them: the single-orbit lemma (b) and the Fixing Lemma (c) without $A' \supseteq A$, with the old proof of (b);
+    the written-out subscript $A \cup \supp(f_1 \cdots f_i) \cup \supp(X_i)$ in Claim 11, with $A_\times$ defined where it was;
+    the leak bullet of Lemma 14, Step 1 ("is impossible -- and $f$ must be a leak"); the commented-out proof of Claim 10;
+    $x \pi$ in the proof of Lemma 9 (c) (intentional).
+    (Claim 12's "as the objects lie in a single orbit" was removed and then put back: the user agreed once they saw that identities are not generators.)
+  - Notation the user settled: ":" for function typing, never `\colon` (all 15 places, 8 of them older ones in margin examples); `i.e.~` (6 places) and `e.g.~` (2) everywhere.
+  - Added at the user's request: "(Only $A' \supseteq A$ will ever be used.)" in the single-orbit lemma (b); "Note that $A \subseteq A_\times \subseteq A_+$." after the definition of $A_\times$;
+    "Also, $\Delta'$ is defined equivariantly from $\Delta \times \mathrm{ob}(\gen{\Delta})$, which is equivariant and orbit-finite." after Claim 10;
+    `}%` after the margin notes that lacked it (all but the user's green note in Claim 11, where a `%` would glue two words);
+    "$X, Y$ are in the same orbit, and" before "any $\rho$ with $X^\rho = Y$ restricts to a bijection" in the existence of $\pi$ for rebasing.
+  - Kept after their review: the other eleven correctness fixes; the aside and the last sentence of Lemma 6; Lemma 9 (a); the order in Theorem 15;
+    `\leqslant`, `\smallsetminus`, `\notin`; the legend (their new picture is the intended one); tags on the right in §7 ("$Xf \times Y$ goes in the same order as $X \xrightarrow{f} Y$").
+  - Layout after the restores: the Examples note beside Definition 5 raised by 2 lines, the cautionary remark by 4.5 (was 3.5). 27 pages, no overfull box, no margin overflow, no overlap.
+    Two of the three page-break blemishes are gone (the lead-in sentence now opens p. 5, the Transfer Lemma opens p. 9); item (d) of the Fixing Lemma now opens p. 7.
+  - Lesson: fix errors, flag everything else. An approved plan is not consent to each optional item.
+
 ## Twenty-second round (cube reverted to two squares; "Morley's"; 2026-12-10, 12:21)
 
 - Every Transfer Lemma cube (p. 9, p. 15, any future one) is back to its top and bottom squares: solid $f$ (resp. $f'$, $h$) in front, the dashed restriction $Y \dashrightarrow Y$ (resp. $\ulcorner Y \urcorner \dashrightarrow \ulcorner Y \urcorner$) behind, and inclusion signs $Y \subseteq X$, $\ulcorner Y \urcorner \subseteq X'$ on all four depth edges; hooked verticals $Y \to \ulcorner Y \urcorner$.
@@ -724,7 +785,7 @@ Where the notes are (as of the fourteenth round):
 | 25 | generators of Γ′; in the example, maps between tagged points: μ(Γ′) = (0, 1), the base case |
 | 26 | Claim 26: the back face of the Transfer Lemma cube; how Theorems 16, 23, 25, 28 reduce to each other (at "We saw above" in the proof of Theorem 28) |
 
-A note placed in vertical mode, directly after `\begin{definition}` or `\begin{lemma}`, adds space to the body and shifts every later page. Anchor such notes after the first word instead ("Let ", "An ", "If "). Where a note must start above its anchor, `\marginnote[-k\baselineskip]{...}` raises it (tufte's optional offset); used on pp. 7, 10, 11, 12, 16, 17 and 22 (as of the fourteenth round). A note that contains a list (mitems) must not sit directly after the start of a theorem environment: it then pulls the theorem head into the margin (round 8, p. 4).
+A note placed in vertical mode, directly after `\begin{definition}` or `\begin{lemma}`, adds space to the body and shifts every later page. Anchor such notes after the first word instead ("Let ", "An ", "If "). Where a note must start above its anchor, `\marginnote[-k\baselineskip]{...}` raises it (tufte's optional offset); used on pp. 7, 10, 11, 12, 16, 17 and 22 (as of the fourteenth round). A note that contains a list (mitems) must not sit directly after the start of a theorem environment: it then pulls the theorem head into the margin (round 8, p. 4). A tall note anchored near the bottom of a page runs off it; `\needspace{h}` before the anchor's paragraph, with `h` the height of the note, moves the anchor to the next page whenever fewer than `h` remain (round 23; any edit upstream can shift every page break, so this is preferred to a fixed `\newpage`).
 
 Anchors are fragile: a note between paragraphs, or near a page break, can land on the neighbouring page. After every build, check each page's margin, for example with `pdftotext -f N -l N -x 410 -y 30 -W 200 -H 740` (a bare page shows only the running head). A figure-only note, like the X/Z schematic on p. 12, shows only its labels. The text check misses a figure that runs off the page; so also check the rendered ink (round 8: `pdftoppm -r 72 -gray`, then the lowest dark pixel in the margin column must lie above about 692pt; script scratchpad/r8/inkcheck.py). It found that the round-7 sketch on p. 9 ran 33pt below the bottom.
 
