@@ -1,7 +1,0 @@
-UND sa,id,id,ca,k,id cap 6001 7
-UND sa,sc,id,ca,k,id cap 6001 7
-UND sa,k,id,ca,k,id cap 6001 7
-UND sb,id,id,ac,k,id cap 6001 7
-UND sb,id,sc,ac,k,id cap 6001 7
-UND sb,id,k,ac,k,id cap 6001 7
-SUMMARY 2 4 400 {'pump': 70, 'undecided': 6, 'finite': 24}

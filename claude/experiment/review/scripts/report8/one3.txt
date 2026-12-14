@@ -1,1 +1,0 @@
-((('same', 1), ('same', 2), ('par', 0)), (('par', 0), ('par', 0), ('par', 1)), ()) finite 53041 6 False 47s

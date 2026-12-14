@@ -1,1 +1,0 @@
-SUMMARY 4 6 1096 {'undecided': 5, 'finite': 177} {('undecided', 7): 5, ('finite', 2): 69, ('finite', 3): 47, ('finite', 6): 9, ('finite', 4): 24, ('finite', 1): 24, ('finite', 5): 4}

@@ -1,5 +1,0 @@
-Lemma D(b) test: 248 distinct systems (seed 9, p=0.85), 1649s
-     Delta' orbit-finite and pumpless 29
-   Delta has a pump 219
-   Delta orbit-finite and pumpless 29
-   (orbits, max support) of Delta and of Delta' for the pumpless systems: [((4, 2, 9, 3), 2), ((5, 3, 13, 3), 2), ((5, 3, 14, 4), 2), ((6, 3, 17, 4), 1), ((8, 3, 24, 4), 2), ((9, 3, 23, 4), 1), ((9, 3, 27, 4), 1), ((10, 4, 31, 4), 2), ((10, 4, 32, 4), 1), ((11, 3, 28, 4), 1), ((12, 4, 41, 4), 1), ((12, 4, 49, 4), 1)]

@@ -1,1 +1,0 @@
-{'fns': 25, 'triples': 91200, 'pumps': 8720, 'loss_only': 1624, 'trap_only': 928, 'both': 6168, 'cond1_nopump': 336, 'claim4': 258, 'some_all': 547200, 'rem4': 9270, 'norm': 8720}

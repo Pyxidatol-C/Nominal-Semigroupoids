@@ -1,5 +1,13 @@
 # Working notes for the MT26 rewrite (for future Claude sessions)
 
+**Layout of claude/ since the 2026-12-14 cleanup.**
+- `v5/`: the notes (MT26.tex, MT26.pdf), with README.md holding the round-by-round history. This is the current version.
+- `experiment/`: Claude's notes on the open questions at the end of v5. Start at experiment/README.md.
+- `memory/`: this file, the user's PLAN.md, and the layout tools in tools/.
+
+Everything else was merged into these or deleted. The tracked files are in git at commit 7a1ed03, e.g. `git show 7a1ed03:claude/v4/README.md`. The log below, and v5/README.md, still name some of them (v1–v4, the v2 review, proof-check.md, restructuring.md, loss-redundancy.md, trap-length-bound.md, claim12-rotation.md, running-examples.md, quotient-alternatives/); read those there.
+
+
 **Goal.** Rewrite `original/MT26.tex` (theorem: ⟨Σ⟩ is orbit-finite iff it contains no pump; equality atoms) with better notation and structure. `original/` is the source and is not edited. All output goes in `claude/`.
 
 **Status as of 2026-12-03 (step 1 + step 2 analysis done, no rewrite yet):**
@@ -400,3 +408,59 @@
   - The user's review of round 23 (same day): they had a good part undone. Restored to their text: single-orbit lemma (b) and Fixing Lemma (c) at full generality (with a one-line "(Only A' ⊇ A will ever be used.)"), the written-out A ∪ supp(f_1⋯f_i) ∪ supp(X_i) display in Claim 11 ("I want to show how wtf the whole thing is"), the leak bullet of Lemma 14 Step 1, the commented-out proof of Claim 10, x π in Lemma 9(c) (intentional), Claim 12 without the added reason. Notation settled: ":" not \colon for function typing, i.e.~ everywhere, tags on the right in §7 are fine. Added on request: one line after Claim 10 (Δ′ defined equivariantly from Δ × ob(⟨Δ⟩)), "Note that A ⊆ A_× ⊆ A_+" after the definition of A_×, }% after two margin notes. Their words: "PLEASE STOP MAKING UNSOLICITED CHANGES", "Just flag to me next time". Rule from now on: fix errors, flag everything else (memory: flag-dont-change). Backup v5/aux/backups/r23-reviewed.tex.
   - Later the same day: the Claim 12 reason clause went back in (the user agreed: identities are in ⟨Δ⟩, not in Δ); e.g.~ everywhere; "X, Y are in the same orbit, and any ρ with X^ρ = Y restricts to a bijection" in the rebasing paragraph. The user then sent points from a ChatGPT review (a table of minor items, a domain restriction in Claim 12, and a "generic-section lemma" reformulation of the hard part of Claim 11) with the instruction: explain and address, make no changes yet. Assessed read-only with workflow wf_aa06cb1d-5c1.
   - Later still (2026-12-14, evening): A_× removed by the user (A_+ is used throughout the proof of Claim 11; checked). At the user's request: the §5 example note uses const_a (image {a, ⊥}, Morley's (0, 2), figure redrawn) instead of const_⊥; the Factorisation proof and §7 index composites as X_0 -f_1-> X_1 ... -f_n-> X_n like §1–§4 (empty decomposition is n = 0; §7 composites have n ≥ 2, g = restriction of f_2⋯f_n to X_0 f_1; the quiver link in the comment re-encoded).
+
+**2026-12-14, night: is there a more natural quotient for §4.1?** (the user's question; MT26.tex not touched)
+- Four agents investigated. The folder `claude/quotient-alternatives/` was removed in the 2026-12-14 cleanup.
+  - The brief and reports 2–4 are in git: `git show 7a1ed03:claude/quotient-alternatives/<file>`, namely BRIEF.md, 2-other-constructions.md, 3-streamline.md and 4-conceptual.md.
+  - Report 1 (functoriality) and my checked SUMMARY.md were never committed. Their content is merged below.
+- Verdict: keep X/Z.
+  - No strictly functorial quotient collapses only generic points (report 2 §4.4, E2; report 4 §2, Prop A). Once a morphism sends a generic point to a non-generic one, a functorial collapse must collapse non-generic points too.
+  - The natural functorial quotients are no better.
+    - The forward image of the Z-generic points, which is also a Rees quotient, keeps Claims 10 and 12, but Claim 11 gets harder (an open "absorbing half-trap" case).
+    - Collapsing only the points that stay generic forever: this set is empty in the running example, so μ does not drop.
+  - The subobject of the points that are never Z-generic makes Claim 11 one line, but Claim 12 becomes false.
+    - Counterexample E3: X = Y ⊔ 𝔸^(r), with the generators σ ⊔ id and the constants e_c ⊔ id.
+  - The exit sets of Claim 12 are intrinsic.
+    - Example E3_2: X = Y_1 ⊔ Y_2 ⊔ 𝔸^(2), with e¹_c : Y_1 ↦ c and e²_d : Y_2 ↦ d. Then ⟨Δ⟩ = {id, e¹_c, e²_d, e¹_c e²_d}, every §4.1 hypothesis holds, and Δ′ is strictly functorial.
+    - Yet h_2 sends both Y_i to ⊥, so c and d can be read only at their exit steps. With k components there are k layers.
+  - Cosmetic variants change nothing: one ⊥ per orbit, atom-set tags, two-sided tags.
+    - A domain tag breaks Claim 12.
+    - Tags that change along the path, with bounded lookahead, are still not strictly functorial.
+- Found, and checked by me: a cleaner proof of Claim 11's hard case (report 3 §3).
+  - Setting: ⌜x⌝h = ⌜⊥⌝; f = p s with p = f_1⋯f_i, such that z = x p ∈ #_{supp Z} X_i.
+  - Let π ∈ Aut_A(𝔸) move supp_A(x) to fresh atoms outside B = A ∪ supp x ∪ supp h ∪ supp p ∪ supp s ∪ supp X_i.
+  - Claim: e = f^π f, an endomorphism of X_0, is a trap witnessed by (x^π, A ∪ supp s ∪ supp X_i). In four steps:
+    1. e generically fixes the orbit of x^π. The generic copies of x are fixed by h, hence by f; so f and f^π generically fix Orbit_A(x) by FL (a); then so does e, by FL (b). The A′-orbit of x^π has the same free atoms.
+    2. u = x^π f^π p = z^π (s^π p) = (z^π)^{X_i^π→X_i} lies in #_{supp Z} X_i, because s^π p acts canonically.
+    3. x^π e = u s ≠ x^π. Otherwise u = u s p = x^π p, and x^π p is not Z-generic.
+    4. e fixes the whole orbit of u s, because s f^π p is a canonical endomorphism of X_i.
+  - e is the old g rotated back to X_0. Gone: the rotation, FL (d) (then unused) and the zigzag note. A_+ and FL (c) stay. Added: a short τ-computation in step 3.
+  - Spliced into the user's text it was about as long as before (report 3's "117 → 56 lines" was mostly compressed wording). The gain is conceptual: the trap lives on X_0, and the witness is the generic copy x^π.
+  - The scratch build (only p14–15 changed; against v5 before the dagger rename) was not kept.
+  - f alone does not suffice: report 3 §4, example H (dim 2; f and f f are neither traps nor leaks, f^π f is a trap).
+- Side facts:
+  - The hard case needs r ≥ 2 (for r = 1, Δ′ is in the base case), so the running example q_abc cannot show it. Example H (report 3 §4) and example E (report 4 §3.5) are r = 2 test cases.
+  - All morphisms into Z agree on the forward image of the Z-generic points (report 2, Lemma 4.1).
+  - The chart picture (report 4 §1, presentation only): abstract the base tuple (Pitts). Objects become windows on one nominal set, and rebasing becomes the identity on overlaps.
+- **Four optional changes, none applied, awaiting the user's decision:**
+  1. Replace the hard case of Claim 11 by the e = f^π f proof above; FL (d) then becomes unused.
+  2. Replace the body of Claim 12 by one three-case formula for f_1⋯f_n, with a slightly tighter bound (report 3 §5: 71 → 38 lines; its LaTeX is there).
+  3. Add a margin remark: the hard case needs r ≥ 2, so the running example cannot show it. Example H could illustrate it.
+  4. State the dichotomy as a lemma right after the definition of Δ′ (report 1 §2, "Lemma D"):
+     - Statement: let X_0 →f_1 ⋯ →f_n X_n be in Δ, h_j = (f_1/Z)⋯(f_j/Z) and x_j = x f_1⋯f_j. Then for x ∈ X_0 ∖ D_0, ⌜x⌝h_j = ⌜x_j⌝ if x_k ∉ D_k for all k ≤ j, and ⌜x⌝h_j = ⌜⊥⌝ otherwise. The proof is by induction on j.
+     - It is used in the Transfer case and the hard case of Claim 11 (both directions) and in Claim 12's exit sets (all prefixes). O1 (h = (f_1⋯f_n)/Z when X_n = Z) is used nowhere.
+     - It saves only 2–4 lines. The gain: one statement cited three times, and Claim 12 no longer reaches inside the proof of Claim 11.
+- Same night: at the user's request, the functor (-)^* became (-)^\dagger in claude/v5/MT26.tex: 99 `^*` and 8 `$*$-prefixes`, including the §1 naming example f^* and two TikZ comments. The labels were then renamed too (cl:dagger-well-defined, lem:dagger-functor, cl:dagger-trivial). Pre-rename copy: scratchpad MT26-before-dagger.tex. Rebuilt: 28 pages, no overfull boxes, overflows only on p19 and p25 as before (the user's own edits). v5/MT26.pdf refreshed.
+
+**2026-12-14, night: cleanup of claude/** (the user: "keep claude/v5 intact, but clean up/merge/delete everything else in claude/: look at the open questions at the end, and organise the relevant notes in claude/experiment").
+- v5/ was not touched.
+- experiment/ now covers the four open questions in v5's last margin note:
+  - README.md: an index with Claude's answers so far;
+  - q1-leaks-redundant.md and q1-leaks-redundant-appendix.tex: the removed Appendix A, verbatim; it still compiles against today's v5 (32 pages; numbered Theorem 28, Lemma 29, Claims 30–33);
+  - q2-q3-shortest-traps.md: trap-length-bound.md plus the report 8 data;
+  - search/: report 8's scripts.
+  - Q4 (weighted automata) has no notes.
+- Deleted (tracked, so still in git at 7a1ed03): v4/, experiment v1–v3 + review/, proof-check.md, restructuring.md, claim12-rotation.md, running-examples.md, and the tracked part of quotient-alternatives/.
+- Merged: loss-redundancy.md and trap-length-bound.md into experiment/; quotient-alternatives SUMMARY.md and report 1 into the 2026-12-14 night entry above.
+- Untracked, now gone: the aux/ build folders of v1–v4, and the quotient scratch build. A tarball of everything removed was left in the session scratchpad, which is temporary.
+- Not fixed, since v5 was to stay intact: v5/README.md links to ../v4/, ../loss-redundancy.md, ../trap-length-bound.md, ../claim12-rotation.md and claude/running-examples.md, which are now dead.

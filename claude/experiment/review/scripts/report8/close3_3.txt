@@ -1,6 +1,0 @@
-3 ((('same', 1), ('same', 2), ('par', 1)), (('par', 0), ('par', 2), ('par', 0)), ()) finite 49994 6 no pump 42s
-3 ((('par', 0), ('same', 0), ('same', 1)), (('par', 2), ('par', 0), ('par', 1)), ()) finite 5758 6 no pump 5s
-3 ((('same', 1), ('same', 2), ('par', 0)), (('par', 0), ('par', 0), ('par', 2)), ()) finite 3232 6 no pump 3s
-3 ((('same', 1), ('same', 2), ('par', 1)), (('par', 2), ('par', 2), ('par', 0)), ()) finite 50119 6 no pump 50s
-3 ((('same', 2), ('same', 0), ('par', 0)), (('par', 0), ('par', 2), ('par', 1)), ()) finite 32904 6 no pump 34s
-3 ((('same', 2), ('same', 0), ('par', 2)), (('par', 0), ('par', 0), ('par', 1)), ()) finite 18325 6 no pump 14s

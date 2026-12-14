@@ -1,5 +1,0 @@
-('finite', 'criterion fails') 1032
-('finite', 'criterion holds') 2670
-('pump', 'criterion fails') 1884
-('undecided', 'criterion holds') 246
-229s

@@ -1,4 +1,0 @@
-UND sc,id,sa,ac,id,id cap 6001 7
-UND sc,sb,swap,ac,id,id cap 6001 6
-UND sc,sb,sa,ca,id,id cap 6001 7
-SUMMARY 2 6 3600 {'pump': 340, 'finite': 257, 'undecided': 3}

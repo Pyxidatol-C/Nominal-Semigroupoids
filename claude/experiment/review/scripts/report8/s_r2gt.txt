@@ -1,9 +1,0 @@
-rank-2 family r2gt: 500 systems, 33s
-   ('closure not complete', 'pump') 482
-   ('min pump word length', 1) 482
-   ('orbit-finite (closure complete)', 'no pump') 18
-   ('pump kinds', 'S=supp(X) works', 'trap exists', 'loss exists') 428
-   ('pump kinds', 'S=supp(X) works', 'trap exists', 'no loss') 54
-   max support among orbit-finite systems: {0: 2, 1: 8, 2: 6, 4: 2}
-   CONTRADICTIONS with Claim 4 (finite but pump): 0
-   undecided: 0
