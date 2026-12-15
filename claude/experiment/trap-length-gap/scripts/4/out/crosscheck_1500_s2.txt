@@ -1,0 +1,25 @@
+cross-check: 1500 systems, seed 2, T=6, maxreps=3000, 615s
+    ("ell'", 'exact comparison', 'agree') 1478
+    ("ell'", 'inf') 887
+    ("ell'", 'lower bound only', 'consistent') 22
+    ("ell'", 1) 463
+    ("ell'", 2) 99
+    ("ell'", 3) 11
+    ("ell'", 4) 21
+    ("ell'", 5) 3
+    ("ell'", 6) 12
+    ("ell'", 8) 3
+    ("ell'", 9) 1
+    ('ell', 'exact comparison', 'agree') 1478
+    ('ell', 'inf') 887
+    ('ell', 'lower bound only', 'consistent') 22
+    ('ell', 1) 421
+    ('ell', 10) 1
+    ('ell', 2) 134
+    ('ell', 3) 16
+    ('ell', 4) 21
+    ('ell', 5) 4
+    ('ell', 6) 11
+    ('ell', 7) 1
+    ('ell', 8) 4
+   disagreements: 0

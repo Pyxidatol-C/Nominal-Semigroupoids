@@ -1,0 +1,18 @@
+family 8 (all): 4000 systems, 1197s
+    ("ell'", 1) 832
+    ("ell'", 2) 1204
+    ("ell'", 3) 258
+    ("ell'", 4) 62
+    ("ell'", 6) 14
+    ("ell'", inf) 1630
+    ('age-monotone', 'orbit-finite by am', 'solver: no trap') 1096
+    ('ell', 1) 466
+    ('ell', 2) 1412
+    ('ell', 3) 334
+    ('ell', 4) 132
+    ('ell', 6) 26
+    ('ell', inf) 1630
+    ('symb.py', "ell'", 'exact', 'agree') 3872
+    ('symb.py', "ell'", 'lower bound', 'consistent') 128
+    ('symb.py', 'ell', 'exact', 'agree') 3872
+    ('symb.py', 'ell', 'lower bound', 'consistent') 128

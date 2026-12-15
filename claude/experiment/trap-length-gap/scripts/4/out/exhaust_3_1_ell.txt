@@ -1,0 +1,11 @@
+exhaustive: Q arities [3], p=1: 5184 tables
+  952s; distribution of ell: {1: 215, 2: 1025, 3: 923, 4: 963, 5: 606, 6: 960, 7: 138, 8: 174, 9: 78, 10: 6, 11: 6, 12: 12, inf: 78}
+  max finite ell = 12, attained by 12 systems (first 12 kept)
+  an extremal system:
+    generator 0 (1 parameter):
+        K0(x0,x1,x2) -> K0(x1,x2,b0)
+        K0(x0,x1,b0) -> K0(x0,b0,x1)
+        K0(x0,b0,x2) -> K0(x0,x2,b0)
+        K0(b0,x1,x2) -> K0(b0,x2,x1)
+        (all other types: identity)
+    word [(0, (4,)), (0, (1,)), (0, (2,)), (0, (2,)), (0, (5,)), (0, (2,)), (0, (4,)), (0, (4,)), (0, (0,)), (0, (4,)), (0, (1,)), (0, (0,))], witness x=('K0', (0, 1, 2)) A=[0, 1], xw=('K0', (0, 1, 4))
