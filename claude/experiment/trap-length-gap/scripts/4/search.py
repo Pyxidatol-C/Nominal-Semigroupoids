@@ -5,8 +5,9 @@
         every system whose generators are rule tables with the given parameter counts on
         Q = kinds of the given arities (e.g. ARITIES=2,1,0  PS=1); prints the distribution of
         ell and ell' and the extremal systems.
-  python3 search.py climb ARITIES PS ITERS SEED [OBJ] [MAXSTATES] [RESTART]
-        random restarts + hill climbing on OBJ (ell or ellp), ITERS evaluations in all.
+  python3 search.py climb ARITIES PS ITERS SEED [OBJ] [MAXSTATES] [RESTART] [SEEDFILE[:INDEX]]
+        random restarts + hill climbing on OBJ (ell or ellp), ITERS evaluations in all; with
+        SEEDFILE, every other restart starts from that saved system (lifted to PS).
 
 Kinds are named K0, K1, ... with the given arities.  PS is a comma-separated list of parameter
 counts, one per generator orbit (e.g. 1 or 0,1 or 2).  Results (best systems, as JSON lines) are
@@ -95,11 +96,45 @@ def exhaust(arities, ps, obj='ell'):
     return dist, best
 
 
-def climb(arities, ps, iters, seed, obj='ell', max_states=200000, restart=150, verbose=True):
+def lift_table(Qs, tab, p_to):
+    """a table with p parameters -> a table with p_to >= p parameters defining the same maps
+    (the extra parameters are ignored, i.e. treated like any other atom)"""
+    from randsys import identity_spec
+    p = max([max([t for t in ty if t is not None] + [-1]) for (K, ty) in tab] + [-1]) + 1
+    out = {}
+    for (K, ty2), _ in table_slots(Qs, p_to):
+        ty1 = tuple(t if (t is not None and t < p) else None for t in ty2)
+        K1, refs = tab.get((K, ty1), identity_spec(K, ty1))
+        out[(K, ty2)] = (K1, tuple(('b', ty2[i]) if (w == 'x' and ty2[i] is not None) else (w, i)
+                                   for (w, i) in refs))
+    return out
+
+
+def seeded_start(Qs, ps, seedtabs, rng, slots):
+    """start from a known system: lift its tables to the parameter counts ps; generators beyond
+    the seed's are random"""
+    cur = []
+    for gi, p in enumerate(ps):
+        if gi < len(seedtabs):
+            cur.append(lift_table(Qs, seedtabs[gi], p))
+        else:
+            cur.append(random_table(Qs, p, rng, p_id=0.85, slots=slots[gi]))
+    return cur
+
+
+def climb(arities, ps, iters, seed, obj='ell', max_states=200000, restart=150, verbose=True,
+          seedfile=None):
     kinds = make_Q(arities)
     Qs = Q(kinds)
     rng = random.Random(seed)
     slots = [table_slots(Qs, p) for p in ps]
+    seedtabs = None
+    if seedfile:
+        path_, idx = (seedfile.split(':') + ['0'])[:2]
+        rec = [json.loads(l) for l in open(path_)][int(idx)]
+        assert rec['arities'] == list(arities), 'seed system lives on another Q'
+        seedtabs = [tab_from_json(t) for t in rec['tables']]
+    nrestart = 0
     path = os.path.join(OUT, 'best_%s_%s_%s.jsonl' % (''.join(map(str, arities)), ''.join(map(str, ps)), obj))
     gbest = -1
     t0 = time.time()
@@ -107,7 +142,11 @@ def climb(arities, ps, iters, seed, obj='ell', max_states=200000, restart=150, v
     while it < iters:
         # restart
         pid = rng.choice([0.3, 0.5, 0.7, 0.85])
-        cur = [random_table(Qs, p, rng, p_id=pid, slots=s) for p, s in zip(ps, slots)]
+        if seedtabs is not None and nrestart % 2 == 0:
+            cur = seeded_start(Qs, ps, seedtabs, rng, slots)
+        else:
+            cur = [random_table(Qs, p, rng, p_id=pid, slots=s) for p, s in zip(ps, slots)]
+        nrestart += 1
         curL, _ = evaluate(Qs, list(zip(ps, cur)), obj, max_states)
         it += 1
         tries = 0
@@ -163,4 +202,5 @@ if __name__ == '__main__':
         exhaust(arities, ps, a[3] if len(a) > 3 else 'ell')
     else:
         climb(arities, ps, int(a[3]), int(a[4]), a[5] if len(a) > 5 else 'ell',
-              int(a[6]) if len(a) > 6 else 200000, int(a[7]) if len(a) > 7 else 150)
+              int(a[6]) if len(a) > 6 else 200000, int(a[7]) if len(a) > 7 else 150,
+              seedfile=a[8] if len(a) > 8 else None)

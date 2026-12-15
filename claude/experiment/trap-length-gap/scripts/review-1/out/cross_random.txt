@@ -1,0 +1,4 @@
+1000 systems, kinds [2, 1, 0], p=1: 0 disagreements; distribution of ell: [(1, 269), (2, 254), (3, 36), (4, 21), (6, 12), (inf, 408)]  (9s)
+300 systems, kinds [2, 1], p=2: 0 disagreements; distribution of ell: [(1, 172), (2, 91), (3, 8), (4, 7), (inf, 22)]  (10s)
+200 systems, kinds [3, 1, 0], p=1: 0 disagreements; distribution of ell: [(1, 74), (10, 1), (2, 40), (3, 23), (4, 13), (5, 5), (6, 13), (8, 2), (9, 1), (inf, 28)]  (141s)
+300 systems, kinds [2, 2, 1], p=1: 0 disagreements; distribution of ell: [(1, 80), (2, 107), (3, 26), (4, 20), (5, 2), (6, 5), (8, 2), (inf, 58)]  (15s)

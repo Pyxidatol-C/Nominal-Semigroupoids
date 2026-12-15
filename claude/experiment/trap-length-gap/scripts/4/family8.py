@@ -11,7 +11,7 @@ hand argument that supports stay <= 10) declares orbit-finite must have no trap;
 answer is compared with symb.py at T=6, maxreps=3000 where that is conclusive."""
 import os, sys, math, time, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'search'))
+sys.path.append(os.path.join(HERE, '..', '..', '..', 'search'))  # after ours: search/ has its own examples.py
 from symfam import rank2_family  # noqa: E402
 from am import am  # noqa: E402
 from trapsolver import shortest_trap, Q  # noqa: E402

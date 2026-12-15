@@ -1,0 +1,2 @@
+d=3 m=4 ADV=[0, 1, 2] FRONT=[]: ell = 20 (265s) witness (('K', 0), (0, 1, 2)) A=[0, 2]
+exit 0

@@ -1,0 +1,22 @@
+  it 2 (0s): new best ell = 1
+  it 11 (0s): new best ell = 5
+  it 30 (20s): new best ell = 6
+  it 44 (42s): new best ell = 9
+  [cut off at 300000 states, length >= 8]
+  it 158 (167s): new best ell = 10
+  it 238 (411s): new best ell = 12
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+  [cut off at 300000 states, length >= 11]
+climb [3] [0, 1] ell seed 1: best 12 after 600 evaluations, 1297s

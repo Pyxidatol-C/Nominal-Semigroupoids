@@ -1,0 +1,11 @@
+cat m=4 N=24 path=[(0, 1, 3, 2), (0, 2, 1, 3), (0, 2, 3, 1), (0, 3, 1, 2), (0, 3, 2, 1), (1, 0, 2, 3), (1, 0, 3, 2), (1, 2, 0, 3), (1, 2, 3, 0), (1, 3, 0, 2), (1, 3, 2, 0), (2, 0, 1, 3), (2, 0, 3, 1), (2, 1, 0, 3), (2, 1, 3, 0), (2, 3, 0, 1), (2, 3, 1, 0), (3, 0, 1, 2), (3, 0, 2, 1), (3, 1, 0, 2), (3, 1, 2, 0), (3, 2, 0, 1), (3, 2, 1, 0), (0, 1, 2, 3)] prune=True
+  Lemma 2 word (length 24) is a trap by definition: True
+  shortest trap (lengths <= 24): 24  [1250 configs, 1828 states, 10s]  witness mode=yz x0=('I', (0,)) A=[900, 901, 902, 903] def-check=True
+  shortest leak (exhaustive): inf  [49 states, 0s]
+cat m=4 N=9 path=[(3, 2, 0, 1), (2, 1, 0, 3), (1, 3, 0, 2), (3, 1, 2, 0), (3, 0, 2, 1), (1, 3, 2, 0), (0, 3, 2, 1), (2, 0, 3, 1), (0, 1, 2, 3)] prune=True
+  Lemma 2 word (length 9) is a trap by definition: True
+  shortest trap (lengths <= 9): 9  [1250 configs, 1467 states, 10s]  witness mode=yz x0=('I', (0,)) A=[900, 901, 902, 903] def-check=True
+  shortest leak (exhaustive): inf  [49 states, 0s]
+cat m=5 N=120 path=[lexicographic non-identity, then id] prune=True
+  Lemma 2 word (length 120) is a trap by definition: True
+  (K = 5: killed by the 20-minute cap before the trap search finished)

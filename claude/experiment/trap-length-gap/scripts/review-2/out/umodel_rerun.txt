@@ -1,0 +1,16 @@
+d=3 k=2 variant=kill leaks=False: length=2 kind=trap states=1026  C(d,k)=3  bound n*d*g(2d-2)=24
+  word [(0, (1, 2)), (0, (0, 4))]  x ('U', (0, 1, 2))  A {0, 1}  xw ('bot', ())
+d=4 k=2 variant=kill leaks=False: length=2 kind=trap states=9368  C(d,k)=6  bound n*d*g(2d-2)=48
+  word [(0, (0, 2, 3)), (0, (0, 1, 5))]  x ('U', (0, 1, 2, 3))  A {0, 1, 2}  xw ('bot', ())
+d=3 k=2 variant=id leaks=False: length=3 kind=trap states=2553  C(d,k)=3  bound n*d*g(2d-2)=24
+  word [(0, (0, 1)), (0, (0, 1)), (0, (0, 7))]  x ('U', (0, 1, 2))  A {0}  xw ('U', (1, 2, 0))
+d=4 k=2 variant=id leaks=False: length=4 kind=trap states=129004  C(d,k)=6  bound n*d*g(2d-2)=48
+  word [(0, (0, 1, 3)), (0, (0, 2, 6)), (0, (1, 2, 3)), (0, (0, 1, 3))]  x ('U', (0, 1, 2, 3))  A {0, 1, 2}  xw ('U', (0, 2, 1, 3))
+d=3 k=2 variant=two leaks=False: length=2 kind=trap states=1194  C(d,k)=3  bound n*d*g(2d-2)=24
+  word [(0, (1, 2)), (0, (0, 2))]  x ('U', (0, 1, 2))  A {0, 1}  xw ('U', (2, 0, 1))
+d=4 k=2 variant=two leaks=False: length=2 kind=trap states=17414  C(d,k)=6  bound n*d*g(2d-2)=48
+  word [(0, (1, 2, 3)), (0, (0, 2, 3))]  x ('U', (0, 1, 2, 3))  A {0, 1, 2}  xw ('U', (2, 0, 1, 3))
+d=3 k=1 variant=kill leaks=False: length=3 kind=trap states=540  C(d,k)=3  bound n*d*g(2d-2)=24
+  word [(0, (0, 1, 2)), (0, (0, 1, 4)), (0, (0, 1, 5))]  x ('U', (0, 1, 2))  A {0, 1}  xw ('bot', ())
+d=4 k=3 variant=kill leaks=False: length=2 kind=trap states=11104  C(d,k)=4  bound n*d*g(2d-2)=48
+  word [(0, (1, 2)), (0, (0, 6))]  x ('U', (0, 1, 2, 3))  A {0, 1}  xw ('bot', ())

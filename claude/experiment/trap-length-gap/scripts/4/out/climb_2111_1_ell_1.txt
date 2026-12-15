@@ -1,0 +1,6 @@
+  it 2 (0s): new best ell = 3
+  it 22 (0s): new best ell = 4
+  it 124 (1s): new best ell = 6
+  it 951 (9s): new best ell = 12
+  it 1035 (12s): new best ell = 15
+climb [2, 1, 1, 1] [1] ell seed 1: best 15 after 2000 evaluations, 27s

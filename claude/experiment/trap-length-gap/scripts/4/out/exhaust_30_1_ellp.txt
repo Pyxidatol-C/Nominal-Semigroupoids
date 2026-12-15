@@ -1,0 +1,2 @@
+exhaustive: Q arities [3, 0], p=1: 8575 tables
+exit 124

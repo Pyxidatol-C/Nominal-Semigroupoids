@@ -1,0 +1,4 @@
+cat m=3 P=3 (expect 9): trap 9 (mode yz, x=('R', (0, 900, 901, 902)), A=[900, 901, 902]), leak inf
+cat m=3 P=4 (expect 16): trap 16 (mode yz, x=('R', (0, 900, 901, 902)), A=[900, 901, 902]), leak inf
+cat m=3 P=5 (expect 25): trap 25 (mode yz, x=('R', (0, 900, 901, 902)), A=[900, 901, 902]), leak inf
+python3 clock_machine.py cat 3 3 4 5  51.31s user 0.41s system 49% cpu 1:44.58 total

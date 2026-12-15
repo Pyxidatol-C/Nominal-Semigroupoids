@@ -1,0 +1,22 @@
+generator 0 (2 parameters):
+    K0(x0,x1) -> K1(x0)
+    K0(x0,b0) -> K1(b0)
+    K0(x0,b1) -> K0(b0,x0)
+    K0(b0,x1) -> K1(b0)
+    K0(b0,b1) -> K1(b0)
+    K0(b1,x1) -> K0(x1,b1)
+    K0(b1,b0) -> K0(b0,b1)
+    K1(x0) -> K1(b1)
+    K1(b0) -> K1(b1)
+    K1(b1) -> K0(b1,b0)
+    (all other types: identity)
+solver: ell = 8, ell' = 4 (0s)
+  trap word [(0, (2, 0)), (0, (1, 0)), (0, (0, 1)), (0, (4, 1)), (0, (0, 4)), (0, (2, 4)), (0, (0, 2)), (0, (0, 2))], witness x=('K0', (0, 1)) A=[0, 2], xw=('K0', (2, 0))
+  check_trap: (True, "trap, x w = ('K0', (2, 0))")
+  symb.py: level 1 complete (2 orbits): shortest trap > 1, trap or leak > 1  [20:16:40]
+  symb.py: level 2 complete (9 orbits): shortest trap > 2, trap or leak > 2  [20:16:40]
+  symb.py: level 3 complete (94 orbits): shortest trap > 3, trap or leak > 3  [20:16:40]
+  symb.py: level 4 complete (1094 orbits): shortest trap > 4, trap or leak 4  [20:16:41]
+  symb.py: level 5 complete (9849 orbits): shortest trap > 5, trap or leak 4  [20:16:54]
+  symb.py: level 6 complete (68982 orbits): shortest trap > 6, trap or leak 4  [20:19:07]
+exit 124

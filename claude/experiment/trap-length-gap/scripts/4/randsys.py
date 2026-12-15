@@ -61,3 +61,21 @@ def n_tables(Qs, p):
     for _, opts in table_slots(Qs, p):
         n *= len(opts)
     return n
+
+
+def rule_to_table(Qs, p, rule):
+    """the table of an equivariant rule (evaluated on one realisation of each equality type)"""
+    Qs = Q(Qs)
+    tab = {}
+    for (K, ty), _ in table_slots(Qs, p):
+        b = tuple(1000 + j for j in range(p))
+        t = tuple(b[ty[i]] if ty[i] is not None else i for i in range(len(ty)))
+        K2, t2 = Qs.canon_point(rule(b, (K, t)))
+        refs = []
+        for a in t2:
+            if a in b:
+                refs.append(('b', b.index(a)))
+            else:
+                refs.append(('x', t.index(a)))
+        tab[(K, ty)] = (K2, tuple(refs))
+    return tab

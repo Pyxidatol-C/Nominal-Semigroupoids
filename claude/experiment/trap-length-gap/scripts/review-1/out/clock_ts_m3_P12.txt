@@ -1,0 +1,10 @@
+m=3 P=1 cycle=[(0, 2, 1)]  (n=3, d=4)
+  Lemma 4 word, length 1: (True, "trap, x w = ('Cl', (0, 1, 3, 2))")
+  trap or leak of length < 1: none  (0s, 0 states, inconclusive [])
+  any leak: none  (0s, 275 states)
+m=3 P=2 cycle=[(0, 2, 1), (1, 0, 2)]  (n=3, d=4)
+  Lemma 4 word, length 4: (True, "trap, x w = ('Cl', (0, 2, 1, 3))")
+  trap or leak of length < 4: none  (567s, 370196 states, inconclusive [])
+  any leak: none  (1s, 314 states)
+
+[exited with code 0]

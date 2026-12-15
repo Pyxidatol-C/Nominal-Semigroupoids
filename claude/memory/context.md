@@ -464,3 +464,24 @@ Everything else was merged into these or deleted. The tracked files are in git a
 - Merged: loss-redundancy.md and trap-length-bound.md into experiment/; quotient-alternatives SUMMARY.md and report 1 into the 2026-12-14 night entry above.
 - Untracked, now gone: the aux/ build folders of v1–v4, and the quotient scratch build. A tarball of everything removed was left in the session scratchpad, which is temporary.
 - Not fixed, since v5 was to stay intact: v5/README.md links to ../v4/, ../loss-redundancy.md, ../trap-length-bound.md, ../claim12-rotation.md and claude/running-examples.md, which are now dead.
+
+**2026-12-15: closing the gap between the shortest-trap bounds** (the user: "try to bridge the gap between the upper bound in 2 and the lower bound in 3; spawn agents").
+- Folder: experiment/trap-length-gap/. Start at SUMMARY.md. The rest:
+  - BRIEF.md;
+  - the reports 1-lower-bounds, 2-upper-bounds, 3-dimension-one and 4-solver-and-experiments;
+  - review-1 to review-3, and the scripts.
+- How it was done: four agents (two hit the usage limit twice and were resumed with SendMessage) and three adversarial reviewers. I checked by hand report 1's Theorem 1 (P_m) and report 3's Theorem 5.1 (N3) with its Lemma 2.2.
+- Results (the user has not checked them):
+  - **d:** log M(n, d) = Θ(d log d). The permutation machine P_m has n = 2, d = m + 1 and ℓ = ℓ′ = m!. With n = 3 the clock variant gives (m!)².
+  - **n, with d = 1:** M(n, 1) = Θ(n³), between (4/27 − o(1)) n³ (family N3, ℓ = pq²) and 5n³ − 1. Example C is proved; the old Θ(n²) conjecture was false.
+  - **K:** log M_K = Θ(K log K), via K! (registers as orderings of a set-tagged object support).
+  - Landau-type growth holds exactly on the "kill-or-mirror" class (report 2): n·d·g(2d−2).
+  - No example has a leak, so everything holds for ℓ′ as well.
+  - The 26 undecided systems of family 8 are orbit-finite.
+- Corrections found by the reviews:
+  - Theorem 2's row C3 needed a repair (send to D when b ∈ c);
+  - report 2's OPEN alive-deviation lemma is false;
+  - report 3's §9 bullet needs "atom-preserving".
+- Updated: q2-q3-shortest-traps.md (status line, Q3 answer, example C, conjecture, gap table, the 26 systems) and experiment/README.md. Errata pointers were added at the top of reports 1–4.
+- Open: the constants in the exponent (d: between 2 and 5; K: between 2 and 3), the constant in n³ (between 4/27 and 5), n = 1 in d, and n and d jointly.
+- Nothing committed.

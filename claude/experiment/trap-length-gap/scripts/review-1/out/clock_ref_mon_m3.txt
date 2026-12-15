@@ -1,0 +1,35 @@
+mon m=3 P=1 cycle=[(0, 2, 1)] prune=True
+  Lemma 4 word (length 1) is a trap by definition: True
+  shortest trap (searched lengths <= 1): 1  [8918 configs, 6738 states, 5s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 3, 2)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 32 states, 0s]
+mon m=3 P=2 cycle=[(0, 2, 1), (1, 0, 2)] prune=True
+  Lemma 4 word (length 4) is a trap by definition: True
+  shortest trap (searched lengths <= 4): 4  [8918 configs, 9945 states, 11s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 3, 2)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 35 states, 0s]
+mon m=3 P=3 cycle=[(0, 2, 1), (1, 0, 2), (1, 2, 0)] prune=True
+  Lemma 4 word (length 9) is a trap by definition: True
+  shortest trap (searched lengths <= 9): 9  [8918 configs, 11577 states, 24s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 3, 2)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 39 states, 0s]
+mon m=3 P=4 cycle=[(0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1)] prune=True
+  Lemma 4 word (length 16) is a trap by definition: True
+  shortest trap (searched lengths <= 16): 16  [8918 configs, 12433 states, 36s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 3, 2)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 40 states, 0s]
+mon m=3 P=5 cycle=[(0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)] prune=True
+  Lemma 4 word (length 25) is a trap by definition: True
+  shortest trap (searched lengths <= 25): 25  [8918 configs, 13182 states, 48s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 3, 2)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 41 states, 0s]
+mon m=3 P=6 cycle=[(0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0), (0, 1, 2)] prune=True
+  Lemma 4 word (length 36) is a trap by definition: True
+  shortest trap (searched lengths <= 36): 36  [8918 configs, 14046 states, 64s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 1, 2, 3)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 42 states, 0s]
+mon m=3 P=6 cycle=[(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)] prune=True
+  Lemma 4 word (length 36) is a trap by definition: True
+  shortest trap (searched lengths <= 36): 36  [8918 configs, 14046 states, 63s]
+    witness mode=yz x0=('R', (0, 1, 2, 3)) A=[1, 2, 3] y0=('R', (4, 1, 2, 3)) z0=('Cl', (5, 2, 1, 3)) def-check=True
+  shortest leak (exhaustive): inf  [31 configs, 42 states, 0s]

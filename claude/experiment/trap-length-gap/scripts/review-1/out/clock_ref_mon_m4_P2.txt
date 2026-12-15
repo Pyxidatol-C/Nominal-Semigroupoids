@@ -1,0 +1,7 @@
+mon m=4 P=2 cycle=[(0, 1, 3, 2), (0, 2, 1, 3)] prune=True
+  Lemma 4 word (length 4) is a trap by definition: True
+  shortest trap (searched lengths <= 4): 4  [106708 configs, 112951 states, 1060s]
+    witness mode=yz x0=('R', (0, 1, 2, 3, 4)) A=[1, 2, 3, 4] y0=('R', (5, 1, 2, 3, 4)) z0=('Cl', (6, 1, 3, 2, 4)) def-check=True
+    word: 1(0, 1, 2, 3, 4) 0(0, 1, 2, 3, 4) 1(0, 1, 2, 3, 4) 0(0, 1, 2, 3, 4)
+  shortest leak (exhaustive): inf  [63 configs, 67 states, 9s]
+exit 0

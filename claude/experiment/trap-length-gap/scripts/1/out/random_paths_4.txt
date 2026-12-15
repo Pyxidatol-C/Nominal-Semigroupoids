@@ -1,0 +1,5 @@
+K=4 N=2: trap 2, leak inf  ok
+K=4 N=3: trap 3, leak inf  ok
+K=4 N=24: trap 24, leak inf  ok
+K=4 N=13: trap 13, leak inf  ok
+K=4 N=17: trap 17, leak inf  ok

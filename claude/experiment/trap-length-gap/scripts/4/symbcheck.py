@@ -10,17 +10,21 @@ the last (partial) level are complete, so:
 Usage as a module: symb_lengths(kinds, gens, T, maxreps) -> dict(ell, ellp, status, lower)."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'search'))
+sys.path.append(os.path.join(HERE, '..', '..', '..', 'search'))  # after ours: search/ has its own examples.py
 import symb  # noqa: E402
 
 
-def symb_lengths(kinds, gens, T=6, maxreps=5000, maxlevel=None):
+def symb_lengths(kinds, gens, T=6, maxreps=5000, maxlevel=None, progress=False):
     """kinds: name -> arity (plain kinds only).  If maxlevel is given, the closure is computed
-    level by level up to that word length, with no support threshold (T ignored)."""
+    level by level up to that word length, with no support threshold (T ignored); with
+    progress=True each completed level is reported (so a run stopped by a timeout still certifies
+    "no trap / no trap or leak shorter than the last completed level + 1"), and the enumeration
+    stops as soon as both a trap and a trap-or-leak have been found."""
     if maxlevel is None:
         reps, status = symb.orbit_closure(kinds, gens, T=T, maxreps=maxreps)
     else:
-        reps, status = _closure_levels(kinds, gens, maxlevel, maxreps)
+        reps, status = _closure_levels(kinds, gens, maxlevel, maxreps,
+                                       _Progress(kinds) if progress else None)
     Lmax = max(L for (_, _, L) in reps.values())
     ell = ellp = None
     for key, (tbl, k, L) in reps.items():
@@ -38,7 +42,27 @@ def symb_lengths(kinds, gens, T=6, maxreps=5000, maxlevel=None):
     return dict(ell=ell, ellp=ellp, status=status, lower=Lmax, norbits=len(reps))
 
 
-def _closure_levels(kinds, gens, maxlevel, maxreps):
+class _Progress:
+    """pump test level by level; prints one line per completed level"""
+    def __init__(self, kinds):
+        self.kinds, self.ell, self.ellp = kinds, None, None
+
+    def __call__(self, L, reps, keys):
+        import time
+        for key in keys:
+            tbl, k, _ = reps[key]
+            ps = symb.pumps(self.kinds, tbl, k)
+            if ps:
+                self.ellp = self.ellp or L
+                if any(t for (_, _, t) in ps):
+                    self.ell = self.ell or L
+        print('  symb.py: level %d complete (%d orbits): shortest trap %s, trap or leak %s  [%s]'
+              % (L, len(reps), self.ell or '> %d' % L, self.ellp or '> %d' % L,
+                 time.strftime('%H:%M:%S')), flush=True)
+        return self.ell is not None and self.ellp is not None
+
+
+def _closure_levels(kinds, gens, maxlevel, maxreps, progress=None):
     """orbits of <Sigma> by word length, up to word length maxlevel (complete levels)."""
     t0, k0 = symb.identity(kinds)
     key0 = symb.table_key(t0)
@@ -66,4 +90,6 @@ def _closure_levels(kinds, gens, maxlevel, maxreps):
                         if len(reps) > maxreps:
                             return reps, 'cap'
         frontier = nxt
+        if progress is not None and progress(L, reps, nxt):
+            return reps, 'stopped at level %d' % L
     return reps, 'finite'

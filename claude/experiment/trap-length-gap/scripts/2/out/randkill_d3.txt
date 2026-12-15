@@ -1,0 +1,1 @@
+d=3 kinds={'U': 3, 'bot': 0} systems=60 seed=3: orbit-finite 11; histogram of ell {1: 4, 2: 26, 3: 16, 4: 3}; max 4; bound 24

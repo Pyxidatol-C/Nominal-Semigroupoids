@@ -1,0 +1,2 @@
+  it 2 (0s): new best ell = 12
+climb [2, 1, 1] [1, 1] ell seed 1: best 12 after 1500 evaluations, 36s

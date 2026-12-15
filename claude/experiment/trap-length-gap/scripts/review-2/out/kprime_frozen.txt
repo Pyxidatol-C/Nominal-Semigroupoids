@@ -1,0 +1,5 @@
+d=1 L=4 (n=6) systems=3000 seed=21: orbit-finite 2463; ell histogram {1: 406, 2: 106, 3: 24, 4: 1}; max (4, 2053); optimal trap ends in Z: 316; bound n*d*g(2d-2)=6
+d=1 L=6 (n=8) systems=3000 seed=22: orbit-finite 2442; ell histogram {1: 398, 2: 118, 3: 35, 4: 7}; max (4, 2215); optimal trap ends in Z: 334; bound n*d*g(2d-2)=8
+d=2 L=1 (n=3) systems=400 seed=23: orbit-finite 173; ell histogram {1: 53, 2: 154, 4: 20}; max (4, 0); optimal trap ends in Z: 157; bound n*d*g(2d-2)=12
+d=2 L=2 (n=4) systems=300 seed=24: orbit-finite 107; ell histogram {1: 36, 2: 128, 3: 3, 4: 24, 6: 2}; max (6, 191); optimal trap ends in Z: 148; bound n*d*g(2d-2)=16
+d=3 L=1 (n=3) systems=40 seed=25: orbit-finite 8; ell histogram {1: 2, 2: 15, 3: 10, 4: 3, 6: 2}; max (6, 23); optimal trap ends in Z: 27; bound n*d*g(2d-2)=36

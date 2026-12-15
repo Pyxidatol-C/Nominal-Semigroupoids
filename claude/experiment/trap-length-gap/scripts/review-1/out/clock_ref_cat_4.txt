@@ -1,0 +1,22 @@
+cat m=4 P=3 cycle=[(0, 1, 3, 2), (0, 2, 1, 3), (0, 2, 3, 1)] prune=True
+  Lemma 4 word (length 9) is a trap by definition: True
+  shortest trap (searched lengths <= 9): 9  [4802 configs, 47932 states, 73s]
+    witness mode=yz x0=('R', (0, 900, 901, 902, 903)) A=[900, 901, 902, 903] y0=('R', (1, 900, 901, 902, 903)) z0=('Cl', (2, 900, 901, 903, 902)) def-check=True
+  shortest leak (exhaustive): inf  [49 configs, 241 states, 1s]
+cat m=4 P=23 cycle=[all 23 non-identity, lex] prune=True
+  Lemma 4 word (length 529) is a trap by definition: True
+  (killed by the 20-minute cap during the trap search)
+cat m=4 P=24 cycle=[all 24, identity last] prune=True
+  Lemma 4 word (length 576) is a trap by definition: True
+  (stopped by the referee after 30 s, to free the cores; not run)
+
+cat m=4 P=5 cycle=[(0, 1, 3, 2), (0, 2, 1, 3), (0, 2, 3, 1), (0, 3, 1, 2), (0, 3, 2, 1)] prune=True
+  Lemma 4 word (length 25) is a trap by definition: True
+  shortest trap (searched lengths <= 25): 25  [4802 configs, 77188 states, 183s]
+    witness mode=yz x0=('R', (0, 900, 901, 902, 903)) A=[900, 901, 902, 903] y0=('R', (1, 900, 901, 902, 903)) z0=('Cl', (2, 900, 901, 903, 902)) def-check=True
+  shortest leak (exhaustive): inf  [49 configs, 289 states, 2s]
+cat m=4 P=6 cycle=[(0, 1, 2, 3), (0, 1, 3, 2), (0, 2, 1, 3), (0, 2, 3, 1), (0, 3, 1, 2), (0, 3, 2, 1)] prune=True
+  Lemma 4 word (length 36) is a trap by definition: True
+  shortest trap (searched lengths <= 36): 36  [4802 configs, 93292 states, 260s]
+    witness mode=yz x0=('R', (0, 900, 901, 902, 903)) A=[900, 901, 902, 903] y0=('R', (1, 900, 901, 902, 903)) z0=('Cl', (2, 900, 901, 902, 903)) def-check=True
+  shortest leak (exhaustive): inf  [49 configs, 313 states, 2s]

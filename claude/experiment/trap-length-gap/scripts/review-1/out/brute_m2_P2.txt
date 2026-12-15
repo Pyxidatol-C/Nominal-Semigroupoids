@@ -1,0 +1,8 @@
+clock machine m=2 cycle=[(1, 0), (0, 1)]; all words of length <= 3
+  L=1: 2 words, traps found 0, leaks found 0  (0s)
+  L=2: 136 words, traps found 0, leaks found 0  (0s)
+  L=3: 23768 words, traps found 0, leaks found 0  (3s)
+clock machine m=2 cycle=[(0, 1), (1, 0)]; all words of length <= 3
+  L=1: 2 words, traps found 0, leaks found 0  (0s)
+  L=2: 136 words, traps found 0, leaks found 0  (0s)
+  L=3: 23768 words, traps found 0, leaks found 0  (3s)

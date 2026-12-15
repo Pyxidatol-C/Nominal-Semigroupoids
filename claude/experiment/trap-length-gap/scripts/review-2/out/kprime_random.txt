@@ -1,0 +1,6 @@
+d=1 kinds=[('U0', 1), ('U1', 1), ('U2', 1), ('U3', 1), ('bot', 0)] systems=3000 seed=11: orbit-finite 2295; ell histogram {1: 478, 2: 176, 3: 48, 4: 3}; max (4, 1467); bound n*d*g(2d-2)=5
+d=1 kinds=[('U0', 1), ('U1', 1), ('U2', 1), ('U3', 1), ('U4', 1), ('U5', 1), ('bot', 0)] systems=3000 seed=12: orbit-finite 2214; ell histogram {1: 500, 2: 203, 3: 60, 4: 18, 5: 5}; max (5, 953); bound n*d*g(2d-2)=7
+d=1 kinds=[('U0', 1), ('U1', 1), ('U2', 1), ('U3', 1), ('U4', 1), ('U5', 1), ('U6', 1), ('U7', 1), ('bot', 0)] systems=2000 seed=13: orbit-finite 1439; ell histogram {1: 357, 2: 130, 3: 48, 4: 19, 5: 5, 6: 2}; max (6, 458); bound n*d*g(2d-2)=9
+d=2 kinds=[('U0', 2), ('U1', 2), ('bot', 0)] systems=300 seed=14: orbit-finite 79; ell histogram {1: 49, 2: 133, 3: 13, 4: 21, 6: 5}; max (6, 109); bound n*d*g(2d-2)=12
+d=2 kinds=[('U0', 2), ('U1', 2), ('U2', 2), ('bot', 0)] systems=200 seed=15: orbit-finite 60; ell histogram {1: 23, 2: 96, 3: 8, 4: 10, 6: 3}; max (6, 159); bound n*d*g(2d-2)=16
+d=2 kinds=[('U0', 2), ('U1', 2), ('V0', 1), ('V1', 1), ('bot', 0)] systems=200 seed=16: orbit-finite 79; ell histogram {1: 27, 2: 71, 3: 13, 4: 10}; max (4, 35); bound n*d*g(2d-2)=20

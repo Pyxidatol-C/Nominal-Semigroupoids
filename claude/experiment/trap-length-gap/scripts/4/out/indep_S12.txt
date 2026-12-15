@@ -1,0 +1,14 @@
+solver: ell = 12, ell' = 12 (5s)
+  trap word [(0, (4,)), (0, (1,)), (0, (2,)), (0, (2,)), (0, (5,)), (0, (2,)), (0, (4,)), (0, (4,)), (0, (0,)), (0, (4,)), (0, (1,)), (0, (0,))], witness x=('P', (0, 1, 2)) A=[0, 1], xw=('P', (0, 1, 4))
+  check_trap: (True, "trap, x w = ('P', (0, 1, 4))")
+  symb.py: level 1 complete (2 orbits): shortest trap > 1, trap or leak > 1  [20:16:45]
+  symb.py: level 2 complete (4 orbits): shortest trap > 2, trap or leak > 2  [20:16:45]
+  symb.py: level 3 complete (8 orbits): shortest trap > 3, trap or leak > 3  [20:16:45]
+  symb.py: level 4 complete (19 orbits): shortest trap > 4, trap or leak > 4  [20:16:45]
+  symb.py: level 5 complete (53 orbits): shortest trap > 5, trap or leak > 5  [20:16:45]
+  symb.py: level 6 complete (179 orbits): shortest trap > 6, trap or leak > 6  [20:16:45]
+  symb.py: level 7 complete (702 orbits): shortest trap > 7, trap or leak > 7  [20:16:48]
+  symb.py: level 8 complete (3054 orbits): shortest trap > 8, trap or leak > 8  [20:17:03]
+  symb.py: level 9 complete (13848 orbits): shortest trap > 9, trap or leak > 9  [20:18:28]
+  symb.py: level 10 complete (61226 orbits): shortest trap > 10, trap or leak > 10  [20:27:52]
+exit 124

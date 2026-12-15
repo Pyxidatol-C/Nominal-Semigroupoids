@@ -1,0 +1,8 @@
+  level 1 frontier 7144 states 9336
+  level 2 frontier 21931 states 31267
+  level 3 frontier 61891 states 93158
+  level 4 frontier 149423 states 242581
+  level 5 frontier 339282 states 581863
+  level 6 frontier 713960 states 1295823
+  level 7 frontier 1468898 states 2764721
+  level 8 frontier 2914935 states 5679656

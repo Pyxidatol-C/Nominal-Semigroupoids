@@ -1,0 +1,15 @@
+L3 3-cycle   prune=True  ell=3 (expect 3) OK  def-check=True  0.0s  shortest leak=3
+L3 3-cycle   prune=False ell=3 (expect 3) OK  def-check=True  0.0s  shortest leak=3
+L3 (01)(2)   prune=True  ell=2 (expect 2) OK  def-check=True  0.0s
+L3 (01)(2)   prune=False ell=2 (expect 2) OK  def-check=True  0.0s
+C L=2        prune=True  ell=4 (expect 4) OK  def-check=True  0.0s
+C L=2        prune=False ell=4 (expect 4) OK  def-check=True  0.0s
+C L=3        prune=True  ell=9 (expect 9) OK  def-check=True  0.0s
+C L=3        prune=False ell=9 (expect 9) OK  def-check=True  0.0s
+C L=4        prune=True  ell=16 (expect 16) OK  def-check=True  0.0s
+C L=4        prune=False ell=16 (expect 16) OK  def-check=True  0.0s
+P_1          prune=True  ell=1 (expect 1) OK  def-check=True  0.0s  shortest leak=inf
+P_1          prune=False ell=1 (expect 1) OK  def-check=True  0.0s  shortest leak=inf
+P_2          prune=True  ell=2 (expect 2) OK  def-check=True  0.1s  shortest leak=inf
+P_2          prune=False ell=2 (expect 2) OK  def-check=True  0.4s  shortest leak=inf
+P_3          prune=True  ell=6 (expect 6) OK  def-check=True  5.3s  shortest leak=inf

@@ -1,0 +1,14 @@
+exhaustive: Q arities [2, 1, 1], p=1: 62208 tables
+  114s; distribution of ellp: {1: 6231, 2: 17889, 3: 5536, 4: 2672, 5: 116, 6: 1004, 8: 16, 9: 32, inf: 28712}
+  max finite ellp = 9, attained by 32 systems (first 20 kept)
+  an extremal system:
+    generator 0 (1 parameter):
+        K0(x0,x1) -> K1(b0)
+        K0(x0,b0) -> K0(b0,x0)
+        K0(b0,x1) -> K1(x1)
+        K1(x0) -> K0(x0,b0)
+        K1(b0) -> K2(b0)
+        K2(x0) -> K0(b0,x0)
+        K2(b0) -> K1(b0)
+        (all other types: identity)
+    word [(0, (0,)), (0, (0,)), (0, (0,)), (0, (2,)), (0, (2,)), (0, (2,)), (0, (3,)), (0, (3,)), (0, (3,))], witness x=('K1', (0,)) A=[], xw=('K1', (3,))

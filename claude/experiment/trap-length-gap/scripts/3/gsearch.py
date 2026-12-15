@@ -44,11 +44,20 @@ def evaluate(S):
     return L, Lk, Lp, case
 
 
+_CACHE = {}
+
+
+def _choices(n1, n0, k):
+    key = (n1, n0, k)
+    if key not in _CACHE:
+        _CACHE[key] = list(gen_choices(n1, n0, k))
+    return _CACHE[key]
+
+
 def work(args):
     n1, n0, shape, first_idx = args
-    firsts = list(gen_choices(n1, n0, shape[0]))
-    f0 = firsts[first_idx]
-    others = [list(gen_choices(n1, n0, k)) for k in shape[1:]]
+    f0 = _choices(n1, n0, shape[0])[first_idx]
+    others = [_choices(n1, n0, k) for k in shape[1:]]
     res = {'maxL': -1, 'argL': [], 'maxLp': -1, 'argLp': [], 'histL': {}, 'histLp': {}, 'leak_no_trap': 0,
            'count': 0, 'cases': {}}
     for rest in itertools.product(*others):
@@ -89,7 +98,7 @@ def exhaust(n1, n0, shape, procs):
     tot = {'maxL': -1, 'argL': [], 'maxLp': -1, 'argLp': [], 'histL': {}, 'histLp': {}, 'leak_no_trap': 0,
            'count': 0, 'cases': {}}
     with Pool(procs) as pool:
-        for r in pool.imap_unordered(work, tasks, chunksize=1):
+        for r in pool.imap_unordered(work, tasks, chunksize=max(1, len(tasks) // (50 * procs))):
             for key in ('histL', 'histLp', 'cases'):
                 for k, v in r[key].items():
                     tot[key][k] = tot[key].get(k, 0) + v

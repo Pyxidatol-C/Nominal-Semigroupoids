@@ -1,0 +1,3 @@
+A = set() -> (True, "trap, x w = ('bot', ())")
+A = {1} -> (False, 'w does not generically fix Orbit_A(x)')
+A = {2} -> (False, 'w does not generically fix Orbit_A(x)')

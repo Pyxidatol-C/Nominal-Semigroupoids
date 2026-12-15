@@ -1,0 +1,6 @@
+  it 2 (0s): new best ellp = 3
+  it 22 (0s): new best ellp = 4
+  it 133 (2s): new best ellp = 6
+  it 153 (2s): new best ellp = 8
+  it 608 (14s): new best ellp = 12
+climb [2, 1, 1, 1] [1] ellp seed 1: best 12 after 2000 evaluations, 42s

@@ -1,0 +1,37 @@
+generator 0 (1 parameter):
+    K0(x0,x1) -> K0(x1,b0)
+    K0(x0,b0) -> K1(x0,b0)
+    K0(b0,x1) -> K1(x1,b0)
+    K1(x0,x1) -> K0(x1,b0)
+    K1(x0,b0) -> K2(x0,b0)
+    K2(x0,x1) -> K0(x1,b0)
+    K2(x0,b0) -> K0(b0,x0)
+    (all other types: identity)
+solver: ell = 28, ell' = 28 (0s)
+  trap word [(0, (3,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (0,)), (0, (0,)), (0, (0,)), (0, (0,))], witness x=('K0', (0, 1)) A=[0], xw=('K0', (0, 3))
+  check_trap: (True, "trap, x w = ('K0', (0, 3))")
+  symb.py: level 1 complete (2 orbits): shortest trap > 1, trap or leak > 1  [20:16:40]
+  symb.py: level 2 complete (4 orbits): shortest trap > 2, trap or leak > 2  [20:16:40]
+  symb.py: level 3 complete (9 orbits): shortest trap > 3, trap or leak > 3  [20:16:40]
+  symb.py: level 4 complete (24 orbits): shortest trap > 4, trap or leak > 4  [20:16:40]
+  symb.py: level 5 complete (66 orbits): shortest trap > 5, trap or leak > 5  [20:16:40]
+  symb.py: level 6 complete (186 orbits): shortest trap > 6, trap or leak > 6  [20:16:40]
+  symb.py: level 7 complete (498 orbits): shortest trap > 7, trap or leak > 7  [20:16:41]
+  symb.py: level 8 complete (1194 orbits): shortest trap > 8, trap or leak > 8  [20:16:42]
+  symb.py: level 9 complete (2492 orbits): shortest trap > 9, trap or leak > 9  [20:16:44]
+  symb.py: level 10 complete (4561 orbits): shortest trap > 10, trap or leak > 10  [20:16:48]
+  symb.py: level 11 complete (7404 orbits): shortest trap > 11, trap or leak > 11  [20:16:55]
+  symb.py: level 12 complete (10999 orbits): shortest trap > 12, trap or leak > 12  [20:17:05]
+  symb.py: level 13 complete (15281 orbits): shortest trap > 13, trap or leak > 13  [20:17:18]
+  symb.py: level 14 complete (20327 orbits): shortest trap > 14, trap or leak > 14  [20:17:34]
+  symb.py: level 15 complete (26343 orbits): shortest trap > 15, trap or leak > 15  [20:17:54]
+  symb.py: level 16 complete (33510 orbits): shortest trap > 16, trap or leak > 16  [20:18:18]
+  symb.py: level 17 complete (42097 orbits): shortest trap > 17, trap or leak > 17  [20:18:46]
+  symb.py: level 18 complete (52232 orbits): shortest trap > 18, trap or leak > 18  [20:19:16]
+  symb.py: level 19 complete (64114 orbits): shortest trap > 19, trap or leak > 19  [20:19:54]
+  symb.py: level 20 complete (77724 orbits): shortest trap > 20, trap or leak > 20  [20:20:40]
+  symb.py: level 21 complete (93048 orbits): shortest trap > 21, trap or leak > 21  [20:21:49]
+  symb.py: level 22 complete (110170 orbits): shortest trap > 22, trap or leak > 22  [20:24:24]
+  symb.py: level 23 complete (129128 orbits): shortest trap > 23, trap or leak > 23  [20:26:54]
+  symb.py: level 24 complete (150102 orbits): shortest trap > 24, trap or leak > 24  [20:29:35]
+exit 124

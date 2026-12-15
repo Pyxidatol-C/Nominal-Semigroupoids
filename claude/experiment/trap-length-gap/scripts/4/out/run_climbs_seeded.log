@@ -1,0 +1,7 @@
+run_climbs.sh: line 7: 56476 Done                    grep -v '^#' "$JOBS"
+     56477                       | grep -v '^$'
+     56478 Terminated: 15          | xargs -P "$NP" -L 1 bash -c 'sfx=""; [ -n "$7" ] && sfx="_$(basename "${7%%:*}" .jsonl)"; python3 search.py climb "$0" "$1" "$2" "$3" "$4" "$5" "$6" $7 > "out/climb_${0//,/}_${1//,/}_${4}_${3}${sfx}.txt" 2>&1'
+run_climbs.sh: line 8: 8%%:*} .jsonl): command not found
+run_climbs.sh: line 13: syntax error near unexpected token `done'
+run_climbs.sh: line 13: `done < "out/.pending_$(basename "$JOBS")"'
+3,3,3: line 1: 62604 Terminated: 15          python3 search.py climb "$0" "$1" "$2" "$3" "$4" "$5" "$6" $7 > "out/climb_${0//,/}_${1//,/}_${4}_${3}${sfx}.txt" 2>&1

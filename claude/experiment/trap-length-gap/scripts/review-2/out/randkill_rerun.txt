@@ -1,0 +1,4 @@
+d=2 kinds={'U': 2, 'bot': 0} systems=200 seed=1: orbit-finite 77; histogram of ell {1: 37, 2: 82, 4: 4}; max 4; bound 8
+python3 -B randkill.py 2 200 1  0.27s user 0.01s system 97% cpu 0.289 total
+d=2 kinds={'U': 2, 'bot': 0, 'V': 1} systems=100 seed=2: orbit-finite 54; histogram of ell {1: 15, 2: 31}; max 2; bound 12
+python3 -B randkill.py 2 100 2 V  0.20s user 0.01s system 96% cpu 0.215 total

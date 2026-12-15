@@ -1,0 +1,7 @@
+m=1 n=1 d=2: ell=inf ell'=inf  (m+1)(2m+1)=6  states=156  0s  witness x=None A=None
+m=2 n=2 d=2: ell=15 ell'=15  (m+1)(2m+1)=15  states=4789  0s  witness x=(('K', 0), (0, 1)) A=[0]
+m=3 n=3 d=2: ell=28 ell'=28  (m+1)(2m+1)=28  states=21729  1s  witness x=(('K', 0), (0, 1)) A=[0]
+m=4 n=4 d=2: ell=45 ell'=45  (m+1)(2m+1)=45  states=64106  3s  witness x=(('K', 0), (0, 1)) A=[0]
+m=5 n=5 d=2: ell=66 ell'=66  (m+1)(2m+1)=66  states=149331  5s  witness x=(('K', 0), (0, 1)) A=[0]
+m=6 n=6 d=2: ell=91 ell'=91  (m+1)(2m+1)=91  states=299301  10s  witness x=(('K', 0), (0, 1)) A=[0]
+m=7 n=7 d=2: ell=120 ell'=120  (m+1)(2m+1)=120  states=540401  24s  witness x=(('K', 0), (0, 1)) A=[0]

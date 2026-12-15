@@ -1,0 +1,14 @@
+d=6 k=2 m=4 order=colex  C(d,k)=15
+  free atoms k'=1 (visible p=5): shortest closed walk = 2
+  free atoms k'=2 (visible p=4): shortest closed walk = 15
+d=6 k=3 m=3 order=colex  C(d,k)=20
+  free atoms k'=1 (visible p=5): shortest closed walk = 2
+  free atoms k'=2 (visible p=4): shortest closed walk = 2
+  free atoms k'=3 (visible p=3): shortest closed walk = 20
+d=6 k=2 m=4 order=revdoor  C(d,k)=15
+  free atoms k'=1 (visible p=5): shortest closed walk = 2
+  free atoms k'=2 (visible p=4): shortest closed walk = 15
+d=6 k=3 m=3 order=random:1  C(d,k)=20
+  free atoms k'=1 (visible p=5): shortest closed walk = 2
+  free atoms k'=2 (visible p=4): shortest closed walk = 2
+  free atoms k'=3 (visible p=3): shortest closed walk = 20

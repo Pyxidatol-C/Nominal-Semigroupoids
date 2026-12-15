@@ -1,0 +1,12 @@
+generator 0 (1 parameter):
+    K0(x0,x1) -> K0(x1,b0)
+    K0(x0,b0) -> K1(x0,b0)
+    K0(b0,x1) -> K1(x1,b0)
+    K1(x0,x1) -> K0(x1,b0)
+    K1(x0,b0) -> K0(b0,x0)
+    (all other types: identity)
+solver: ell = 15, ell' = 15 (0s)
+  trap word [(0, (3,)), (0, (3,)), (0, (3,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (3,)), (0, (3,)), (0, (3,)), (0, (1,)), (0, (1,)), (0, (1,)), (0, (0,)), (0, (0,)), (0, (0,))], witness x=('K0', (0, 1)) A=[0], xw=('K0', (0, 3))
+  check_trap: (True, "trap, x w = ('K0', (0, 3))")
+symb.py (word length <= 15, cap 600000): {'ell': 15, 'ellp': 15, 'status': 'level>15', 'lower': 15, 'norbits': 12446} (25s)
+AGREE

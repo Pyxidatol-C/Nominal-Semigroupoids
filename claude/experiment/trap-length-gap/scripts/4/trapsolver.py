@@ -38,7 +38,7 @@ whose edges apply generators whose parameters avoid the free atoms F_c = supp_A(
 """
 import itertools, math, collections
 
-__all__ = ['Q', 'shortest_trap', 'check_trap', 'check_leak', 'check_rule', 'apply_word',
+__all__ = ['Q', 'shortest_trap', 'shortest_trap_par', 'check_trap', 'check_leak', 'check_rule', 'apply_word',
            'TableRule', 'eq_types', 'Result']
 
 
@@ -648,3 +648,65 @@ if __name__ == '__main__':
     check_rule(QL3, 1, f)
     print(shortest_trap(QL3, [(1, f)]))
     print(shortest_trap(QL3, [(1, f)], leaks=True))
+
+
+# ----------------------------------------------------------------------------------------------
+# parallel variant: one BFS per configuration, with a shared upper bound
+# ----------------------------------------------------------------------------------------------
+_PAR = {}
+
+
+def _par_worker(ci):
+    Qs, gens, configs, U = _PAR['Qs'], _PAR['gens'], _PAR['configs'], _PAR['U']
+    bound = U.value
+    ml = None if bound >= 10 ** 8 else bound - 1
+    if ml is not None and ml < 1:
+        return ci, None, 0
+    r = shortest_trap(Qs, gens, configs=[configs[ci]], max_len=ml,
+                      max_states=_PAR['cap'], check=True)
+    if r.length is not None and r.length != math.inf:
+        with U.get_lock():
+            if r.length < U.value:
+                U.value = r.length
+        return ci, (r.length, r.word, r.x, sorted(r.A), r.xw, r.kind), r.states
+    if r.length is None and r.lower is not None and ml is not None and r.lower <= ml:
+        return ci, ('cut', r.lower), r.states      # state cap hit before the bound: inconclusive
+    return ci, None, r.states
+
+
+def shortest_trap_par(Qs, gens, leaks=False, processes=8, cap=None, order='cheap-first', upper=None):
+    """Same answer as shortest_trap (length, word, witness), computed by one BFS per
+    configuration in `processes` forked workers.  Mode-y and leak configurations (cheap) are run
+    first; their best length U bounds the depth of all later searches (U - 1).  If a per-
+    configuration state cap `cap` is hit before depth U - 1, the result is flagged inconclusive.
+    upper: a known upper bound (e.g. the length of a trap checked by check_trap); then only words
+    of length < upper are searched, and .length = inf means "no trap shorter than upper".
+    Returns a Result with .length, .word, .x, .A, .xw, .kind, .states, .inconclusive."""
+    import multiprocessing as mp
+    Qs = Q(Qs) if not isinstance(Qs, Q) else Qs
+    configs = trap_configs(Qs) + (leak_configs(Qs) if leaks else [])
+    idx = sorted(range(len(configs)), key=lambda i: (configs[i].mode == 'yz', len(configs[i].A)))
+    ctx = mp.get_context('fork')
+    U = ctx.Value('i', 10 ** 9 if upper is None else upper)
+    _PAR.update(Qs=Qs, gens=gens, configs=configs, U=U, cap=cap)
+    best = None
+    states = 0
+    inconclusive = []
+    with ctx.Pool(processes) as pool:
+        for ci, res, st in pool.imap_unordered(_par_worker, idx, chunksize=1):
+            states += st
+            if res is None:
+                continue
+            if res[0] == 'cut':
+                inconclusive.append((ci, res[1]))
+                continue
+            if best is None or res[0] < best[0]:
+                best = res
+    L = best[0] if best else math.inf
+    inconclusive = [(ci, lo) for ci, lo in inconclusive if lo < L]
+    if best is None:
+        return Result(length=math.inf, leaks=leaks, states=states, kind=None, word=None, x=None,
+                      A=None, xw=None, inconclusive=inconclusive)
+    L, word, x, A, xw, kind = best
+    return Result(length=L, leaks=leaks, states=states, kind=kind, word=word, x=x, A=set(A), xw=xw,
+                  inconclusive=inconclusive)

@@ -1,0 +1,4 @@
+m=1: F_0 empty; K' fails at u=('M', (0, 1)), f=f_(99, 1): u f = ('M', (0, 1)), (u' f)^(c1 c') = ('I', (0,)); Theorem 3.2 bound 2(m+1)g(2m) vs ell = m! = 1
+m=2: F_0 empty; K' fails at u=('M', (0, 1, 2)), f=f_(99, 1, 2): u f = ('M', (0, 1, 2)), (u' f)^(c1 c') = ('I', (0,)); Theorem 3.2 bound 2(m+1)g(2m) vs ell = m! = 2
+m=3: F_0 empty; K' fails at u=('M', (0, 1, 2, 3)), f=f_(99, 1, 2, 3): u f = ('M', (0, 1, 2, 3)), (u' f)^(c1 c') = ('I', (0,)); Theorem 3.2 bound 2(m+1)g(2m) vs ell = m! = 6
+m=4: F_0 empty; K' fails at u=('M', (0, 1, 2, 3, 4)), f=f_(99, 1, 2, 3, 4): u f = ('M', (0, 1, 2, 3, 4)), (u' f)^(c1 c') = ('I', (0,)); Theorem 3.2 bound 2(m+1)g(2m) vs ell = m! = 24

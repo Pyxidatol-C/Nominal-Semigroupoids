@@ -1,0 +1,12 @@
+cat m=2 N=2 path=[(1, 0), (0, 1)] prune=False
+  Lemma 2 word (length 2) is a trap by definition: True
+  shortest trap (lengths <= 2): 2  [18 configs, 98 states, 0s]  witness mode=yz x0=('I', (0,)) A=[900, 901] def-check=True
+  shortest leak (exhaustive): inf  [11 states, 0s]
+cat m=3 N=6 path=[(0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0), (0, 1, 2)] prune=False
+  Lemma 2 word (length 6) is a trap by definition: True
+  shortest trap (lengths <= 6): 6  [98 configs, 3310 states, 0s]  witness mode=yz x0=('I', (0,)) A=[900, 901, 902] def-check=True
+  shortest leak (exhaustive): inf  [55 states, 0s]
+cat m=3 N=4 path=[(1, 2, 0), (2, 0, 1), (2, 1, 0), (0, 1, 2)] prune=False
+  Lemma 2 word (length 4) is a trap by definition: True
+  shortest trap (lengths <= 4): 4  [98 configs, 2566 states, 0s]  witness mode=yz x0=('I', (0,)) A=[900, 901, 902] def-check=True
+  shortest leak (exhaustive): inf  [55 states, 0s]

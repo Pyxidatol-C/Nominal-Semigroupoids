@@ -1,0 +1,1 @@
+category version: K=4  d=1  n=2  |path|=24  ->  trap length 24 (mode yz, x=('I', (0,)), A=[900, 901, 902, 903]), leak length inf

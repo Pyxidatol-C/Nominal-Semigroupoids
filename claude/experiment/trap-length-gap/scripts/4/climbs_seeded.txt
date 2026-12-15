@@ -1,0 +1,17 @@
+# seeded from the extremal systems of the exhaustive runs and from the hand-made examples
+2 2 1500 1 ell 200000 150 out/exhaust_2_1_ell.jsonl:0
+2 1,1 1500 1 ell 200000 150 out/exhaust_2_1_ell.jsonl:0
+2,2 2 1500 1 ell 200000 150 out/exhaust_22_1_ell.jsonl:0
+2,2 1,1 1500 1 ell 200000 150 out/exhaust_22_1_ell.jsonl:0
+2,1,1 2 1500 1 ell 200000 150 out/exhaust_211_1_ell.jsonl:0
+2,1,1 1,1 1500 1 ell 200000 150 out/exhaust_211_1_ell.jsonl:0
+2,2,2 1 1500 1 ell 300000 150 out/seeds_chain3.jsonl:0
+2,2,2 1,1 1000 1 ell 300000 150 out/seeds_chain3.jsonl:0
+2,2,2,2 1 800 1 ell 400000 100 out/seeds_chain4.jsonl:0
+2,2 1 1500 1 ellp 200000 150 out/exhaust_22_1_ell.jsonl:0
+3 1,1 600 1 ell 300000 100 out/seeds_S12.jsonl:0
+3 2 400 1 ell 300000 80 out/seeds_S12.jsonl:0
+3,3 1 600 1 ell 300000 100 out/seeds_twocyc32.jsonl:0
+3,3,3 1 400 1 ell 400000 80 out/seeds_twocyc33.jsonl:0
+3,3,3,3 1 300 1 ell 400000 60 out/seeds_twocyc34.jsonl:0
+3 1 600 1 ellp 300000 100 out/seeds_S12.jsonl:0

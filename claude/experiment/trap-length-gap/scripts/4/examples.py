@@ -139,3 +139,25 @@ def two_cycles(perms1, perms2):
     p1 = q1 * perm_order(compose_perms(perms1, d))
     p2 = q2 * perm_order(compose_perms(perms2, d))
     return kinds, [(1, f)], dict(n=q1 + q2, d=d, ell=p1 * p2 // math.gcd(p1, p2))
+
+
+def chain2(m):
+    """Example D_m (section 3 of the report): m copies K_0..K_{m-1} of A^(2), n = m, d = 2, one
+    generator orbit with one parameter (m = 2 is the system D15 found by exhaustive search):
+      K_i(x0, x1) with b not in {x0, x1}:  -> K_0(x1, b)
+      K_i(x0, b):  -> K_{i+1}(x0, b) for i < m-1,   K_{m-1}(x0, b) -> K_0(b, x0)
+      K_0(b, x1):  -> K_1(x1, b);    K_i(b, x1) for i >= 1: unchanged.
+    Computed: ell = ell' = (m+1)(2m+1) for m = 2..7."""
+    kinds = {('K', i): 2 for i in range(m)}
+
+    def f(b, pt):
+        K, t = pt
+        i = K[1]
+        b = b[0]
+        x0, x1 = t
+        if b == x1:
+            return (('K', i + 1), t) if i < m - 1 else (('K', 0), (x1, x0))
+        if b == x0:
+            return (('K', 1 % m), (x1, x0)) if i == 0 else pt
+        return (('K', 0), (x1, b))
+    return kinds, [(1, f)], dict(n=m, d=2, ell=(m + 1) * (2 * m + 1))

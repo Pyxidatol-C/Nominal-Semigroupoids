@@ -1,0 +1,5 @@
+  it 2 (21s): new best ell = 12
+  [cut off at 400000 states, length >= 5]
+  [cut off at 400000 states, length >= 5]
+  [cut off at 400000 states, length >= 5]
+  [cut off at 400000 states, length >= 5]
