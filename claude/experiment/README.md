@@ -20,6 +20,7 @@ The open questions are the last margin note of [../v5/MT26.tex](../v5/MT26.tex),
 - `trap-length-gap/`: the 2026-12-15 investigation that closed the Q2–Q3 gaps up to constants. It has four agent reports, three reviews, the scripts and an exact shortest-trap solver. Start at its SUMMARY.md.
 - `algorithm-from-the-proof.md` (2026-12-15, not one of Q1–Q4): the induction of v5 read as a recursive decision procedure. Each reduction passes up both certificates (the closure, or a trap/leak), Factorisation included. Traps are built, never searched for, and all of them start as a failure of canonicity (Lemma 14). Case 4 (2026-12-16) builds ⟨Σ⟩ from ⟨Σ'⟩ by the formula in Claim 12's proof, with one closure check. Cases 0 and 4 are simulated on a finite pool of atoms in `algorithm-scripts/`; the cost comparison with the slow algorithm is open.
 - `algorithm-from-the-proof.tex` (2026-12-16): the same note in LaTeX (build into `aux/`), with a new section on two questions about case 4.
+- `fs-generators/` (2026-12-17, the user's question; not one of Q1–Q4): would finitely supported, rather than equivariant, generating sets simplify the induction (Δ′ for a single Z)? No. The induction would have to carry C (anchored objects, C-orbits in §4 and §5), and Δ′ already is "one Z, made equivariant by its tag". Start at VERDICT.md; it has counterexamples to Lemma 6 and Lemma 14 read verbatim for finitely supported Σ.
 
 ## Older material
 
