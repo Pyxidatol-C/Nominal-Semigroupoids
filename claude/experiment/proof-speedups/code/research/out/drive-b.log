@@ -1,0 +1,16 @@
+{"fam":"L1","n":3,"order":3,"mode":"slow","verdict":"leak","len":3,"levels":[1,1,2],"orbits":5,"ms":10,"x":{"o":"p","t":[4]},"A":[1,2,3],"peakMB":7,"wallMs":10}
+{"fam":"L1","n":4,"order":4,"mode":"slow","verdict":"leak","len":4,"levels":[1,1,2,3],"orbits":8,"ms":37,"x":{"o":"p","t":[3]},"A":[1,2,4,5],"peakMB":8,"wallMs":37}
+{"fam":"L1","n":5,"order":6,"mode":"slow","verdict":"leak","len":6,"levels":[1,1,2,3,4,5],"orbits":17,"ms":105,"x":{"o":"p","t":[4]},"A":[1,2,3,5,6],"peakMB":8,"wallMs":106}
+{"fam":"L1","n":6,"order":6,"mode":"slow","verdict":"leak","len":6,"levels":[1,1,2,3,4,5],"orbits":17,"ms":123,"x":{"o":"p","t":[4]},"A":[1,2,3,5,6,7],"peakMB":10,"wallMs":123}
+{"fam":"L1","n":7,"order":12,"mode":"slow","verdict":"open","why":"inexact old canonical form","levels":[1,1,2,3,4,5,6,7],"orbits":36,"ms":6385,"peakMB":25,"wallMs":6386}
+{"fam":"L1","n":8,"order":15,"mode":"slow","verdict":"open","why":"inexact old canonical form","levels":[1,1,2,3,4,5,6,7],"orbits":36,"ms":7175,"peakMB":38,"wallMs":7175}
+{"fam":"L1","n":9,"order":20,"mode":"slow","verdict":"open","why":"inexact old canonical form","levels":[1,1,2,3,4,5,6,7],"orbits":36,"ms":7530,"peakMB":49,"wallMs":7530}
+{"fam":"L1","n":3,"order":3,"mode":"naive","verdict":"trap","levels":[1,1,2,1],"orbits":5,"ms":6,"satCompositions":4,"level":3,"len":3,"x":{"o":"p","t":[1]},"A":[2,3,4],"atMs":6,"peakMB":8,"wallMs":7}
+{"fam":"L1","n":5,"order":6,"mode":"naive","verdict":"trap","levels":[1,1,2,3,4,5,1],"orbits":17,"ms":42,"satCompositions":32,"level":6,"len":6,"x":{"o":"p","t":[1]},"A":[2,3,4,5,6],"atMs":42,"peakMB":7,"wallMs":42}
+{"fam":"L1","n":6,"order":6,"mode":"naive","verdict":"trap","levels":[1,1,2,3,4,5,1],"orbits":17,"ms":48,"satCompositions":32,"level":6,"len":6,"x":{"o":"p","t":[1]},"A":[2,3,4,5,6,7],"atMs":48,"peakMB":8,"wallMs":49}
+{"fam":"L3","n":5,"order":6,"mode":"naive","verdict":"trap","levels":[1,1,2,3,4,5,1],"orbits":17,"ms":1016,"satCompositions":32,"level":6,"len":6,"x":{"o":"D","t":[2,3,4,5,1]},"A":[],"atMs":1016,"peakMB":23,"wallMs":1016}
+{"fam":"L3","n":6,"order":6,"mode":"naive","verdict":"trap","levels":[1,1,2,3,4,5,1],"orbits":17,"ms":2340,"satCompositions":32,"level":6,"len":6,"x":{"o":"D","t":[2,3,4,5,6,1]},"A":[],"atMs":2340,"peakMB":32,"wallMs":2341}
+{"fam":"L1","n":7,"order":12,"mode":"naive","verdict":"open: canon limit","why":"canonical form over 17 atoms: more than 2000000 serializations","levels":[1,1,2,3,4,5,6,7,8,9,9],"orbits":55,"ms":77306,"satCompositions":211,"peakMB":30,"wallMs":77308}
+{"fam":"L1","n":8,"order":15,"mode":"naive","verdict":"open: canon limit","why":"canonical form over 18 atoms: more than 2000000 serializations","levels":[1,1,2,3,4,5,6,7,8,9,9],"orbits":55,"ms":77773,"satCompositions":211,"peakMB":21,"wallMs":77773}
+{"fam":"L3","n":8,"order":15,"mode":"naive","verdict":"open: time 900 s","levels":[1,1,2,3,4,5,6,6],"orbits":28,"ms":939943,"satCompositions":74,"peakMB":935,"wallMs":939944}
+{"fam":"L3","n":7,"mode":"naive","verdict":"crash","why":"killed SIGKILL","wallMs":1020065,"err":""}

@@ -1,0 +1,8 @@
+{"fam":"L3","n":3,"order":3,"mode":"slow","verdict":"leak","len":3,"levels":[1,1,2],"orbits":5,"ms":5,"x":{"o":"D","t":[1,2,3]},"A":[],"peakMB":8,"wallMs":6}
+{"fam":"L3","n":4,"order":4,"mode":"slow","verdict":"leak","len":4,"levels":[1,1,2,3],"orbits":8,"ms":10,"x":{"o":"D","t":[1,2,3,4]},"A":[],"peakMB":7,"wallMs":10}
+{"fam":"L3","n":5,"order":6,"mode":"slow","verdict":"leak","len":6,"levels":[1,1,2,3,4,5],"orbits":17,"ms":327,"x":{"o":"D","t":[1,2,3,4,5]},"A":[],"peakMB":23,"wallMs":328}
+{"fam":"L3","n":6,"order":6,"mode":"slow","verdict":"leak","len":6,"levels":[1,1,2,3,4,5],"orbits":17,"ms":866,"x":{"o":"D","t":[1,2,3,4,5,6]},"A":[],"peakMB":28,"wallMs":866}
+{"fam":"L3","n":10,"order":30,"mode":"slow","verdict":"open","why":"time 900 s","levels":[1,1,2,3,4,5,6],"orbits":22,"ms":909164,"peakMB":1780,"wallMs":909165}
+{"fam":"L3","n":9,"order":20,"mode":"slow","verdict":"open","why":"time 900 s","levels":[1,1,2,3,4,5,6],"orbits":28,"ms":928643,"peakMB":531,"wallMs":928643}
+{"fam":"L3","n":7,"mode":"slow","verdict":"crash","why":"killed SIGKILL","wallMs":1020060,"err":""}
+{"fam":"L3","n":8,"mode":"slow","verdict":"crash","why":"killed SIGKILL","wallMs":1020171,"err":""}

@@ -1,0 +1,10 @@
+import * as F from '../fast/research/families.mjs';
+import { ctxOf, runToEnd, Core, Obj } from '../fast/test/load.mjs';
+const cnt = {};
+const wrap = (o, k, tag) => { const f = o[k]; if (typeof f !== 'function') return; o[k] = function (...a) { cnt[tag] = (cnt[tag] || 0) + 1; return f.apply(this, a); }; };
+for (const k of ['restrictFun', 'composeFun', 'compose']) wrap(Core, k, 'Core.' + k);
+for (const k of ['composeM', 'normM']) wrap(Obj, k, 'Obj.' + k);
+const [fam, ...ns] = process.argv.slice(2);
+const ctx = ctxOf(F[fam](...ns.map(Number)), { noVerify: false });
+const t0 = Date.now(); runToEnd(ctx, {});
+console.log(fam, ns.join(','), JSON.stringify({ ms: Date.now() - t0, statsCompositions: ctx.stats.compositions, records: ctx.stats.records, calls: cnt }));

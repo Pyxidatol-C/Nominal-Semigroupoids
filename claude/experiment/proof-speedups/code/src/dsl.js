@@ -1,0 +1,242 @@
+// ============================================================================
+//  dsl.js — the input language: orbits of Q, objects (finitely supported
+//  subsets of Q, given by a representative with parameters), and generators
+//  between objects, given by rules.
+//
+//    orbit NAME DIM [triv|sym|gens 1,0,2;...] [as set|tuple]
+//    object NAME [p q]          members follow, one pattern per line:
+//      r(x) | x != p            x is a variable: any atom, unless excluded
+//      r(p)   s(*, x)   r       * is any atom; an orbit name alone is the whole orbit
+//    gen [a b c] LABEL : SRC(a) -> TGT(b)
+//      LHS -> RHS [| x != b]    first matching rule wins; a variable is any atom
+//
+//  Without object declarations there is one object, Q itself, and every
+//  generator is Q -> Q (the monoid case).  Q may always be used as an object.
+//
+//  build() reserves the collapse points ⊥₁ … ⊥_D of §4.1, D = max(1, the
+//  largest dimension of an orbit), and stores every generator as a partial
+//  table on its source (Core's partial tables).
+// ============================================================================
+const DSL = (() => {
+  'use strict';
+  const C = (typeof Core !== 'undefined') ? Core : require('./core.js');
+
+  function parse(text) {
+    const lines = text.split(/\r?\n/);
+    const orbits = [], objects = [], gens = [], opts = {}, warnings = [];
+    let cur = null;
+    const parsePat = (s, lineNo) => {
+      s = s.trim();
+      const m = s.match(/^([^\s(){}]+)\s*(?:[({]\s*(.*?)\s*[)}])?$/);
+      if (!m) throw new Error(`line ${lineNo}: cannot read the pattern "${s}"`);
+      return { name: m[1], args: m[2] ? m[2].split(',').map(x => x.trim()).filter(Boolean) : null };
+    };
+    const parseConds = (raw, lineNo) => raw ? raw.split(',').map(c => {
+      const cm = c.trim().match(/^(\S+)\s*(!=|≠)\s*(\S+)$/);
+      if (!cm) throw new Error(`line ${lineNo}: cannot read the condition "${c.trim()}" (write x != a)`);
+      return [cm[1], cm[3]];
+    }) : [];
+    lines.forEach((raw, i) => {
+      const lineNo = i + 1;
+      const line = raw.replace(/#.*$/, '').trim();
+      if (!line) return;
+      let m;
+      if ((m = line.match(/^orbit\s+(\S+)\s+(\d+)(.*)$/))) {
+        const name = m[1], dim = +m[2]; let rest = m[3].trim();
+        let group = null, style = 'tuple';
+        const asM = rest.match(/\bas\s+(set|tuple)\b/); if (asM) { style = asM[1]; rest = rest.replace(asM[0], '').trim(); }
+        if (!rest || rest === 'triv') group = C.trivGroup(dim);
+        else if (rest === 'sym') { group = C.symGroup(dim); if (!asM) style = 'set'; }
+        else if ((m = rest.match(/^gens\s+(.*)$/))) {
+          const gs = m[1].split(';').map(s => s.trim().split(',').map(Number));
+          for (const g of gs) if (g.length !== dim || new Set(g).size !== dim || g.some(x => !(x >= 0 && x < dim))) throw new Error(`line ${lineNo}: "${g.join(',')}" is not a permutation of 0…${dim - 1}`);
+          group = C.permClosure(dim, gs);
+        } else throw new Error(`line ${lineNo}: unknown group "${rest}" (use triv, sym or gens …)`);
+        if (orbits.some(o => o.name === name)) throw new Error(`line ${lineNo}: orbit ${name} is declared twice`);
+        orbits.push({ name, dim, group, style });
+        cur = null;
+      } else if ((m = line.match(/^object\s+(\S+?)\s*(?:\[([^\]]*)\])?\s*$/))) {
+        cur = { kind: 'object', name: m[1], params: m[2] ? m[2].trim().split(/[\s,]+/).filter(Boolean) : [], members: [], lineNo };
+        if (cur.name === 'Q') throw new Error(`line ${lineNo}: Q is the whole ambient set and cannot be redeclared`);
+        objects.push(cur);
+      } else if ((m = line.match(/^gen\s*\[([^\]]*)\]\s*(.*)$/))) {
+        let rest = m[2].trim(), label = rest, typing = null;
+        const ci = rest.indexOf(':');
+        if (ci >= 0) { label = rest.slice(0, ci).trim(); typing = rest.slice(ci + 1).trim(); }
+        let src = null, tgt = null;
+        if (typing) {
+          const tm = typing.split('->');
+          if (tm.length !== 2) throw new Error(`line ${lineNo}: write the type as ": SRC(a) -> TGT(b)"`);
+          src = parsePat(tm[0], lineNo); tgt = parsePat(tm[1], lineNo);
+        }
+        cur = { kind: 'gen', supp: m[1].trim().split(/[\s,]+/).filter(Boolean), label, src, tgt, rules: [], lineNo };
+        gens.push(cur);
+      }
+      else if ((m = line.match(/^max-time\s+(\d+)/))) opts.stepSeconds = +m[1];
+      else if (line.match(/^no-separation/)) warnings.push(`line ${lineNo}: "no-separation" ignored: option of the old procedure`);
+      else if (line.includes('->')) {
+        if (!cur || cur.kind !== 'gen') throw new Error(`line ${lineNo}: a rule must follow a gen line`);
+        const [lhsRaw, rhsAll] = line.split('->');
+        const [rhsRaw, condRaw] = rhsAll.split('|');
+        cur.rules.push({ lhs: parsePat(lhsRaw, lineNo), rhs: parsePat(rhsRaw, lineNo), conds: parseConds(condRaw, lineNo), lineNo, text: line });
+      } else if (cur && cur.kind === 'object') {
+        const [patRaw, condRaw] = line.split('|');
+        const p = patRaw.trim() === '*' || patRaw.trim() === 'all' ? { name: '*', args: null } : parsePat(patRaw, lineNo);
+        cur.members.push({ pat: p, conds: parseConds(condRaw, lineNo), lineNo, text: line });
+      } else throw new Error(`line ${lineNo}: cannot read "${line}"`);
+    });
+    if (!orbits.length) throw new Error('no orbit declared: start with a line such as "orbit p 1"');
+    for (const o of orbits) if (C.RESERVED.test(o.name) || o.name === '—') throw new Error('the orbit name ' + o.name + ' is reserved (collapse points ⊥₁, ⊥₂, … and —)');
+    return { orbits, objects, gens, opts, warnings };
+  }
+
+  // match a pattern (names) against a key pattern k (ids/vars), under the orbit's group
+  function* matches(orb, args, kt, isAtom, atomId) {
+    for (const gp of orb.group) {
+      const perm = kt.map((_, i) => kt[gp[i]]);
+      const bind = new Map(); let ok = true;
+      for (let i = 0; i < perm.length && ok; i++) {
+        const a = args[i], e = perm[i];
+        if (a === '*') continue;
+        if (isAtom(a)) { if (e !== atomId(a)) ok = false; }
+        else if (bind.has(a)) { if (bind.get(a) !== e) ok = false; }
+        else bind.set(a, e);
+      }
+      if (ok) yield { perm, bind };
+    }
+  }
+
+  function build(parsed) {
+    const D = Math.max(1, C.maxOf(parsed.orbits, o => o.dim));
+    const space = C.makeSpace(parsed.orbits, D);
+    const atomIds = new Map(); const atomNames = [];
+    const atomId = name => { if (!atomIds.has(name)) { atomIds.set(name, atomNames.length + 1); atomNames.push(name); } return atomIds.get(name); };
+    const R = p => C.render(space, p, atomNames);
+
+    // ---- objects
+    const objDecls = new Map();
+    objDecls.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, conds: [] }], lineNo: 0, implicit: true });
+    for (const o of parsed.objects) {
+      if (objDecls.has(o.name)) throw new Error(`line ${o.lineNo}: object ${o.name} is declared twice`);
+      if (new Set(o.params).size !== o.params.length) throw new Error(`line ${o.lineNo}: repeated parameter`);
+      if (!o.members.length) throw new Error(`object ${o.name} (line ${o.lineNo}) has no members; list its points, e.g. "p(x)"`);
+      for (const mb of o.members) {
+        if (mb.pat.name === '*') continue;
+        const orb = space.byName.get(mb.pat.name);
+        if (!orb) throw new Error(`line ${mb.lineNo}: unknown orbit "${mb.pat.name}"`);
+        if (mb.pat.args === null) mb.pat.args = Array(orb.dim).fill('*');
+        if (mb.pat.args.length !== orb.dim) throw new Error(`line ${mb.lineNo}: orbit ${orb.name} has dimension ${orb.dim}, got ${mb.pat.args.length} entries`);
+        const vars = mb.pat.args.filter(a => a !== '*' && !o.params.includes(a));
+        if (new Set(vars).size !== vars.length) throw new Error(`line ${mb.lineNo}: repeated variable`);
+      }
+      objDecls.set(o.name, o);
+    }
+    // the set of points of the object `decl` with its parameters set to the atoms `ids`
+    const instanceSet = (decl, ids) => {
+      const pmap = new Map(decl.params.map((p, i) => [p, ids[i]]));
+      const isAtom = n => pmap.has(n);
+      return C.setFromPred(space, ids, k => {
+        if (space.orbits[k.o].bot) return false;
+        for (const mb of decl.members) {
+          if (mb.pat.name === '*') return true;
+          const orb = space.byName.get(mb.pat.name);
+          if (orb.index !== k.o) continue;
+          for (const { bind } of matches(orb, mb.pat.args, k.t, isAtom, n => pmap.get(n))) {
+            const val = n => pmap.has(n) ? pmap.get(n) : bind.get(n);
+            if (mb.conds.every(([x, y]) => val(x) !== val(y))) return true;
+          }
+        }
+        return false;
+      });
+    };
+    const objects = [];
+    for (const [name, decl] of objDecls) {
+      if (decl.implicit && parsed.objects.length) continue; // added below if used
+      const ids = decl.params.map(atomId);
+      const W = instanceSet(decl, ids);
+      if (C.setEmpty(space, W)) throw new Error(`object ${name} is empty`);
+      objects.push({ name, params: decl.params, ids, obj: C.mkObj(space, [W]) });
+    }
+
+    // ---- generators
+    const gens = parsed.gens.map((g, gi) => {
+      const suppIds = g.supp.map(atomId);
+      if (new Set(suppIds).size !== suppIds.length) throw new Error(`line ${g.lineNo}: repeated atom in [${g.supp.join(' ')}]`);
+      const suppSet = new Set(g.supp);
+      const label = g.label || ('g' + (gi + 1));
+      const typ = p => {
+        if (!p) {
+          if (parsed.objects.length) throw new Error(`generator ${label} (line ${g.lineNo}): objects are declared, so give its type, e.g. "gen [a] ${label} : A(a) -> A(a)"`);
+          return { decl: objDecls.get('Q'), args: [] };
+        }
+        const decl = objDecls.get(p.name);
+        if (!decl) throw new Error(`line ${g.lineNo}: unknown object "${p.name}"`);
+        const args = p.args || [];
+        if (args.length !== decl.params.length) throw new Error(`line ${g.lineNo}: object ${p.name} has ${decl.params.length} parameter(s), got ${args.length}`);
+        for (const a of args) if (!suppSet.has(a)) throw new Error(`line ${g.lineNo}: "${a}" must be one of the generator's atoms [${g.supp.join(' ')}]`);
+        if (new Set(args).size !== args.length) throw new Error(`line ${g.lineNo}: the parameters of ${p.name} must be distinct atoms`);
+        return { decl, args };
+      };
+      const st = typ(g.src), tt = typ(g.tgt);
+      const srcW = instanceSet(st.decl, st.args.map(atomId)), tgtW = instanceSet(tt.decl, tt.args.map(atomId));
+      for (const t of [st, tt]) if (t.decl.implicit && !objects.some(o => o.name === 'Q')) objects.push({ name: 'Q', params: [], ids: [], obj: C.mkObj(space, [instanceSet(t.decl, [])]) });
+      const rules = g.rules.map(r => {
+        const chk = (p, side) => {
+          const orb = space.byName.get(p.name);
+          if (!orb) throw new Error(`line ${r.lineNo}: unknown orbit "${p.name}"`);
+          const args = p.args || [];
+          if (args.length !== orb.dim) throw new Error(`line ${r.lineNo}: orbit ${p.name} has dimension ${orb.dim}, got ${args.length} entries (${side})`);
+          return orb;
+        };
+        const lo = chk(r.lhs, 'left'), ro = chk(r.rhs, 'right');
+        r.lhs.args = r.lhs.args || []; r.rhs.args = r.rhs.args || [];
+        if (r.lhs.args.includes('*')) throw new Error(`line ${r.lineNo}: use a variable instead of * in rules`);
+        const lvars = r.lhs.args.filter(a => !suppSet.has(a));
+        if (new Set(lvars).size !== lvars.length) throw new Error(`line ${r.lineNo}: repeated variable on the left`);
+        for (const a of r.rhs.args) if (!suppSet.has(a) && !lvars.includes(a)) throw new Error(`line ${r.lineNo}: "${a}" on the right is neither an atom of the generator nor a variable of the left`);
+        for (const [x, y] of r.conds) for (const z of [x, y]) if (!suppSet.has(z) && !lvars.includes(z)) throw new Error(`line ${r.lineNo}: unknown name "${z}" in the condition`);
+        return { ...r, lo, ro };
+      });
+      const table = new Map();
+      for (const k of C.enumKeys(space, suppIds)) {
+        if (k.o === space.UNDEF || !C.setHas(space, srcW, k)) continue;   // outside the source: no row
+        const orb = space.orbits[k.o];
+        let chosen = null; const results = [];
+        for (const r of rules) {
+          if (r.lo.index !== k.o) continue;
+          for (const { bind } of matches(orb, r.lhs.args, k.t, n => suppSet.has(n), n => atomIds.get(n))) {
+            const val = n => suppSet.has(n) ? atomIds.get(n) : bind.get(n);
+            if (r.conds.some(([x, y]) => val(x) === val(y))) continue;
+            const rt = r.rhs.args.map(val);
+            if (new Set(rt).size !== rt.length) throw new Error(`line ${r.lineNo}: the rule produces a repeated atom on ${R(k)}`);
+            results.push({ o: r.ro.index, t: rt });
+          }
+          if (results.length) { chosen = r; break; }
+        }
+        if (!chosen) throw new Error(`generator ${label} (line ${g.lineNo}): no rule covers the point ${R(k)} of its source`);
+        const r0 = results[0];
+        for (const r of results) if (!C.patEq(space, r, r0)) throw new Error(`line ${chosen.lineNo}: the rule is not well defined on ${R(k)} (gives ${R(r0)} and ${R(r)})`);
+        for (const gp of orb.group) {
+          const perm = k.t.map((_, i) => k.t[gp[i]]);
+          const c = C.canon(orb, perm);
+          if (c.key !== k.key) continue;
+          const sigma = new Map(); c.map.forEach((orig, j) => sigma.set(orig, -(j + 1)));
+          const rt = r0.t.map(e => e < 0 ? sigma.get(e) : e);
+          if (!C.patEq(space, { o: r0.o, t: rt }, r0)) throw new Error(`line ${chosen.lineNo}: the value ${R(r0)} is not invariant under the symmetries of ${R(k)}, so this is not a function on the quotient`);
+        }
+        if (!C.setHas(space, tgtW, r0)) throw new Error(`generator ${label}: the value ${R(r0)} of ${R(k)} is not a point of the target ${tt.decl.name}(${tt.args.join(',')})`);
+        table.set(k.key, r0);
+      }
+      const f = C.reduceSupport(space, C.mkFun(space, suppIds, table));
+      const m = C.mkMorph(space, f, C.mkObj(space, [srcW]), C.mkObj(space, [tgtW]));
+      const inU = new Set(m.U);
+      return { m, label, declOrder: suppIds.filter(a => inU.has(a)), declared: g.supp, src: st.decl.name + (st.args.length ? '(' + st.args.join(',') + ')' : ''), tgt: tt.decl.name + (tt.args.length ? '(' + tt.args.join(',') + ')' : ''), text: g.rules.map(r => r.text) };
+    });
+    if (!gens.length) throw new Error('no generator: add a block starting with "gen [a] ..."');
+    return { space, atomNames, objects, gens, opts: parsed.opts, warnings: (parsed.warnings || []).slice(), D };
+  }
+
+  return { parse, build };
+})();
+if (typeof module !== 'undefined') module.exports = DSL;
+

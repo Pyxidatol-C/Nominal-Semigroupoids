@@ -21,6 +21,10 @@ The open questions are the last margin note of [../v5/MT26.tex](../v5/MT26.tex),
 - `algorithm-from-the-proof.md` (2026-12-15, not one of Q1–Q4): the induction of v5 read as a recursive decision procedure. Each reduction passes up both certificates (the closure, or a trap/leak), Factorisation included. Traps are built, never searched for, and all of them start as a failure of canonicity (Lemma 14). Case 4 (2026-12-16) builds ⟨Σ⟩ from ⟨Σ'⟩ by the formula in Claim 12's proof, with one closure check. Cases 0 and 4 are simulated on a finite pool of atoms in `algorithm-scripts/`; the cost comparison with the slow algorithm is open.
 - `algorithm-from-the-proof.tex` (2026-12-16): the same note in LaTeX (build into `aux/`), with a new section on two questions about case 4.
 - `fs-generators/` (2026-12-17, the user's question; not one of Q1–Q4): would finitely supported, rather than equivariant, generating sets simplify the induction (Δ′ for a single Z)? No. The induction would have to carry C (anchored objects, C-orbits in §4 and §5), and Δ′ already is "one Z, made equivariant by its tag". Start at VERDICT.md; it has counterexamples to Lemma 6 and Lemma 14 read verbatim for finitely supported Σ.
+- `proof-speedups/` (2026-12-17, the user's question; not one of Q1–Q4): can the proof decide orbit-infiniteness faster than naive saturation? In two places.
+  - **At the top.** Lemma 14 with the dagger's period (Claims 18 and 20, Lemma 19) finds traps of length e by repeated squaring. On L1 and L3 this is provably superpolynomially faster.
+  - **One level down.** The engine's §7 recursion beats naive on N3, P_3 and the clock machine, with a polynomial gap as measured.
+  - Elsewhere it does not help, nor in the orbit-finite case. Start at REPORT.md; VERIFY.md lists the independent checks and the corrections.
 
 ## Older material
 

@@ -1,0 +1,47 @@
+Heavy examples (decision D2): sec4 and qabc, timed with test/heavy.mjs
+=====================================================================
+
+Machine: Apple silicon, 12 cores, 103 GB RAM; Node 24.9.0; the engine runs on one core.
+Each run: node test/heavy.mjs <id> --minutes 30 [--limits-x F] --log test/out/heavy-<id>*.log
+(as the worker drives it: to the end, then the checks; the log has a line every 30 s and one
+per round, base, Claim 12 and saturation step).  Engine of milestone E-4 (2026-12-17).
+
+sec4 (the §4 running example)
+-----------------------------
+  verdict    closed, 34 orbits (expected 34), re-check ✓ (44 ms, 48 ms)
+  time       217 s (run 1); 248 s (run 2, current engine, alongside four other jobs)
+  peak heap  1739 MB (run 1); 1785 MB (run 2); used heap, as v8 reports it at each event
+  counts     28 nodes, 91 steps, 6,547,542 compositions, 87,530 orbit records
+  path       §7 → §6: Σ~ with 6 object orbits → §5: K = 36
+             round 0: 6 calls of Theorem 15, each: ⟨Δ'⟩ 5398 orbits (base case), N = 205,115,
+                      34 orbits, all canonical; about 4 s each → E_1 = 1224 orbits at 32 s
+             round 1: 6 calls, N = 226,707, about 35 s each → E_2 = E_1 = 1224 orbits
+             stop at k = 1 (D1: ⟨Σ⟩_≤2 = ⟨Σ⟩_≤1; flagged "not in the text"; the text's stop
+             would be k + 1 = K = 36) → Lemma 23(c): 1224 → 34 orbits; Γ = ∅; Claim 26: 0.
+  first GC call of round 0: M' = 5398, N' = 9, N_Δ = 5, N = 205,115 in about 4 s
+             (test/examples.test.mjs asserts these numbers).
+  logs       test/out/heavy-sec4-run1.log, test/out/heavy-sec4.log
+  note       the design's library entry said "E stable by k = 6"; the measured stop is k = 1
+             (examples.js now says so: strong.k = 1).
+
+qabc (q_abc on 𝔸^(2), §7)
+-------------------------
+  Run A, default limits (store 250,000 records): test/out/heavy-qabc.log
+  verdict    open after 225 s: "more than 250000 orbit records in one store (Γ')" at Σ › Γ'
+  peak heap  1871 MB
+  path       Σ (2,1): q low, Γ = Σ: 1 orbit → Γ' = 34 generators, μ (1,1) → SOLVE(Γ'):
+             §7 → §6 → §5 (sec4's computation: 1224 → 34 orbits, stop at k = 1, D1) → back in
+             ALL at Γ' level: Γ = 530 orbits after 211 s → building Γ'' (the Γ' of that level,
+             the restrictions of f g^φ to images over the pairs) passes 250,000 records.
+
+  Run B, limits ×40 (store 10,000,000 records; heap cap 60 GB): test/out/heavy-qabc-x40.log
+  verdict    budget (30 min) at Σ › Γ' › Γ' · BASE: saturating ⟨Γ''⟩
+  peak heap  31,076 MB
+  counts     29 nodes, 90 steps, 21,817,412 compositions, 6,031,291 orbit records
+  path       as run A to Γ = 530 orbits at 242 s; Γ'' = 2,527,062 generator orbits, μ (0,2),
+             built by 413 s; SOLVE(Γ'') → §3 base case: plain saturation of ⟨Γ''⟩ had reached
+             3,408,586 orbits (level 2) at 1782 s, and was still growing (about 10,000 orbits
+             per 30 s at the end).
+  reading    the count 100 (brute force on pools of 6, 7, 8) is not reached: ⟨Γ''⟩ alone has
+             more than 3.4 M orbits, so the run faithful to §7 needs far more than 30 min and
+             30 GB.  qabc stays in the library, marked heavy, "does not finish" (D2).
