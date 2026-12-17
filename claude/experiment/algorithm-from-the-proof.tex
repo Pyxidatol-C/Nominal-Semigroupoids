@@ -1,0 +1,899 @@
+\documentclass[11pt]{article}
+% LaTeX version of algorithm-from-the-proof.md (2026-12-16).
+% Build from this folder:
+%   pdflatex -interaction=nonstopmode -halt-on-error -output-directory=aux algorithm-from-the-proof.tex
+
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\linespread{1.1}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage[shortlabels]{enumitem}
+\renewcommand{\labelitemi}{\textbf{--}}
+\setlist{itemsep=1pt, topsep=3pt}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmiccomment[1]{\hfill{\color{Gray}\small #1}}
+\algdef{SE}[CASE]{Case}{EndCase}[1]{\textbf{case} #1}{}
+\usepackage{hyperref}
+\hypersetup{colorlinks, linkcolor=MidnightBlue, urlcolor=MidnightBlue}
+
+% the notation of MT26
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Orbit}{\operatorname{Orbit}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\gen}[1]{\langle #1 \rangle}
+\newcommand{\Gen}[1]{\#_{#1}}
+\newcommand{\Stop}{\Sigma_{\mathrm{top}}}
+\newcommand{\Slow}{\Sigma_{\mathrm{low}}}
+\newcommand{\Stil}{\widetilde{\Sigma}}
+\newcommand{\del}{\operatorname{del}}
+\newcommand{\const}{\operatorname{const}}
+\newcommand{\tg}[1]{\ulcorner #1 \urcorner}
+% the algorithm
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\untag}{\operatorname{untag}}
+\newcommand{\ASM}{\operatorname{ASM}}
+\newcommand{\eval}{\operatorname{eval}}
+\newcommand{\skel}{\operatorname{skel}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\cod}{\operatorname{cod}}
+\newcommand{\Sat}{\textsc{Saturate}}
+\newcommand{\Seed}{\textsc{Seed}}
+\newcommand{\Lift}{\textsc{Lift}}
+\newcommand{\Trap}{\textsc{Trap}}
+\newcommand{\Closed}{\textsc{Closed}}
+\newcommand{\Mtop}{M_{\mathrm{top}}}
+\newcommand{\Rnew}{R_{\mathrm{new}}}
+\newcommand{\pre}{\triangleright}
+
+\begin{document}
+
+\begin{center}
+    {\Large An algorithm read off the proof}\\[0.6ex]
+    Claude's working notes on MT26 v5, 15--16 December 2026
+\end{center}
+
+\paragraph{Status.}
+This is Claude's analysis; Jingjie has not checked it.
+Case~4 (Section~\ref{sec:case4}) was rewritten on 2026-12-16 after Jingjie's suggestion to build
+$\gen{\Sigma}$ from $\gen{\Sigma'}$.
+The new case~4 was checked by two adversarial verifiers, by an independent derivation,
+and by a simulation on a finite pool of atoms (\texttt{algorithm-scripts/case4\_*.py}; cases 0 and 4 only).
+Numbers refer to the compiled v5 PDF:
+Theorem~7 (trapless and leakless $\Rightarrow$ orbit-finite), Claims 10--12 (the quotient),
+Lemma~14 (semi-canonical $\Rightarrow$ canonical),
+Lemma~19 ($\dagger$ is a functor), Claim~20, Lemma~21 (Factorisation), Lemma~23 (Nominalising),
+Claims 25--26 (restriction).
+This PDF is made from \texttt{algorithm-from-the-proof.md}:
+the two versions of the algorithm there (\textsc{Saturate} and \textsc{Solve}) are merged into one,
+and so are its two sections on Factorisation.
+Section~\ref{sec:two-questions} is new.
+
+\section{The question}
+
+\paragraph{Question (Jingjie, 2026-12-15).}
+The slow algorithm computes $\Sigma, \Sigma^2, \Sigma^3, \dots$ until either
+(a) $\Sigma^{n+1} \subseteq \Sigma \cup \dots \cup \Sigma^n$, or (b) $\Sigma^{n+1}$ contains a trap or a leak.
+Can the reductions of the proof pass the certificates (a) and (b) upward, and so give a faster algorithm?
+Jingjie did not see how to use the Factorisation step (Lemma~21) in an algorithm.
+
+\paragraph{Answer.}
+Yes.
+Every reduction passes both certificates upward, Factorisation included.
+Read as a recursion, the induction of \S3 is an algorithm in which:
+\begin{itemize}
+    \item exceptions (traps or leaks) are raised in one place only, \Seed{} in case~4.
+    The only test it runs is ``does $\varphi$ act canonically?'',
+    never ``is this endomorphism a trap or a leak?'';
+    \item plain saturation happens only in case~0 ($\mu < (1,1)$), where it is bounded before it starts.
+    Every other case assembles $\gen{\Sigma}$ from recursive results by a formula of the proof:
+    case~3 in at most $K$ rounds, case~4 with one finite check.
+    The slow algorithm's saturation has no such bound:
+    on an orbit-infinite $\gen{\Sigma}$ it stops only when a trap shows up.
+\end{itemize}
+Whether it is \emph{faster} is not established (Section~\ref{sec:cost}).
+
+\section{Setting}
+\begin{itemize}
+    \item Equality atoms, and $\Sigma$ is given effectively:
+    finitely many orbit representatives, each an explicit finitely supported function.
+    \item All the operations used are computable:
+    composition, images, supports, orbit decompositions, $\mu$, $f^\dagger$, rebasing,
+    generic copies, and the test ``acts canonically''.
+    \item $\Id$ is the set of identities on the objects of $\gen{\Sigma}$.
+    Composition is diagrammatic, as in the notes:
+    $\Sigma \cdot R$ means a generator first, then an element of $R$.
+    \item \Sat$(\Sigma)$ returns one of two certificates.
+    \begin{itemize}
+        \item[(a)] \Closed$(M)$, with $M = \gen{\Sigma}$ given as finitely many orbits,
+        each representative with a word over $\Sigma$ that evaluates to it.
+        It can be checked in one round:
+        the words give $M \subseteq \gen{\Sigma}$,
+        and $\Id \subseteq M$ with $\Sigma \cdot M \subseteq M$ gives $\gen{\Sigma} \subseteq M$.
+        (Without the words, $\Id \subseteq M$ and $\Sigma \cdot M \subseteq M$ prove only
+        $\gen{\Sigma} \subseteq M$.
+        That suffices for a saturated $M$, but not for an assembled one: see case~4.)
+        \item[(b)] \Trap$(f, x, A)$, where $f \in \gen{\Sigma}$ is a trap or a leak witnessed by $(x, A)$,
+        together with a straight-line program (SLP) over $\Sigma$ that evaluates to $f$.
+    \end{itemize}
+\end{itemize}
+
+\section{The procedure \textsc{Saturate}}\label{sec:saturate}
+
+The cases are tested in order.
+Each returns \Closed{} or raises \Trap{};
+a \Trap{} raised by a recursive call is passed on as the comments say.
+
+\begin{algorithmic}
+\Procedure{Saturate}{$\Sigma$}
+  \Case{0: $\mu(\Sigma) < (1,1)$}\Comment{\S3}
+    \State add $\Sigma^{n+1}$ until nothing new appears\Comment{no traps or leaks exist}
+  \EndCase
+  \Case{1: some generator is low}\Comment{\S7}
+    \State $\Mtop \gets \Sat(\Stop)$\Comment{a \Trap{} lies in $\gen{\Sigma}$}
+    \State $\Gamma \gets \Slow \cup \Mtop \cdot \Slow$
+    \State $M' \gets \Sat(\Gamma')$\Comment{objects $\tg{Xf}^{(X, f, Y)}$; $\mu(\Gamma') < \mu(\Sigma)$}
+    \State\quad \textbf{on} \Trap$(h, \tg{y}^{(X_0, f_1, X_1)}, A)$:
+    \textbf{raise} \Trap$(f_2 \cdots f_n, y, A)$\Comment{Claim 25}
+    \State $M_\Gamma \gets \Id \cup \Gamma
+    \cup \{ f \cdot \untag(h) : h \in M' \text{ with domain } \tg{Xf}^{(X, f, Y)} \}$
+    \State \Return $\Mtop \cup M_\Gamma \cup M_\Gamma \cdot \Mtop$\Comment{Claim 26}
+  \EndCase
+  \Case{2: all generators top, some object not strong}\Comment{\S6}
+    \State $M \gets \Sat(\Stil)$
+    \State\quad \textbf{on} \Trap: \textbf{raise} it with the tags forgotten\Comment{Lemma 23(b)}
+    \State \Return $M$ with the tags forgotten\Comment{Lemma 23(c)}
+  \EndCase
+  \Case{3: all generators top, all objects strong, some $f^\dagger \neq \id$}\Comment{\S5}
+    \State $R \gets \Id$
+    \Loop\Comment{at most $K$ rounds}
+      \For{each orbit of objects $X$}
+        \State $M_X \gets \Sat(\{ h \in R \cdot \Sigma : h^\dagger = \id_{X^\dagger} \})$\Comment{case 4;
+        a \Trap{} lies in $\gen{\Sigma}$}
+      \EndFor
+      \State $\Rnew \gets \Id \cup \Sigma \cdot (\Id \cup \bigcup_X M_X) \cdot R$
+      \If{$\Rnew = R$} \Return $R$
+      \EndIf
+      \State $R \gets \Rnew$
+    \EndLoop
+  \EndCase
+  \Case{4: all generators top, all objects strong, every $f^\dagger = \id$}\Comment{\S4}
+    \State $M' \gets \Sat(\Sigma')$\Comment{\S4.1; $\mu(\Sigma') < \mu(\Sigma)$ by Claim 10}
+    \State\quad \textbf{on} \Trap$(h, \tg{x}, A)$: \textbf{raise} \Trap$(\Lift(h, x, A))$\Comment{Claim 11}
+    \State fix a target $Z$
+    \State $S \gets$ the skeletons into $Z$\Comment{Claim 12's proof: at most $m-1$ marks}
+    \State $C \gets \{ \ASM(s) : s \in S \}$, each $\ASM(s)$ with its word $w(s)$\Comment{Claim 12's formula}
+    \For{each orbit of pairs $(g, s)$ with $g \in \Sigma$, $s \in S$ and $\cod g = \dom \ASM(s)$}
+      \If{$g \cdot \ASM(s) \notin C$}\Comment{$\iff$ $g \cdot \ASM(s)$ does not act canonically}
+        \State $\varphi \gets$ the first morphism not acting canonically among
+        \State\quad $\eval(\sigma_t), \dots, \eval(\sigma_1), \eval(w(s)), \eval(g \cdot w(s))$
+        \State \textbf{raise} \Trap$(\Seed(\varphi))$\Comment{Lemma 14}
+      \EndIf
+    \EndFor
+    \State \Return $C$ and its translates\Comment{$= \gen{\Sigma}$}
+  \EndCase
+\EndProcedure
+\Statex
+\Function{Seed}{$\varphi$}\Comment{$\varphi$ as in case 4, not acting canonically; Lemma 14}
+  \If{$\varphi : X \to X$}
+    \State take $x \in \Gen{\varnothing} X$ with $x \varphi \neq x$;
+    \Return $(\varphi, x, \supp X)$\Comment{Step 1}
+  \Else{ $\varphi : X \to Y$}
+    \State \Return $\Seed(g_B \varphi)$\Comment{Step 2}
+  \EndIf
+\EndFunction
+\Statex
+\Function{Lift}{$h, x, A$}\Comment{$h = (f_1/Z) \cdots (f_n/Z)$ witnessed by $(\tg{x}, A)$; Claim 11}
+  \If{$\tg{x} h \neq \tg{\bot}$} \Return $(f_1 \cdots f_n, x, A)$\Comment{Transfer Lemma}
+  \EndIf
+  \State choose $i$, $A_+$ and $\pi$ as in the proof of Claim 11, and put $f = f_1 \cdots f_n$
+  \State $\varphi_1 \gets (f_{i+1} \cdots f_n)^\pi (f_1 \cdots f_i)$;
+  \quad $g \gets (f_{i+1} \cdots f_n) f^\pi (f_1 \cdots f_i)$
+  \If{$\varphi_1$ or $g$ does not act canonically} \Return $\Seed(\text{that morphism})$
+  \EndIf
+  \State \Return $(g, x^\pi f_1 \cdots f_i, A_+)$
+\EndFunction
+\end{algorithmic}
+
+\paragraph{Notes on the pseudo-code.}
+\begin{itemize}
+    \item Case~0 is the slow algorithm without trap checks.
+    It stops, since every $f : X \to Y$ is supported by $\supp X \cup \supp Y$.
+    \item Case~4: by Claim~20 every generator stays in one orbit of objects,
+    and all of $\gen{\Sigma}$ acts semi-canonically.
+    $\gen{\Sigma}$ is the disjoint union over the orbits of objects,
+    so case~4 treats one orbit at a time, as \S4.1 does.
+    In case~4, $m$ is the number of orbits of $\gen{\Sigma'}$,
+    and $\sigma_j$ is the part of the word $w(s)$ after its $j$-th mark (Section~\ref{sec:case4}).
+    \item \Seed, Step~2: $g_B : Y \to X$ is a generic copy of $\varphi^\pi \cdots \varphi^{\pi^{e-1}}$,
+    where $X^\pi = Y$ and $\pi^e = \id$.
+    Then $g_B \varphi$ moves $x^{X \to Y}$, so it does not act canonically either.
+    The SLP is short:
+    with a conjugation node, put $P_k = \varphi^\pi \cdots \varphi^{\pi^k}$,
+    so that $P_{2k} = P_k \cdot (P_k)^{\pi^k}$;
+    this gives size $O(\log e)$.
+    \item Each generator $f/Z$ of $\Sigma'$ stores a preimage $f$.
+    From an SLP of $h \in \gen{\Sigma'}$ one therefore reads off the underlying path in $\Sigma$.
+    \item Case~1 stores nothing, since the objects of $\Gamma'$ are tagged by generators (\S7):
+    the generator of $\Gamma'$ from $\tg{Xf}^{(X, f, Y)}$ to $\tg{Yg}^{(Y, g, Z)}$ names
+    $g$ in its codomain tag.
+    So the tags along a word for $h \in \gen{\Gamma'}$ spell out the underlying path
+    $f_1, \dots, f_n$ in $\Gamma$,
+    and $f$ in the formula for $M_\Gamma$ is read off the domain tag of $h$.
+    A trap $h$ of $\gen{\Gamma'}$ has $(X_{n-1}, f_n, X_n) = (X_0, f_1, X_1)$.
+    \item In \Lift, the index $i$ can be found by descending the SLP of $h$.
+    A node (a segment $f_j \cdots f_k$) sends the current point to $\tg{\bot}$
+    iff the point exits inside that segment,
+    by the dichotomy in the proof of Claim~11.
+    \item \textbf{Termination.}
+    Each recursive call either lowers $\mu$ ($\Gamma'$ in case~1, $\Sigma'$ in case~4),
+    or stays at the same $\mu$ and moves to a later case ($1 \to 2$, 3 or 4; $2 \to 3$ or 4; $3 \to 4$).
+    So induction on $(\mu, \text{case})$.
+    \item \textbf{Only case~0 saturates $\gen{\Sigma}$ itself.}
+    The others assemble it from recursive results:
+    case~1 by the formula of Claim~26, case~2 by forgetting the tags,
+    case~3 by at most $K$ rounds of Factorisation,
+    case~4 by the formula in Claim~12's proof followed by one check.
+\end{itemize}
+
+\section{Case 3: Factorisation as an algorithm}\label{sec:case3}
+
+\paragraph{Traces.}
+In case~3, every morphism $h$ of $\gen{\Sigma}$ has $h^\dagger : X^\dagger \to Y^\dagger$,
+a surjection between finite sets,
+and $\dagger$ is a functor (Lemma~19).
+The \emph{trace} of a word $f_1 \cdots f_n$ is its sequence of $\dagger$-prefixes
+$(f_1)^\dagger, (f_1 f_2)^\dagger, \dots, (f_1 \cdots f_n)^\dagger$.
+The trace values are surjections out of $X_0^\dagger$, so a trace takes at most $K$ distinct values,
+where $K$ is the number of morphisms out of $X_0^\dagger$ in the finite target category of $\dagger$;
+$K$ can be computed from $\Sigma$.
+Let $\gen{\Sigma}_{\leqslant k}$ be the set of morphisms that have \emph{some} word
+whose trace takes at most $k$ distinct values.
+
+\paragraph{The obstacle.}
+As defined, $\gen{\Sigma}_{\leqslant k}$ is not computable, since it quantifies over words.
+But the proof never needs it exactly:
+any $R$ with $\gen{\Sigma}_{\leqslant k} \subseteq R \subseteq \gen{\Sigma}$ will do.
+
+\paragraph{Cutting a word (the proof of Lemma 21).}
+Let $w$ have at most $k + 1$ distinct trace values, and let $\alpha = (f_1)^\dagger$ be the first value.
+Cut $w$ after every position where the trace returns to $\alpha$:
+\[
+    w = f_1 \mid \text{loop}_1 \mid \text{loop}_2 \mid \cdots \mid \text{loop}_m \mid \text{tail}.
+\]
+\begin{itemize}
+    \item Each loop has $\dagger = \id$:
+    $\alpha \cdot (\text{loop})^\dagger = \alpha$, and $\alpha$ is surjective.
+    \item Before the last letter of a loop, and throughout the tail, the trace avoids $\alpha$.
+    Precomposing with $\alpha$ maps the trace of such a piece injectively into the trace of $w$.
+    So these pieces have at most $k$ distinct values, i.e.~they lie in $\gen{\Sigma}_{\leqslant k}$.
+\end{itemize}
+
+\paragraph{A round,} from $R_k$ to $R_{k+1}$.
+\begin{enumerate}
+    \item $D_X := \{ h \in R_k \cdot \Sigma : h^\dagger = \id_{X^\dagger} \}$.
+    These are the candidate loops: an element of $R_k$ followed by one generator, with $\dagger = \id$.
+    \item $M_X := \Sat(D_X)$, all composites of loops.
+    This is case~4.
+    A trap it raises lies in $\gen{\Sigma}$, because $D_X \subseteq \gen{\Sigma}$.
+    \item $R_{k+1} := \Id \cup \Sigma \cdot (\Id \cup \bigcup_X M_X) \cdot R_k$.
+    This is the cutting pattern: a generator, then loops, then an element of $R_k$.
+\end{enumerate}
+Each $D_X$ is a valid input for case~4:
+its objects are strong and lie in one orbit, and every morphism of $\gen{D_X}$ acts semi-canonically,
+by Claim~20 and functoriality (Lemma~19).
+If $\gen{D_X}$ is orbit-infinite, the recursive call raises a trap, which lies in $\gen{\Sigma}$.
+So every $R$ that is ever computed is orbit-finite.
+
+\paragraph{Invariant:} $\gen{\Sigma}_{\leqslant k} \subseteq R_k \subseteq \gen{\Sigma}$.
+\begin{itemize}
+    \item The proof is by induction on $k$, using the cutting:
+    a loop minus its last letter is in $\gen{\Sigma}_{\leqslant k} \subseteq R_k$,
+    so the loop is in $D_X$, and the tail is in $R_k$.
+    \item $R_k$ may contain more than $\gen{\Sigma}_{\leqslant k}$, which is harmless.
+    That is why the rounds use $R_k$: $\gen{\Sigma}_{\leqslant k}$ itself is not computable.
+\end{itemize}
+
+\paragraph{Stopping.}
+\begin{itemize}
+    \item $R_k \subseteq R_{k+1}$, by induction, since $D_X$ is monotone in $R$.
+    And $R_K = \gen{\Sigma}$, since $\gen{\Sigma}_{\leqslant K} = \gen{\Sigma}$.
+    \item If $R_{k+1} = R_k$ happens earlier, then $R_k \supseteq \Id \cup \Sigma \cdot R_k$.
+    By induction on length, $R_k$ then contains every word, so $R_k = \gen{\Sigma}$.
+\end{itemize}
+
+\paragraph{Against the slow algorithm.}
+\begin{itemize}
+    \item Without the loop term, $R_{k+1} = \Id \cup \Sigma \cdot R_k$, so $R_k = \Sigma^{\leqslant k}$:
+    this is the slow algorithm, adding one letter per round.
+    \item The loop term inserts whole closures $\gen{D_X}$ at once.
+    So a word costs one round per distinct trace value, not one per letter.
+    This is why $K$ rounds suffice, however long the words are.
+\end{itemize}
+
+\paragraph{The pattern.}
+This is the shape of the limitedness algorithms for distance automata:
+closure under product and \emph{stabilisation} (Leung; Simon's factorisation forests prove it correct).
+One round here is one product with $\Sigma$, one with $R$,
+and one stabilisation $\gen{D_X}$, computed by recursion.
+The analogy is exact on idempotents.
+The $\dagger$-image of an endomorphism of $X$ is a surjection $X^\dagger \to X^\dagger$, i.e.~a permutation.
+So the only idempotent of the $\dagger$-image of $\mathrm{End}(X)$ is the identity,
+and ``stabilise the $\dagger$-idempotents'' is the same as ``stabilise the $\dagger$-trivial morphisms''.
+
+\paragraph{Example.}
+$X = \A^{(3)} \sqcup \{\top\}$:
+the \S5 running example, with $\A^{(2)}$ and the swap replaced by $\A^{(3)}$ and a rotation.
+\begin{itemize}
+    \item $\Sigma = \{t, e_{abc}\}$,
+    where $t : (x, y, z) \mapsto (y, z, x)$ fixes $\top$,
+    and $e_{abc} : \top \mapsto (a, b, c)$ fixes the triples.
+    \item Both are top, and $X$ is equivariant, hence strong.
+    \item $X^\dagger$ has 6 points, the orderings of the atoms of a triple.
+    $t^\dagger$ is a permutation $\rho$ of order 3 (composition with a 3-cycle), and $e^\dagger = \id$.
+    So a trace records only the number of $t$'s mod 3: $K = 3$.
+    \item $\gen{\Sigma}$ has 6 orbits: $t^i$ and $t^i e$ for $i = 0, 1, 2$.
+    Use $e_{abc} t = t e_{bca}$ and $e e' = e$.
+\end{itemize}
+The run:
+\begin{itemize}
+    \item $R_0 = \{\id\}$.
+    \item Round 1: $D = \{e\}$, and $\Sat(D) = \{\id, e\}$.
+    So $R_1 = \Id \cup \Sigma \cdot \{\id, e\} = \{\id, t, e, te\}$.
+    $R_1$ holds every word with a constant trace.
+    For example, $t e e \cdots e$ of any length cuts as $t \mid e \mid e \mid \cdots \mid e$,
+    and each loop $e$ comes from $D$.
+    \item Round 2: $D = \{e\}$ again.
+    In $R_1 \cdot \Sigma = \{t, e, t^2, te, et, tet, \dots\}$, only $e$ has $\dagger = \id$.
+    $R_2 = \{\id, t, t^2, e, te, t^2 e\}$.
+    These are the words with two trace values.
+    For example, $tete$ has trace $\rho, \rho, \rho^2, \rho^2$, and cuts as $t \mid e \mid (te)$,
+    where the tail $te$ has a one-value trace and so lies in $R_1$.
+    \item Round 3: $R_3 = R_2$, so stop, and $R_2 = \gen{\Sigma}$.
+\end{itemize}
+Here every loop is trivial, since $e e' = e$.
+Suppose instead that $t^3$ were a $\dagger$-trivial morphism other than $\id$.
+Then round~3 would put $t^3$ into $D$, and the recursive call would return all its powers at once.
+
+\section{Case 4: building \texorpdfstring{$\gen{\Delta}$ from $\gen{\Delta'}$}{<Delta> from
+<Delta'>}}\label{sec:case4}
+
+As in \S4 of the notes, call the input of case~4 $\Delta$.
+Jingjie's summary: ``essentially we just piece together a bounded number of things in $\gen{\Delta'}$,
+possibly followed by a generator in $\Delta$''.
+That is right: it is the piecewise description in Claim~12's proof,
+read as a formula whose inputs come from $\gen{\Delta'}$.
+Claim~12 has two parts, and only the second needs canonicity:
+\begin{itemize}
+    \item the NSOP paragraph bounds the number of exits by $m - 1$, in $\gen{\Delta'}$ alone;
+    \item the three stages identify the composite with a formula in its exit data,
+    assuming the composite and its suffixes after the exits act canonically.
+\end{itemize}
+So the data can be computed before anything is known about canonicity, and canonicity is then checked once.
+
+Fix a target $Z$ (one per orbit of objects; the other targets are translates).
+Write $\tg{x}$ for $\tg{x}^X_Z$, and $\untag(\tg{y}^Y_Z) = y$.
+Here $m$ is the number of orbits of $\gen{\Delta'}$.
+(The \texttt{.md} wrote $u_j$ for the pieces in $\gen{\Delta'}$; here they are $h_j$.)
+
+\paragraph{Exit sets} (Claim 12's $Y_i$).
+For $p \in \gen{\Delta'}$ with domain $X_0/Z$, put
+\[
+    E(p) = \{ x \in X_0 \smallsetminus \Gen{\supp Z} X_0 : \tg{x} p = \tg{\bot} \}.
+\]
+Then $E(p) \subseteq E(pq)$, since $\tg{\bot}$ is fixed, and $E(p^\pi) = E(p)^\pi$.
+
+\paragraph{Skeletons.}
+A \emph{skeleton} from $X_0$ to $Z$ is $s = (h_0, g_1, h_1, \dots, g_t, h_t)$
+with $h_j \in \gen{\Delta'}$ (tag $Z$) and $g_j \in \Delta$, composable, ending at $Z/Z$.
+Put
+\[
+    p_j = h_0 (g_1/Z) h_1 \cdots (g_j/Z) h_j, \qquad q_j = p_{j-1} (g_j/Z).
+\]
+The conditions are:
+\begin{itemize}
+    \item $E(p_0) = \varnothing$;
+    \item $E(p_{j-1}) \subsetneq E(q_j)$:
+    some point \emph{exits at} $g_j$, i.e.~lies in $E(q_j) \smallsetminus E(p_{j-1})$;
+    \item $E(q_j) = E(p_j)$: no point exits inside $h_j$.
+\end{itemize}
+The skeleton $\skel(w)$ of a word $w = f_1 \cdots f_n$ into $Z$ marks the letters $f_{i+1}$
+with $Y_i \subsetneq Y_{i+1}$,
+where $Y_i = E((f_1/Z) \cdots (f_i/Z))$,
+and evaluates the stretches between marks in $\gen{\Delta'}$.
+
+\paragraph{Bound} (the NSOP paragraph, no canonicity).
+$E(p_0) \subsetneq \dots \subsetneq E(p_t)$,
+so $p_0, \dots, p_t$ lie in distinct orbits, and $t \leqslant m - 1$.
+So the skeletons form an orbit-finite set $S$, found by a search of depth at most $m - 1$:
+an exit-free piece, a generator that exits, an exit-free piece, and so on.
+
+\paragraph{Assembly} (Claim 12's three parts).
+$\ASM(s) : X_0 \to Z$ sends
+\[
+\begin{array}{lll}
+    x \in \Gen{\supp Z} X_0 & \mapsto x^{X_0 \to Z} & \text{generic part,} \\[0.5ex]
+    x \in E(q_j) \smallsetminus E(p_{j-1}) &
+    \mapsto \bigl(\untag(\tg{x} p_{j-1})\, g_j\bigr)^{\cod g_j \to Z} & \text{$x$ exits at $g_j$,} \\[0.5ex]
+    \text{every other } x & \mapsto \untag(\tg{x} p_t) & \text{$x$ never exits.}
+\end{array}
+\]
+\begin{itemize}
+    \item The second line is the three stages:
+    apply $p_{j-1}$ in the quotient, then $g_j$ itself ($g_j/Z$ would forget where $x$ lands), then rebase.
+    It is defined, because $\untag(\tg{x} p_{j-1})\, g_j \in \Gen{\supp Z}(\cod g_j)$
+    by the definition of $g_j/Z$.
+    \item $\ASM(s)$ acts canonically by construction, and depends only on $p_0, g_1, \dots, g_t, p_t$.
+    \item $C := \{ \ASM(s) : s \in S \}$.
+\end{itemize}
+
+\paragraph{Words.}
+$w(s) = w(h_0)\, g_1\, w(h_1) \cdots g_t\, w(h_t)$,
+where $w(h_j)$ is the word that $\Sat(\Delta')$ returned for $h_j$,
+with each letter $f/Z$ replaced by a stored preimage $f$ (any choice works).
+\begin{itemize}
+    \item[(L2)] $\skel(w(s)) = s$.
+    The exits of $w(s)$ are exactly the $g_j$, because the $h_j$ are exit-free and the marks are strict.
+    \item So every skeleton is the skeleton of a word.
+\end{itemize}
+
+\paragraph{The check: prepend a generator.}
+For $g \in \Delta$ with $\cod g = \dom \ASM(s)$, is $g \cdot \ASM(s) \in C$?
+\begin{itemize}
+    \item Why prepend: the tag is the target.
+    Prepending $g$ keeps $Z$.
+    Appending would change the target, and with it every exit set.
+    \item[(L3)] $\skel(g \cdot w) = g \pre \skel(w)$, where $g \pre s$ is defined as follows.
+    Put $g/Z$ in front, as a new mark if some point exits at $g$, otherwise absorbed into $h_0$;
+    then unmark every $g_j$ at which no point exits any more, merging it as $h\, (g_j/Z)\, h'$.
+    The reason: $E((g/Z) p) = E(g/Z) \sqcup \{ x \notin E(g/Z) : xg \in E(p) \}$.
+    \item[(L4)] (Claim 12's three stages, one letter at a time; no hypothesis.)
+    $g \cdot \ASM(s)$ and $\ASM(g \pre s)$ agree off $\Gen{\supp Z}(\dom g)$.
+    Take $x$ not generic:
+    \begin{itemize}
+        \item if $x$ exits at $g$, then $xg$ is generic, and both sides give $(xg)^{X_0 \to Z}$;
+        \item if $x$ exits at $g_j$, both sides give $(\untag(\tg{xg} p_{j-1})\, g_j)^{\cod g_j \to Z}$;
+        merging marks does not change prefix products;
+        \item if $x$ never exits, both sides give $\untag(\tg{xg} p_t)$.
+    \end{itemize}
+    \item Hence, as $\ASM(g \pre s)$ is canonical by construction and every member of $C$ is canonical:
+    \[
+        g \cdot \ASM(s) \in C
+        \iff g \cdot \ASM(s) = \ASM(g \pre s)
+        \iff g \cdot \ASM(s) \text{ acts canonically}.
+    \]
+    The check is certificate (a) and Lemma~14's test at the same time.
+\end{itemize}
+
+\paragraph{If every pair passes: $C = \gen{\Delta}$ (into $Z$).}
+By induction on length, $\eval(w) = \ASM(\skel(w))$ for every word $w$ into $Z$:
+\begin{itemize}
+    \item the empty word at $Z$ has skeleton $(\id_{Z/Z})$,
+    and its assembly is $\id_Z$ (Lemma~9(b) on the generic part);
+    \item $\eval(g \cdot w') = g \cdot \ASM(\skel(w')) = \ASM(g \pre \skel(w')) = \ASM(\skel(g \cdot w'))$,
+    by the check and (L3).
+\end{itemize}
+With (L2), $\gen{\Delta}$ into $Z$ is $\ASM(S) = C$.
+This uses neither Lemma~6 nor Lemma~14: no ``ignore, then unignore''.
+
+\paragraph{If $(g, s)$ fails: a trap.}
+Let $w = w(s)$, and let $\sigma_j$ be the part of $w$ after $g_j$.
+\begin{itemize}
+    \item If $\eval(w)$ and every $\eval(\sigma_j)$ act canonically, then $\eval(w) = \ASM(s)$.
+    This is Claim~12's proof:
+    the generic part by canonicity of $w$;
+    layer $j$ by the dichotomy, then $g_j$, then canonicity of $\sigma_j$;
+    the rest by the dichotomy alone.
+    \item Then $\eval(g \cdot w) = g \cdot \ASM(s)$, which does not act canonically.
+    \item So one of $\eval(\sigma_t), \dots, \eval(\sigma_1), \eval(w), \eval(g \cdot w)$
+    does not act canonically.
+    These are suffixes of the one word $g \cdot w$, so they lie in $\gen{\Delta}$.
+    They act semi-canonically (Claim~20), and \Seed{} makes a trap or a leak (Lemma~14).
+    \item The suffixes are needed:
+    in a random test (E7), $\eval(w)$ and $\eval(g \cdot w)$ both acted canonically,
+    but a suffix did not, and $C$ was not closed.
+\end{itemize}
+
+\paragraph{When the check fails, $C$ may contain non-members.}
+For $\{t_{ab}\}$, the assembly of the skeleton of $t_{bc} t_{ca}$ sends both $a$ and $c$ to $c$.
+It is not injective, so it is not in $\gen{\Delta}$.
+That is why the check is needed, and why \Seed{} is given a word, not a member of $C$.
+
+\paragraph{Run on $t_{ab}$} (the cautionary note of \S4.2).
+The objects are $\A \smallsetminus \{a\}$, $\mu = (1,1)$, and $\Delta'$ lies at $(0,2)$.
+Take $Z = \A \smallsetminus \{a\}$.
+\begin{itemize}
+    \item The skeleton of $t_{ca} : \A \smallsetminus \{c\} \to \A \smallsetminus \{a\}$ has one mark:
+    $a$ exits at $t_{ca}$, landing on the generic $c$.
+    So its assembly is $t_{ca}$.
+    \item The pair $(t_{bc}, t_{ca})$ fails:
+    $t_{bc} t_{ca}$ sends the generic atom $c$ to $b$, where rebasing would keep it.
+    \item Candidates: $\id$ and $t_{ca}$ act canonically, $t_{bc} t_{ca}$ does not.
+    \item \Seed, Step~2: $\pi = (a\;b)$, $B = \{c\}$, $g_B = t_{ad} t_{db}$.
+    Then $t_{ad} t_{db} t_{bc} t_{ca}$ is the 3-cycle $d \mapsto c \mapsto b \mapsto d$ on
+    $\A \smallsetminus \{a\}$:
+    \Trap$(\cdot, c, \{a\})$.
+\end{itemize}
+
+\paragraph{Tests} (\texttt{algorithm-scripts/}; a finite pool of atoms; cases 0 and 4 only).
+\begin{itemize}
+    \item \texttt{case4\_assembly.py}, the simulation, on:
+    E1, the \S4 running example (passes, $C$ is the brute-force closure, the largest $t$ is 3);
+    E2, $\{e_{bc}\}$ (passes);
+    E3, $t_{ab}$ (fails, \Seed{} gives a verified trap);
+    E4, $\del_a$ (fails, \Seed{} gives a verified trap);
+    E5, \Lift's Transfer case;
+    E6, \Lift's other case;
+    E7, the suffix example above;
+    and over 450 random case-4 systems, compared with brute force wherever brute force finished.
+    \item \texttt{case4\_left\_check.py}, with output \texttt{case4\_left\_check\_output.txt}:
+    the prepend check on E1--E4, E7 and 235 random systems, about 650{,}000 pairs.
+    There were no exceptions to ``member $\iff$ canonical $\iff$ $= \ASM(g \pre s)$''
+    and no violations of (L4);
+    the verdict agreed with brute force, and every failure had a non-canonical candidate.
+    \item \texttt{case4\_chain\_check.py}: (L2) and soundness on 20{,}000 random words of the \S4 example.
+    \item Not exercised: \Lift's \Seed{} fallback, and cases 1--3.
+\end{itemize}
+
+\subsection{Two questions about case 4 (Jingjie, 2026-12-16)}\label{sec:two-questions}
+
+\paragraph{Question 1.}
+Suppose every morphism of $\gen{\Delta}$ acts canonically.
+Passing a trap or leak of $\gen{\Delta'}$ up to $\gen{\Delta}$ is easy,
+but passing the $m$ orbits of $\gen{\Delta'}$ up is annoying.
+Do the assemblies ---
+rebasing, at most $m$ parts of $\gen{\Delta'}$,
+each but the last followed by a generator of $\Delta$ and rebasing ---
+give an overapproximation of $\gen{\Delta}$?
+
+\paragraph{Answer.}
+Yes: this is Claim~12's proof read as a formula, and it is $\ASM$ above.
+Two refinements.
+\begin{itemize}
+    \item The parts are not chosen independently.
+    An assembly is read off a single chain $p_0, g_1, p_1, \dots, g_t, p_t$,
+    with $p_j = p_{j-1} (g_j/Z) h_j$ and each $h_j \in \gen{\Delta'}$.
+    The layers (``$x$ first goes to $\tg{\bot}$ at $g_j$'') come from that same chain.
+    With the skeleton conditions, the exit sets strictly increase along the chain,
+    so $p_0, \dots, p_t$ lie in distinct orbits of $\gen{\Delta'}$:
+    this gives the bound of at most $m$ parts from $\gen{\Delta'}$ and at most $m - 1$ generators.
+    \item If all of $\gen{\Delta}$ acts canonically, the overapproximation is exact.
+    Each skeleton is the skeleton of a word (L2),
+    and Claim~12's argument applied to that word shows that it evaluates to the assembly.
+\end{itemize}
+Without canonicity, the set of assemblies is not even an overapproximation.
+Every assembly acts canonically by construction,
+so a non-canonical composite in $\gen{\Delta}$ is never an assembly.
+In the other direction, for $\{t_{ab}\}$ the assembly built from $t_{bc} t_{ca}$ is not injective,
+so it is not in $\gen{\Delta}$.
+
+\paragraph{Question 2.}
+The effectivity of ``$\Delta$ acts semi-canonically $\Rightarrow$ $\gen{\Delta}$ acts canonically''
+(Lemma~14) was overlooked.
+Is there a procedure that returns ``all canonical'' or a trap or leak,
+without computing all the orbits of $\gen{\Delta}$?
+(At that point we would be done, and would not need to quotient.)
+
+\paragraph{Answer.}
+Yes: build the quotient first and check canonicity last.
+\S4.1 uses canonicity in only four places, each about one morphism given by a word:
+\begin{itemize}
+    \item Claim~11: $\varphi_1$ (\texttt{MT26.tex}, line 1417) and $g$ (line 1433);
+    \item Claim~12: the composite $f_1 \cdots f_n$ (line 1457)
+    and the suffix $f_{i+2} \cdots f_n$ (line 1550).
+\end{itemize}
+The definition of $\Delta'$ and Claim~10 do not use canonicity.
+Lemma~14's proof also works one morphism at a time:
+given a single non-canonical $\varphi \in \gen{\Delta}$ with a word for it,
+Step~2 and then Step~1 produce a trap or a leak.
+So ``$\gen{\Delta}$ acts canonically'' is never needed as an input.
+\begin{itemize}
+    \item Claim~11's two uses: test $\varphi_1$ and $g$ directly; if one of them fails, apply Lemma~14 to it.
+    This is \Lift.
+    \item Claim~12's two uses range over all words, so they are replaced by the one check above:
+    assemble $C$, then ask for each orbit of pairs $(g, s)$ whether $g \cdot \ASM(s)$ acts canonically.
+    \begin{itemize}
+        \item If every pair passes, then $C = \gen{\Delta}$ into $Z$, by induction on word length,
+        assuming no canonicity.
+        Since every assembly acts canonically,
+        ``all of $\gen{\Delta}$ acts canonically'' comes out as a conclusion.
+        \item If some pair fails,
+        one of the at most $m + 1$ suffixes of $g \cdot w(s)$ listed above does not act canonically,
+        and Lemma~14 applied to it gives a trap or a leak.
+    \end{itemize}
+\end{itemize}
+So the procedure asked for is the quotient step itself, with canonicity checked last.
+It does end up with the orbits of $\gen{\Delta}$,
+but assembled from $\gen{\Delta'}$ and one finite check, never by saturating $\gen{\Delta}$.
+What is circular is the order of the notes: decide canonicity first, then quotient.
+
+No shortcut that skips the quotient is known.
+Checking the generators is not enough: each $t_{ab}$ acts canonically, but $t_{bc} t_{ca}$ does not.
+A bound on the length of the shortest non-canonical composite would amount to a bound on shortest traps
+(of the kind Lemma~14 produces), which is the open question about shortest traps.
+
+\section{How each reduction passes the certificates upward}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+step of the proof & trap or leak, (b), upward & closure, (a), upward \\
+\midrule
+base case, $\mu < (1,1)$ & none exist & saturate; it stops because $\supp f \subseteq \supp X \cup \supp Y$ \\
+\S7, $\Sigma$ to $\Stop$ & $\gen{\Stop} \subseteq \gen{\Sigma}$ & (needs $\Gamma'$ as well) \\
+\S7, $\Sigma$ to $\Gamma'$ (Claims 25, 26)
+    & a trap of $\gen{\Gamma'}$ comes from a path $f_1, \dots, f_n$ of $\Gamma$
+    with $(X_{n-1}, f_n, X_n) = (X_0, f_1, X_1)$, read off its tags,
+    and $f_2 \cdots f_n$ is one in $\gen{\Gamma}$
+    & $\gen{\Gamma} = \Id \cup \Gamma \cup \Gamma \cdot \untag \gen{\Gamma'}$,
+    then $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$ \\
+\S6, $\Sigma$ to $\Stil$ (Lemma 23) & forget the tags, same witness & forget the tags \\
+\S5, $\Sigma$ to the $D_X$ (Lemma 21) & $D_X \subseteq \gen{\Sigma}$
+    & $R \mapsto \Id \cup \Sigma (\Id \cup \bigcup_X \gen{D_X}) R$, for at most $K$ rounds \\
+\S4.2, semi-canonical to canonical (Lemma 14) & a non-canonical $\varphi$ \emph{creates} a trap:
+$\varphi$ itself, or $g_B \varphi$
+    & (nothing to pass) \\
+\S4.1, $\Delta$ to $\Delta'$ (Claims 11, 12)
+    & $f_1 \cdots f_n$ (Transfer), or $g$ of Claim~11, or a seed where canonicity fails
+    & $C = \ASM(\text{skeletons})$, by the formula in Claim~12's proof;
+    then one check $\Delta \cdot C \subseteq C$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+At every step (a) passes up by a formula.
+At \S4.1 the formula needs one finite check, $\Delta \cdot C \subseteq C$,
+and that check is where Lemma~14 is used.
+
+\section{Correctness and termination}
+
+\paragraph{Recursion.}
+$\mu$ drops strictly along $\Gamma'$ and $\Delta'$.
+Between two drops, the chain of calls goes through cases 1, 2, 3, 4 in order, so it has length at most 4,
+and each call makes finitely many sub-calls.
+Since $\mu$ is well-ordered, the recursion is finite.
+
+\paragraph{Loops.}
+Each loop has an a priori bound.
+\begin{itemize}
+    \item Case~0: every morphism is supported by $\supp X \cup \supp Y$.
+    \item Case~3: at most $K$ rounds.
+    \item Case~4 has no loop.
+    The skeleton search stops by depth $m - 1$ (the NSOP paragraph of Claim~12),
+    and the check is one pass over finitely many orbits of pairs.
+\end{itemize}
+
+\paragraph{Outputs.}
+A \Closed{} answer is correct by the formulas above.
+A \Trap{} answer is correct by the proofs, read constructively:
+\begin{itemize}
+    \item Lemma~14, Step~1:
+    an endomorphism that acts semi-canonically but moves $x \in \Gen{\varnothing} X$ is a trap
+    or a leak, witnessed by $(x, \supp X)$.
+    \item Lemma~14, Step~2 turns a non-canonical $\varphi : X \to Y$ into the non-canonical
+    endomorphism $g_B \varphi$.
+    \item Claim~11 uses canonicity in exactly two places:
+    $\varphi_1$ at the point $(x f_1 \cdots f_i)^\pi$ (its step 2),
+    and $g$ on $\Gen{\varnothing} X_i$ (its step 3).
+    If both act canonically, $g$ is a trap witnessed by $(x^\pi f_1 \cdots f_i, A_+)$.
+    Otherwise \Seed{} applies.
+    \item Claims~25, 23(b) and the inclusions carry a trap up unchanged.
+\end{itemize}
+
+\paragraph{So}
+``\Sat{} is total'' is Theorem~7 together with Lemma~6,
+and the induction on $\mu$ in \S3 \emph{is} the termination proof.
+No step uses the hypothesis ``trapless and leakless''.
+Wherever the notes argue ``else there would be a trap'', the algorithm outputs that trap.
+
+\section{Where traps come from}
+
+Every \Trap{} that \Sat{} raises starts in \Seed.
+A seed is an endomorphism $\varphi$ of a strong object,
+inside a category whose morphisms all act semi-canonically,
+such that $\varphi$ moves some generic point $x \in \Gen{\varnothing} X$.
+It is witnessed by the simplest possible pair, $(x, \supp X)$.
+\begin{itemize}
+    \item The base case has no traps.
+    \item Every other step (\Lift, Claim~25, Lemma~23,
+    the inclusions) only carries a trap up and assembles longer ones from it.
+\end{itemize}
+Read as a slogan: \textbf{a trap is a failure of canonicity somewhere down the recursion.}
+This seems to be the right way to narrate the orbit-infinite examples.
+
+\section{Cost}\label{sec:cost}
+
+Every comparison in this section is between \Sat{} and the slow algorithm
+($\Sigma, \Sigma^2, \dots$ with a trap check at each level), on the same $\Sigma$,
+counting the orbits each computes.
+The cost is not analysed.
+As written, \Sat{} is \textbf{not} faster in general.
+This section is only for the record:
+Jingjie prefers clarity and loyalty to the proof over speed (2026-12-15),
+so the algorithm takes no shortcuts that the proof does not take.
+
+\paragraph{Gains.}
+\begin{itemize}
+    \item No search for witnesses.
+    The only test is ``does $\varphi$ act canonically?''.
+    It needs one point per $(\supp \varphi \cup \supp Y)$-orbit of $\Gen{\supp Y} X$.
+    In the slow algorithm, by contrast, each endomorphism of each level needs a search over pairs $(x, A)$.
+    \item The only plain saturation is in case~0, and it is bounded before it starts.
+    \item No need to reach the shortest-trap length $\ell$.
+    Long traps come out as short SLPs:
+    \Seed{} composes a cycle of $e$ conjugates, \Lift{} composes three pieces,
+    and nesting multiplies the lengths.
+\end{itemize}
+
+\paragraph{Losses.}
+The auxiliary closures:
+$\gen{\Delta'}$ (whose objects $X/Z$ range over all pairs of objects), $\gen{\Gamma'}$, the rounds of case~3,
+and the skeletons of case~4.
+These can cost far more than the plain saturation.
+\begin{itemize}
+    \item In E1 (the \S4 running example, on a pool of 8 atoms),
+    $\gen{\Delta'}$ into one tag has 205{,}596 morphisms,
+    and the skeleton search visits 308{,}916 states, while the answer has 336 morphisms in 34 orbits.
+    Brute force takes under 0.1\,s, case~4 about 75\,s.
+    \item The bound $t \leqslant m - 1$ is very loose:
+    $m \geqslant 5{,}397$ in E1, while the largest $t$ is 3.
+    It is only needed to know that the search stops,
+    and the search stops by itself at the first depth with no extension.
+\end{itemize}
+
+\paragraph{Example L1} (\texttt{q2-q3-shortest-traps.md}).
+\begin{itemize}
+    \item The objects are $O_{\vec c} = \{\vec c\} \times ((\A \smallsetminus C) \sqcup \{\bot\})$
+    for $\vec c \in \A^{(K)}$,
+    and the generators are $g_{\vec c, b} : O_{\vec c} \to O_{\vec c \circ \sigma}$.
+    \item Everything is top, the objects are strong,
+    and each $O_{\vec c}^\dagger$ is a single point, so $D = \Sigma$.
+    \item Each $g_{\vec c, b}$ acts semi-canonically but not canonically,
+    since it sends $(\vec c, b)$ to $\bot$.
+    \Seed{} closes the cycle of length $\mathrm{ord}(\sigma)$ and at
+    once returns a trap of the shortest possible length, $\mathrm{ord}(\sigma)$.
+    \item But case~4 first builds $\Delta'$.
+    Its objects $O_{\vec c}/O_{\vec c'}$ already form at least $K!$ orbits,
+    one for each partial matching of $\vec c$ with $\vec c'$.
+    \item Case~4's check then fails at once, at a pair $(g, \id)$, since $g$ does not act canonically.
+    \item The slow algorithm meets only $O(\mathrm{ord}(\sigma)^2)$ orbits before the trap,
+    and $\mathrm{ord}(\sigma) \leqslant e^{O(\sqrt{K \log K})}$.
+    \item A shortcut would avoid this:
+    test the generators of $\Delta$ for canonicity before building $\Delta'$.
+    It is not part of the algorithm, because it departs from the order of the proof.
+\end{itemize}
+Open: a worst-case comparison with the slow algorithm.
+A benchmark on the long-trap families of \texttt{trap-length-gap/} ($P_m$, N3,
+the clock machine) would be the natural test.
+The exact solver there (\texttt{scripts/4/trapsolver.py}) could serve as the slow baseline.
+
+\section{Hand runs on the examples of the notes}
+
+\begin{enumerate}
+    \item \textbf{$\del_a$} (the \S1 running example).
+    $\mu = (1,1)$.
+    $\Sigma$ is top, the object is equivariant (hence strong), and $X^\dagger$ is one point, so $D = \Sigma$.
+    \begin{itemize}
+        \item $\del_a$ acts semi-canonically but moves $a \in \Gen{\varnothing} X$ to $\bot$,
+        so \Seed{} returns \Trap$(\del_a, a, \varnothing)$.
+        It is a leak, and also a trap.
+        \item Case~4: $\Delta' = \{\del_a/X\}$ on the two points $\{\tg{\bot_X}, \tg{\bot}\}$
+        at $\mu = (0,2)$,
+        and $\del_a/X$ is the identity, so $\gen{\Delta'} = \{\id\}$.
+        No point can exit, so the only skeleton is $(\id)$ and $C = \{\id\}$.
+        \item The check fails at $(\del_a, \id)$: $\del_a$ moves the generic point $a$.
+        The candidates are $\id$ and $\del_a$, so \Seed$(\del_a)$, Step~1.
+    \end{itemize}
+    \item \textbf{$\{\del_a, \const_a\}$} (the \S5 example).
+    $\const_a$ is low, and case~1's first call $\Sat(\{\del_a\})$ already raises the trap $\del_a$.
+    $\const_a$ is never looked at.
+    \item \textbf{$t_{ab}$} (the cautionary note in \S4.2).
+    \begin{itemize}
+        \item The objects $\A \smallsetminus \{a\}$ are strong and in one orbit,
+        and $t_{ab}$ acts canonically.
+        \item $\Delta'$ lies at $\mu = (0,2)$,
+        since $(\A \smallsetminus \{a\})/(\A \smallsetminus \{c\}) = \{\tg{c}, \tg{\bot}\}$.
+        \item Case~4, with $Z = \A \smallsetminus \{a\}$:
+        the skeleton of $t_{ca}$ has one mark ($a$ exits at $t_{ca}$), and its assembly is $t_{ca}$.
+        \item The check fails at $(t_{bc}, t_{ca})$:
+        $t_{bc} t_{ca}$ sends the generic atom $c$ to $b$, where rebasing would keep $c$.
+        \item \Seed, Step~2: $\pi = (a\;b)$, $e = 2$,
+        and the generic copy over $B = \{c\}$ is $g_B = t_{ad} t_{db}$.
+        \item $g_B t_{bc} t_{ca} = t_{ad} t_{db} t_{bc} t_{ca}$ is the 3-cycle
+        $d \mapsto c \mapsto b \mapsto d$ on $\A \smallsetminus \{a\}$:
+        \Trap$(\cdot, c, \{a\})$.
+        (The note's own trap $t_{ab} t_{bc} t_{ca}$ is one letter shorter.)
+    \end{itemize}
+    \item \textbf{$\{s, e_{bc}\}$ on $\A^{(2)} \sqcup \{\top\}$} (the \S5 running example).
+    \begin{itemize}
+        \item $X^\dagger = \{\text{in order}, \text{reversed}\}$;
+        $s^\dagger$ is the swap and $e_{bc}^\dagger = \id$.
+        \item Round 1: $D = \{e_{bc}\}$, case~4.
+        $\Delta'$ is the constant map $\tg{\top} \mapsto \tg{\bot}$ on $X/X = \{\tg{\top}, \tg{\bot}\}$,
+        in the base case,
+        so $\gen{\Delta'} = \{\id, \text{const}\}$.
+        The skeletons are $(\id)$ and $(\id, e_{bc}, \cdot)$, where $\top$ exits at $e_{bc}$.
+        Their assemblies are $\id$ and $e_{bc}$.
+        The check passes: $e_{b'c'} \cdot \id = e_{b'c'}$ and $e_{b'c'} \cdot e_{bc} = e_{b'c'}$ are in $C$.
+        So $\gen{D} = \{\id, e_{bc}\}$.
+        \item So $R$ consists of the orbits of $\id$, $s$, $e_{bc}$ and $s e_{bc}$.
+        ($e_{bc} s = s e_{cb}$ is in the orbit of $s e_{bc}$.)
+        \item Round 2: $\Rnew = R$, so \Closed.
+        These are the four orbits of the margin note, now \emph{derived}:
+        nothing is computed first and recognised afterwards.
+    \end{itemize}
+    \item \textbf{$q_{abc}$ on $\A^{(2)}$} (the \S7 example).
+    \begin{itemize}
+        \item $q_{abc}$ is low and $\Stop = \varnothing$,
+        so $\Gamma = \Sigma$ and $\Gamma'$ lies at $\mu = (1,1)$.
+        \item The top part of $\Gamma'$ (the restrictions
+        with $a' = b$) is the \S4 running example $\Delta$, up to the tags.
+        Its objects $\tg{L_{abc}}^{(\A^{(2)}, q_{abc}, \A^{(2)})}$ are strong,
+        with a one-point $\dagger$, so $D = \Delta$.
+        \item $\Delta'$ lies at $\mu = (0,7)$, in the base case.
+        The skeletons have at most 3 marks, and the check passes.
+        So $C = \gen{\Delta}$, the bijections $(b, x) \mapsto (b'', x)$ of the margin note: \Closed.
+        (Computed on a pool of atoms: E1 in \texttt{algorithm-scripts/}.)
+        \item The low part of $\Gamma'$ drops to dimension 0.
+        The rest is assembled by the \S7 formulas.
+    \end{itemize}
+\end{enumerate}
+
+\section{For the narrative of the notes (later; nothing changed in v5)}
+
+\begin{itemize}
+    \item An example becomes a run of \Sat.
+    Orbit-finiteness is concluded from the lower-$\mu$ certificates and a formula with one finite check,
+    and orbit-infiniteness from a seed carried upward.
+    This removes the circularity Jingjie objected to
+    (``compute the closure, ignore that it is orbit-finite, see no trap, conclude that it is orbit-finite'').
+    \item Two facts that the algorithmic reading needs, and that the notes use without stating:
+    \begin{itemize}
+        \item Claim~12's proof gives more than a support bound:
+        a formula for the composite in terms of data from $\gen{\Delta'}$ (the skeleton).
+        The number of exits is bounded without canonicity;
+        the formula needs canonicity only of the composite
+        and of its at most $m - 1$ suffixes after the exits;
+        \item Lemma~21 works with any $R$ between $\gen{\Sigma}_{\leqslant k}$ and $\gen{\Sigma}$.
+    \end{itemize}
+\end{itemize}
+
+\section{History of this note}
+
+\begin{itemize}
+    \item The first version (2026-12-15) said ``never searches for a trap''
+    and ``never enumerates an orbit-infinite set''.
+    Jingjie found that confusing; the two points of the answer in Section~1 are what was meant.
+    \item The version of 2026-12-15 said that Claim~12 does not rebuild $\gen{\Sigma}$ from $\gen{\Sigma'}$,
+    and saturated $\gen{\Sigma}$ under a support bound.
+    That was wrong; case~4 now builds it by the formula (2026-12-16).
+    Case~4 is one recursive call plus one finite pass, with no loop.
+    The bound $N$ of Claim~12, and Lemma~1, are no longer used by the algorithm.
+    Lemma~14 enters only as \Seed, and Claim~11 only as \Lift.
+    \item Two slips of the 2026-12-15 version were also fixed.
+    Case~4 said ``so the objects form one orbit''.
+    That does not follow at top level, since $f^\dagger = \id$ only keeps each generator inside one orbit;
+    case~4 now treats one orbit of objects at a time.
+    And \Closed{} carried no words.
+    Case~4's failure branch evaluates $w(s)$, which needs words for the $h_j \in \gen{\Delta'}$.
+    Now every case returns a word per orbit;
+    case~3 translates words over $D_X \subseteq R \cdot \Sigma$ into words over $\Sigma$
+    through the words of $R$.
+    \item (2026-12-16) \S7 of MT26 now tags the objects of $\Gamma'$ by generators:
+    $\tg{Xf}^{(X, f, Y)}$ instead of $Xf \times \{Y\}$.
+    Case~1 follows.
+    A word over $\Gamma'$ spells out its path in $\Gamma$ through the tags,
+    so the generators of $\Gamma'$ no longer store their $g$.
+\end{itemize}
+
+\end{document}

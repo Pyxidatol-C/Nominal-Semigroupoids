@@ -32,6 +32,8 @@ This composite lies in ⟨Σ⟩ whenever f does, because ⟨Σ⟩ is equivariant
 
 The appendix needs C: its margin example on 𝔸 ⊔ 𝔸̄ is a leak for which no composite of copies of f is a trap with C = ∅.
 
+**Second proof (2026-12-15).** Steps 2–3 are an idempotent power unpacked by hand. [q1-leak-to-trap-idempotent.md](q1-leak-to-trap-idempotent.md) redoes them with one N such that the generic behaviour of N copies is idempotent; the trap is then g_{4N}.
+
 ## Using the LaTeX file
 
 - To restore the appendix, put `\input{../experiment/q1-leaks-redundant-appendix}` just before `\end{document}` in v5/MT26.tex.
