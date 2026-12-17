@@ -1,0 +1,175 @@
+# Test report: integration (design-final.md §9 "Joint", milestone U-4)
+
+Date 2026-12-17. Machine: Apple silicon, Node 24.9.0, headless Chrome 158 (driven by test/cdp.mjs).
+All commands are run from `calc/`.
+
+## Fixer round: correctness findings C1–C5
+
+Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.
+
+- **C1, STRONG exhausts the heap with no progress (fixed).**
+  - Reproduced: c4003 ran out of a 3 GB heap in about 9 s, with no event after the round 0 step.
+  - Cause: STRONG looped over all of Σ~ for each record and each state. It memoised an empty list for each pair that does not compose, and never called tick.
+  - Fix: STRONG now indexes Σ~ by source object orbit and visits only the generators that compose (`gensAfter`), with a tick per pair. Pairs that do not compose share one empty constant and are not stored.
+- **C2, no memory guard (fixed).**
+  - Reproduced: m6050 reached 4.2 GB at about 138,000 records in Node.
+  - New limit `memory: 2000` (MB, estimated) in LIMITS. Each record is charged an estimate from its table rows, its key and its words. The object registry, the key and refine caches, and STRONG's memo and states are charged too. Past the limit the run ends open.
+  - When its rounds end, STRONG releases its memo, its states and the records it does not return.
+  - Estimate against the live heap (Node, after a forced GC): c4003 1.0, m3011 1.04, m6050 and c5057 about 1.3, sec4 at most 1.26, qabc up to 1.5 in its Γ' phase.
+  - Headless Chrome (scratch/fixer/chrome-mem.mjs, worker heap read over CDP): c4003 ends open at 33 s (worker heap peak 1.39 GB), m6050 at 19 s (1.69 GB) and c5057 at 38 s (about 1.7 GB). None crashed.
+  - sec4 still closes with 34 orbits (the estimate peaks at 376 MB). qabc still ends open at the Γ' store limit.
+- **C3, |Aut|² serialisations for 7 or more interchangeable atoms (fixed).**
+  - Reproduced: makeCtx took 25.3 s on minus7, over 200 s on minus8 and 124 s on set8-transp.
+  - Fix in canon2.js: when a reference's automorphism group is a full product of symmetric groups on blocks of positions (`symBlocks`), refSerial and objKey sort within the blocks instead of looping over the group. Otherwise the loop's work counts against the canon limit (`refWork > 16 · limit` ends the run open).
+  - Now makeCtx takes 90 ms on minus7, 543 ms on minus8 (which then ends open at the nominalisation limit) and 732 ms on set8-transp. On set7-transp, BASE ticks per placement: largest gap 272 ms.
+- **C4, loops without tick (fixed).**
+  - Reproduced the gaps of 1.4–2.5 s.
+  - Ticks were added to ALL's lows loop, the Claim 26 and Theorem 27 add loops, STRONG's Δ_X† grouping (now one pass), expandStore and the dagger step.
+  - Largest gaps now: m3011 475 ms, c2050 297 ms, c2079 251 ms, m2070 426 ms. Over 60 long-running draws the largest was 506 ms.
+  - Step data, also fixed: the dagger step of c4003 posted 11.4 MB of JSON, and c5057's 123 MB (4.3 s to clone). Serial now cuts lists of more than 400 objects to 400 and records their length (`truncated`). The dagger step builds K terms only for the first 400 pairs. Over the 60 draws the largest step is now about 500 KB, converted in at most 28 ms.
+- **C5, open although a generator is itself a trap (won't fix).**
+  - Not a wrong verdict. Confirmed: m3011 (g1 alone is a trap and a leak) still ends open, now at the memory estimate after about 30 s, where it was the Γ' store limit after 118 s.
+  - A preliminary trap/leak test of the generators would be a feature that is not in the text, so it is not added.
+
+Files changed in this round:
+- src/engine.js: the memory limit and estimate, STRONG's index, memo and release, the ticks, and the dagger step's caps;
+- src/objects.js and src/core.js: row counts for the estimate; canonArgs by blocks;
+- src/canon2.js: symBlocks, sortBlocks and the refWork limit;
+- src/serial.js: the cap on lists of objects;
+- src/ui.js: "first n of N" under a cut table (`moreOf`);
+- test/regress-fixer.test.mjs and test/inputs/ are new;
+- test/fixtures/*.json were re-recorded, with only timings changed.
+
+## The build
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build `dist/step-by-step.html`, 339,143 bytes (fixer round); the worker list in ui.js matches the build list; lint ok |
+| `node build.mjs --fixtures --out F` | fixture build (241.5 KiB): the UI replays recorded engine streams; nothing is computed |
+| `node test/fixtures/record-fixtures.mjs` | records `test/fixtures/{del,se,tab,binom}.json` from the real engine: 18, 31, 18 and 19 steps |
+
+Page rules, checked on the engine build:
+- one HTML file whose only external resource is the Google Fonts stylesheet (with its preconnect);
+- `<title>` is followed directly by `<meta name="claude:search">`;
+- the worker is `new Worker(URL.createObjectURL(new Blob([...])))`;
+- no `alert(`, `confirm(` or `prompt(`, and no download;
+- state goes through `window.claude.hot` (see the hot checks below).
+
+## Unit and example tests
+
+`node --test test/*.test.mjs` (fixer round): **59 tests, 59 pass, 0 fail** (52 s; log scratch/fixer/unit-final.log).
+The files are unit-core, unit-nominal, unit-concrete, unit-random, verify-serial, examples and regress-fixer (new, 10 tests). The examples file runs every light example to its verdict.
+
+## The page on the engine build (headless Chrome)
+
+`node test/ui-engine.mjs --only boot,next,light,kinds,copy,random,hot`: **37 passed, 0 failed** (output in test/out/ui-engine). Rerun on the fixer round's build: **37 passed, 0 failed** (test/out/fixer/ui-engine).
+
+- **Boot.** The default example se is loaded with exactly one step ("step 1 of 1 so far · Input"). 2 s later still "1 step computed".
+- **Next.** One step per click through se, up to "finished: 31 steps".
+- **Run to the end on the 12 light examples.** Each verdict is as in design §5:
+  - del, delconst, lift1: leak;
+  - swap, tab, lift2: trap;
+  - const: closed, 2 orbits;
+  - h: closed, 3;
+  - gabc: closed, 5;
+  - se: closed, 4;
+  - binom: closed, 3;
+  - nonstrong: closed, 1.
+
+  Each shows both checks: Re-check ✓, and Concrete check ✓ on traps and leaks. On a closed verdict the concrete check says that it runs for traps and leaks. The detail panel of every step renders without error.
+- **Kinds.** 27 of the 28 step kinds of §4.3 were seen and rendered. Claim 25 and "same input as an earlier round" come from random monoid seed 43. The `error` kind is never reached (an internal check that never fails).
+- **Copy.** The 3 Copy buttons of the tab Lemma 14 view did not throw ("select and copy", "Copied", "Copied").
+- **Random.** Draw and load of monoid seed 43 runs to a trap, re-checked. All 46 step details render.
+- **Hot.** A stubbed `window.claude.hot` snapshot taken at step 3 of se comes back at step 3 with the same DSL, fields, example and selection, and nothing more runs ("3 steps computed"). A finished del comes back finished, with its verdict and checks. No console errors.
+
+`node test/ui-engine.mjs --only sec4,batch --sec4-full --out test/out/ui-engine-sec4`: **13 passed, 0 failed**.
+
+- **Batch.** 10 draws at 8 s each gave 10 rows: 1 closed, 5 trap, 0 leak, 4 open, 0 error; check failures 0; 33 s. Clicking a row loads that draw with its first step only.
+- **sec4, Run to the end, sampled for 70 s.**
+  - The status changed at least every 407 ms (largest gap over 345 samples).
+  - Compositions grew from 6,930 to 2,796,807 and tracker nodes from 1 to 21.
+  - Stop was visible throughout, and the live block names the node path and the procedure.
+- **Stop.** Answered in 161 ms ("stopped during step 60"). No step arrived during the 2.5 s after it.
+- **Run to the end again.** Resumed to "finished: 91 steps": closed, 34 orbits, Re-check ✓. Engine time in the browser was 169 s. Node takes 217–248 s (test/heavy-timings.txt).
+
+Fixer round, the same command with `--out test/out/fixer/ui-engine-sec4`: **13 passed, 0 failed**. Batch: 10 rows (1 closed, 5 trap, 4 open), no check failure. sec4: largest status gap 485 ms over 345 samples; Stop answered in 164 ms; resumed to closed, 34 orbits, re-checked; 173 s in the browser.
+
+**qabc in the page** (`node scratch/integ/qabc.mjs`, log scratch/integ/qabc.log). The run ends **open** after 170 s at the limit "more than 250000 orbit records in one store (Γ')", with 28 nodes, 13 IH calls and no console errors. The library entry now says so (decision D2).
+
+## The page on the fixture build
+
+`node test/ui-smoke.mjs --out <abs dir>`: **60 passed, 0 failed**, and again in the fixer round (scratch/fixer/smoke). It checks:
+- boot, Next, ←/→, Run to the end with live progress, Stop and resume, and the per-step budget pause with Continue;
+- a DSL error, the batch table, Copy and the collapse toggle;
+- no sideways scroll at 400/700/1280 px in four theme settings;
+- the hot round trip and no console errors.
+
+The fixtures are now recorded engine streams, replayed at 400 ms a step. The pause test lowers the budget to 1 s after the first step.
+
+## Screenshot matrix
+
+`node test/ui-screens.mjs --contact --out test/out/screens`: **90 screenshots, 0 failures**, and the hot round trip passes at each width. The matrix is:
+- 5 states: start, midrun (sec4 running, then Stop), tab-verdict, se-verdict, gc-detail (se, the first "⟨Δ⟩ within N" step);
+- 3 widths: 400, 700, 1280;
+- 6 theme settings: data-theme none/light/dark, each under prefers-color-scheme light and dark.
+
+Each shot is checked for no sideways scroll, no exception or console error, the theme's background, the expected status and the tracker labels. I read all 15 contact sheets (contact-{state}-{width}.png). The first pass showed five faults, all fixed, and the final pass shows none:
+- a wrong μ "(−∞, 0)" on running nodes;
+- the raw `_bc` in the example title;
+- the GC saturation table too wide at 400 px;
+- the selected dot's ring over its label;
+- the DSL docs box clipped at 1280 px.
+
+Fixer round: `--out test/out/fixer/screens` gave **90 screenshots, 0 failures**. I read all 15 contact sheets again and found no fault.
+
+## Crosscheck subset and finite pools
+
+`node test/crosscheck.mjs run --kind monoid --from 1 --to 40 --examples --out test/out/integ/cc-monoid.jsonl` and `node test/crosscheck.mjs run --kind category --from 1 --to 40 --out test/out/integ/cc-category.jsonl`, merged with `node test/crosscheck.mjs merge … > test/out/integ/crosscheck.md`:
+- **92 inputs: 86 agree, 6 engine open (20 s budget or a limit), 0 FAIL.**
+- Engine against slow: closed/closed 33; trap/trap 26; trap/leak 17 (different witnesses, each confirmed by concrete.js); leak/leak 10.
+
+Fixer round, the full crosscheck on the final sources: 6 shards (monoid and category, seeds 1–50, 51–100 and 101–150, with `--examples` on the first), in test/out/fixer/final/cc-*.jsonl, merged in test/out/fixer/final/crosscheck.md:
+- **312 inputs: 280 agree, 31 engine open, 1 no draw, 0 crash, 0 FAIL.**
+- Engine against slow: closed/closed 128; trap/trap 53; trap/leak 61; leak/trap 1; leak/leak 37; open 31.
+- Each of the 312 rows has the same verdict and status as in the run before the last edits (test/out/fixer/crosscheck.md), and as in the earlier full run (test/out/crosscheck.md), apart from where the 20 s budget stopped.
+
+`node test/pool.mjs --draws 60 --out test/out/integ/pool.md`:
+- **66 closed inputs, 66 agree, 0 mismatch.** These are the 6 light closed library examples and 60 random draws.
+- The 6 traps and leaks of the library: 5 grow from pool to pool. lift2 has one pool only, because the next one exceeds 200,000 maps.
+- Fixer round (test/out/fixer/pool.md): **66 inputs, 0 mismatch, 0 skipped**, the same as before.
+
+## Changes made by the integrator
+
+- **src/ui.js**
+  - Hot restore replays the snapshot's n steps one Next at a time and never runs to the end.
+  - The subscript pattern includes ∅.
+  - Morphism names in summaries and certificates go through fmt.
+  - Morphism lists show `rows || rules`.
+  - Claim 11's view shows the tag of dom h, x, ⌜x⌝h, supp_A(x), f^π, z and z g.
+  - Lemma 14's view shows xφ against x^{X→Y} and the line on Definition 5's two clauses.
+  - The example title and the expected verdict go through fmt.
+  - μ shows nothing until it is computed (it had shown "(−∞, 0)" on running nodes).
+  - The saturation table has 4 columns; its "largest |supp|" column is compared with N.
+  - On an open or error verdict, the panel says "No checks: there is no answer to check." instead of "Checks: not run yet".
+- **src/style.css**: slot and dot spacing; below 480 px, th wraps and cells are tighter.
+- **src/page.html**: the fixture banner text; the DSL docs box is wide.
+- **src/examples.js**: sec4 and qabc carry the time measured in the page.
+- **src/verify.js**: "∅" for an empty A, and "1 letter" in the singular.
+- **src/engine.js**: `showAtoms([])` returns ∅.
+- **build.mjs**: the texts about the fixtures.
+- **test/fixtures/**
+  - record-fixtures.mjs is new. The four JSON files are regenerated from it.
+  - fixture-worker.js posts the recorded `loaded`.
+  - make-fixtures.mjs is marked superseded and writes to handwritten/, which the build does not read.
+- **test/cdp.mjs**: clip screenshots; the favicon 404 is ignored.
+- **test/ui-smoke.mjs**: the timing of the pause test.
+- **test/ui-screens.mjs**: the integrator's states, six theme settings, and `--contact`.
+- **test/ui-engine.mjs**: new.
+
+## Not covered
+
+- The `error` step kind is never reached in the page.
+- Claim 11's branch "φ_1 canonical, g not" is never reached by any example or draw.
+- The vm-based `ui-smoke.test.mjs` of design §6.9 is not written. The Chrome tests above cover the same paths.
+- The integrator re-ran only seeds 1–40 of the crosscheck. The fixer round re-ran the full crosscheck (seeds 1–150), as above.
+- The memory limit is an estimate. Against Node's live heap it reads up to about 1.5× low (qabc, Γ' phase). In Chrome the heap is more compact: the runs that ended at 2000 MB estimated peaked at 1.4–1.7 GB, of a worker heap of about 4 GB. An input whose records are larger than estimated could still exhaust the heap.

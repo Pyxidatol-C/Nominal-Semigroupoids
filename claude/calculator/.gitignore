@@ -1,0 +1,4 @@
+test/out/
+scratch/
+dist/
+node_modules/

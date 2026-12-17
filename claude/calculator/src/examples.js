@@ -1,0 +1,187 @@
+// ============================================================================
+//  examples.js — the library: every example of design Appendix A and §5.
+//  Texts: design Appendix A (same rules). No header comment: the selected chip names the example, its title says where.
+//  Fields: id, label (the chip's text), hover (the chip's title: where in the notes and the
+//  expected answer), group (chips are grouped by it, without a heading), title, expect, verdict, count?,
+//  where (place in the notes), note (remarks), path (expected path, one line): data only,
+//  the page shows none of title, expect, where, note, path, measured;
+//  heavy (sec4, qabc: long runs, D2; a dashed chip), time (heavy ones: the measured run
+//  time in words, which the verdict chip's title adds; light ones: the measured run time
+//  in ms, which the page does not show), measured (what the E-4 runs in
+//  test/heavy-timings.txt found, heavy ones), dsl,
+//  and for the engine's tests:
+//    strong  the expected end of Lemma 21's rounds, where the notes or the
+//            design give one: {K, stop: 'K' | 'D1', k?}
+//    needs   the milestone whose procedures the run reaches (E-2: SOLVE, BASE,
+//            ALL, TOP, STRONG, GC up to the saturation; E-3: Lemma 14, Claim 11,
+//            Claim 25)
+// ============================================================================
+const Examples = [
+  { id: 'del', label: "del_a", hover: "§1 running example, del_a on 𝔸 ⊔ {⊥}: a leak, del_a at (a, ∅).", strong: { K: 1 }, needs: 'E-3', group: '§1–§2: traps and leaks', title: 'del_a on 𝔸 ⊔ {⊥}', expect: 'leak del_a, (a, ∅)', verdict: 'leak',
+    where: '§1 running example; margins of Definitions 4 and 5, §4.2',
+    note: 'Lemma 14 labels it a leak; Definition 5\'s check finds that both clauses hold.',
+    path: 'Σ (1,1) §7 → §6 → §5 (K = 1) → §4 (⊥₁): Δ\' on X/X (0,2) → §3; N = 4 → del_a not canonical at a → Lemma 14 Step 1 → leak', heavy: false, time: 2,
+    dsl: `orbit p 1        # 𝔸
+orbit ⊥ 0
+gen [a] del
+  p(a) -> ⊥
+  p(x) -> p(x)
+  ⊥ -> ⊥
+` },
+  { id: 'const', label: "const_a", hover: "§1, const_a on 𝔸 ⊔ {⊥}: orbit-finite, 2 orbits.", needs: 'E-2', group: '§1–§2: traps and leaks', title: 'const_a', expect: 'closed, 2 orbits', verdict: 'closed', count: 2, where: '§1', note: '',
+    path: '§7: const low, Σ_top = ∅; Γ = Σ; Γ\' at (0,2) → §3: 2 orbits; Claim 26; Theorem 27', heavy: false, time: 3,
+    dsl: `orbit p 1
+orbit ⊥ 0
+gen [a] const
+  p(x) -> p(a)
+  ⊥ -> ⊥
+` },
+  { id: 'h', label: "h_a", hover: "Margin of Definition 4, h_a on 𝔸 ⊔ {⊥}: orbit-finite, 3 orbits.", needs: 'E-2', group: '§1–§2: traps and leaks', title: 'h_a', expect: 'closed, 3 orbits', verdict: 'closed', count: 3, where: 'margin of Definition 4', note: 'The orbits: id, h_a, everything ↦ ⊥.',
+    path: 'as const', heavy: false, time: 4,
+    dsl: `orbit p 1
+orbit ⊥ 0
+gen [a] h
+  p(a) -> p(a)
+  p(x) -> ⊥
+  ⊥ -> ⊥
+` },
+  { id: 'swap', label: "(a b)", hover: "Margin of Definition 5, the transpositions of 𝔸: a trap, (a b) at (a, ∅).", strong: { K: 1 }, needs: 'E-3', group: '§1–§2: traps and leaks', title: 'transpositions (a b)', expect: 'trap (a b), (a, ∅)', verdict: 'trap', where: 'margin of Definition 5', note: '',
+    path: '§7 → §6 → §5 (K = 1) → §4: X/X = {⌜⊥₁⌝}, N = 8 → (a b) not canonical at a → Lemma 14 Step 1 → trap', heavy: false, time: 1,
+    dsl: `orbit p 1
+gen [a b] t
+  p(a) -> p(b)
+  p(b) -> p(a)
+  p(x) -> p(x)
+` },
+  { id: 'gabc', label: "g_abc", hover: "§3 margin, g_abc : {a, b} → {b, c}: orbit-finite, 5 orbits (base case only).", needs: 'E-2', group: '§3: the base case', title: 'g_abc : {a, b} → {b, c}', expect: 'closed, 5 orbits', verdict: 'closed', count: 5, where: '§3 margin', note: '',
+    path: 'Σ (0,2): §3 base case only', heavy: false, time: 3,
+    dsl: `orbit p 1
+object P [a b]
+  p(a)
+  p(b)
+gen [a b c] g : P(a, b) -> P(b, c)
+  p(a) -> p(b)
+  p(b) -> p(c)
+` },
+  { id: 'tab', label: "t_ab", hover: "§4.2 margin, t_ab : 𝔸 ∖ {a} → 𝔸 ∖ {b}: a trap at (b, {a}).", strong: { K: 1 }, needs: 'E-3', group: '§4: generically canonical', title: 't_ab : 𝔸 ∖ {a} → 𝔸 ∖ {b}', expect: 'trap, (b, {a})', verdict: 'trap', where: '§4.2 margin, cautionary remark',
+    note: 'The page finds ψ = t(a,d) t(d,c) t(c,b) t(b,a), the 3-cycle b → c → d → b, not the margin\'s t_ab t_bc t_ca.',
+    path: '§7 → §6 → §5 (K = 1) → §4 → §3; t canonical; t_cb t_ba not canonical at b → Lemma 14 Step 2, then Step 1 → trap', heavy: false, time: 1,
+    dsl: `orbit p 1
+object A [a]
+  p(x) | x != a
+gen [a b] t : A(a) -> A(b)
+  p(b) -> p(a)
+  p(x) -> p(x)
+` },
+  { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits, in about 3–4 min.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
+    note: 'Restrictions L_abc → L_a\'b\'c\' of q_a\'b\'c\', a\' = b (7 generator orbits). ⟨Σ~⟩ has 34·36 = 1224 orbits (derived, not brute-forced).',
+    path: '§7 → §6: 6 object orbits → §5: K = 36 → round 0: 6 calls of Theorem 15, the first with M\' = 5398, N = 205,115 → E_1: 1224 orbits → round 1: 6 calls, N = 226,707 → E_2 = E_1 at k = 1: stop (D1, not in the text) → Lemma 23(c): 34', heavy: true, time: 'about 3–4 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): closed, 34 orbits in 169 s, re-check ✓. Engine E-4 (Node 24, one core): closed, 34 orbits in 217 s (28 nodes, 12 calls of Theorem 15, 6.5 M compositions, 87,530 records, peak heap 1.7 GB); stop E_2 = E_1 at k = 1 (D1); first GC call of round 0: M\' = 5398, N\' = 9, N_Δ = 5, N = 205,115 in about 4 s; re-check ✓ (44 ms)',
+    dsl: `orbit D 2
+object L [a b c]
+  D(b, x) | x != b
+  D(a, c)
+gen [a b c d e] q : L(a, b, c) -> L(b, d, e)
+  D(b, d) -> D(b, e)
+  D(b, x) -> D(d, x)
+  D(a, c) -> D(d, b)
+gen [a b c e] q : L(a, b, c) -> L(b, a, e)
+  D(b, a) -> D(b, e)
+  D(b, x) -> D(a, x)
+  D(a, c) -> D(a, b)
+gen [a b c e] q : L(a, b, c) -> L(b, c, e)
+  D(b, c) -> D(b, e)
+  D(b, x) -> D(c, x)
+  D(a, c) -> D(c, b)
+gen [a b c d] q : L(a, b, c) -> L(b, d, a)
+  D(b, d) -> D(b, a)
+  D(b, x) -> D(d, x)
+  D(a, c) -> D(d, b)
+gen [a b c d] q : L(a, b, c) -> L(b, d, c)
+  D(b, d) -> D(b, c)
+  D(b, x) -> D(d, x)
+  D(a, c) -> D(d, b)
+gen [a b c] q : L(a, b, c) -> L(b, a, c)
+  D(b, a) -> D(b, c)
+  D(b, x) -> D(a, x)
+  D(a, c) -> D(a, b)
+gen [a b c] q : L(a, b, c) -> L(b, c, a)
+  D(b, c) -> D(b, a)
+  D(b, x) -> D(c, x)
+  D(a, c) -> D(c, b)
+` },
+  { id: 'delconst', label: "{del_a, const_a}", hover: "§5 margin, del_a top and const_a low: a leak, del_a at (a, ∅).", needs: 'E-3', group: '§5: strong objects', title: '{del_a, const_a}', expect: 'leak del_a, (a, ∅)', verdict: 'leak', where: '§5 margin', note: '',
+    path: '§7: del top, const low → TOP raises as in del, before Γ is built', heavy: false, time: 1,
+    dsl: `orbit p 1
+orbit ⊥ 0
+gen [a] del
+  p(a) -> ⊥
+  p(x) -> p(x)
+  ⊥ -> ⊥
+gen [a] const
+  p(x) -> p(a)
+  ⊥ -> ⊥
+` },
+  { id: 'se', label: "s, e_bc", hover: "§5 running example, s and e_bc on 𝔸^(2) ⊔ {⊤}: orbit-finite, 4 orbits.", strong: { K: 2, stop: 'K' }, gc0: { N: 16 }, needs: 'E-2', group: '§5: strong objects', title: 's and e_bc on 𝔸^(2) ⊔ {⊤}', expect: 'closed, 4 orbits', verdict: 'closed', count: 4, where: '§5 running example',
+    note: 'The orbits: id, s, e_bc, e_bc s.',
+    path: '§7 (all top) → §6 → §5: K = 2; round 0: Δ_X† = {e_bc} → §4 → §3, N = 16; round 1: Δ_X† = {id, e} → §4; k + 1 = K: stop', heavy: false, time: 11,
+    dsl: `orbit D 2
+orbit ⊤ 0
+gen [] s
+  D(x, y) -> D(y, x)
+  ⊤ -> ⊤
+gen [b c] e
+  ⊤ -> D(b, c)
+  D(x, y) -> D(x, y)
+` },
+  { id: 'binom', label: "(b,c) ↦ {b,c}", hover: "Margin of Lemma 19, 𝔸^(2) → (𝔸 choose 2): orbit-finite, 3 orbits.", strong: { K: 4, stop: 'D1', k: 1 }, needs: 'E-2', group: '§5: strong objects', title: '𝔸^(2) → (𝔸 choose 2)', expect: 'closed, 3 orbits', verdict: 'closed', count: 3, where: '§5, margin of Lemma 19', note: '',
+    path: '§5: |X†| = 2, |Y†| = 1, f† constant, K = 4; every Δ_X† empty; E_2 = E_1 at k = 1: stop (not in the text)', heavy: false, time: 3,
+    dsl: `orbit D 2
+orbit S 2 sym
+object X
+  D(x, y)
+object Y
+  S{x, y}
+gen [] f : X -> Y
+  D(x, y) -> S{x, y}
+` },
+  { id: 'nonstrong', label: "𝔸 ∖ {a,b}", hover: "§6 margin, the identities of 𝔸 ∖ {a, b}, which is not strong: orbit-finite, 1 orbit.", strong: { K: 1, stop: 'K' }, needs: 'E-2', group: '§6: nominalisation', title: '𝔸 ∖ {a, b}, not strong', expect: 'closed, 1 orbit', verdict: 'closed', count: 1, where: '§6 margin (the object); its identities as generators (not in the notes)', note: '',
+    path: '§6: one object orbit {(a,b)}×X; Σ~ has 2 orbits → §5 (K = 1) → §4 → ⟨Σ~⟩ 2 orbits → Lemma 23(c): 1', heavy: false, time: 9,
+    dsl: `orbit p 1
+object N [a b]
+  p(x) | x != a, x != b
+gen [a b] id : N(a, b) -> N(a, b)
+  p(x) -> p(x)
+` },
+  { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): 100 orbits by brute force; the page stops open at a limit after about 3 min.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
+    path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1) → §7 again (contains sec4\'s computation) → Γ\'\' at dimension 0 → §3; Claim 26 twice', heavy: true, time: 'stops at a limit after about 3 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): not finished within the limit after 170 s, "more than 250000 orbit records in one store (Γ\')", 28 nodes, 13 IH calls. Engine E-4 (test/heavy-timings.txt): not finished. Default limits: SOLVE(Γ\') → ALL → TOP (sec4\'s computation, 1224 → 34 orbits, stop at k = 1) → Γ = 530 orbits at 211 s; then Γ\'\' (the Γ\' of that level) passes the limit of 250,000 records in one store: open after 225 s, peak heap 1.9 GB. Limits ×40: Γ\'\' = 2,527,062 generator orbits, μ (0, 2), at 413 s; the base case\'s saturation of ⟨Γ\'\'⟩ had 3.4 M orbits when the 30 min budget ran out (peak heap 31 GB)',
+    dsl: `max-time 120
+orbit D 2
+gen [a b c] q
+  D(a, b) -> D(a, c)
+  D(a, x) -> D(b, x)
+  D(x, y) -> D(b, a)
+` },
+  { id: 'lift1', label: "d_a", hover: "Not in the notes, Claim 11's Transfer case: a leak, d_a at (a, ∅).", needs: 'E-3', group: 'Not in the notes: Claim 11', title: 'd_a: a ↦ ⊥ (Transfer case)', expect: 'leak d_a, (a, ∅)', verdict: 'leak', where: 'not in the notes; tests Claim 11, Transfer case', note: '',
+    path: '§4 at (2,1) (⊥₁) → Δ\' (1,1) → nested §7 → §6 → §5 → §4 (⊥₂) → Lemma 14 → leak over Δ\' → Claim 11: Transfer case', heavy: false, time: 1,
+    dsl: `orbit D 2
+orbit p 1
+orbit ⊥ 0
+gen [a] d
+  p(a) -> ⊥
+  p(x) -> p(x)
+  D(x, y) -> D(x, y)
+  ⊥ -> ⊥
+` },
+  { id: 'lift2', label: "d_ab", hover: "Not in the notes, Claim 11's remaining case: a trap at (a', {a, b}).", needs: 'E-3', group: 'Not in the notes: Claim 11', title: 'd_ab: a ↦ (a, b) (remaining case)', expect: 'trap, (a\', {a, b})', verdict: 'trap', where: 'not in the notes; tests Claim 11, the remaining case', note: '',
+    path: 'as lift1, but ⌜a⌝h = ⌜⊥₁⌝ → remaining case: i = n = 1, π = (a a\'); φ_1 and g canonical → trap', heavy: false, time: 2,
+    dsl: `orbit D 2
+orbit p 1
+orbit ⊥ 0
+gen [a b] d
+  p(a) -> D(a, b)
+  p(x) -> p(x)
+  D(x, y) -> D(x, y)
+  ⊥ -> ⊥
+` },
+];
+if (typeof module !== 'undefined') module.exports = Examples;
