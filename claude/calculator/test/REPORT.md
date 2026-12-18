@@ -3,6 +3,70 @@
 Date 2026-12-17. Machine: Apple silicon, Node 24.9.0, headless Chrome 158 (driven by test/cdp.mjs).
 All commands are run from `calc/`.
 
+## Round 2: arrow controls and the naive panels (spec/round2.md §4–§6; 2026-12-18)
+
+Originals of the changed files: scratch/ui/src-before, test-before, build.mjs.before and REPORT.md.before.
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 400,183 bytes; 11 worker blocks (naive.js after serial.js); lint ok |
+| `node build.mjs --fixtures --out scratch/ui/fixture.html` | fixture build; the naive panels hidden |
+| `NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/*.test.mjs` | **70 tests, 70 pass** (129 s); log scratch/ui/unit.log |
+| `node test/ui-smoke.mjs` (fixture build) | **102 passed, 0 failed** |
+| `node --max-old-space-size=512 test/ui-engine.mjs` (no `--sec4-full`) | **116 passed, 0 failed** (about 6 min, sec4 live for 70 s then ■; output in test/out/ui-engine) |
+| `node test/ui-screens.mjs --widths 400,1280 --themes none-light,none-dark --states start,shifter-loaded,midrun-both,se-verdict,tab-verdict,shifter-naive --out scratch/ui/screens` | **24 screenshots, 0 failures**, the hot round trip at both widths |
+
+test/naive.test.mjs (new, 5 tests, about 60 s alone):
+- Every library example against test/slow.mjs: the same kind, level and levels; the closed counts are examples.js's (shifter 551, qabc 100, sec4 34). The naive side takes 12–17 s on the shifter (slow.mjs 7 s) and 1.1 s on qabc.
+- 30 random draws (seeds 1–15, monoid and category, the page's defaults; 4 s a side): 28 compared (16 trap, 11 closed, 1 leak), 2 undecided on both sides, their levels equal as far as both got.
+- 23 traps and leaks: Definition 5 at the freshened x, re-check ✓ and concrete check ✓. The ticking `trapSearch` equals `Nom.isTrapSearch` on 2,000 searches.
+- The limits (1 MB, 100 records, 300 ms) end the run open with their reasons.
+- Progress on the shifter: the largest gap is 278 ms over 68 events. The worker protocol (stop, then silence; resume; done with 551; the certificate inline) passes through a stub `self`.
+
+In the page (ui-engine):
+- The shifter's Saturation » runs only the naive searches. Its line changes at least every 308 ms, and it reaches 551 orbits and none in 9.8 s; the proof stays at step 1.
+- ■ stops the naive worker in 367 ms, and » goes on to 551. The run bar's » starts the proof and both panels, and ■ stops all three within 1.5 s.
+- The 12 light examples give the proof's verdict in both panels, with no " !". For del, delconst and lift1 the panels say trap where the proof says leak; both hold (§7.7).
+- sec4 by »: the panels say 34 orbits and none after 105 ms, while the proof's line changes at least every 309 ms.
+- The first full run had 1 failure, in `open`: on minus8 the proof ends in 3 ms, and the part read the panel while its worker was still reading the definition (about 0.5 s). The part now waits for that; `--only open` gives 3 passed, and the full rerun above passes.
+
+## Round 2, fixer: the reviewer's findings F1–F7 (2026-12-18)
+
+Each finding was reproduced first (scratch/fixer/repro.mjs, on the build before the fixes). Originals of the changed files: scratch/fixer/src-before, test-before and round2.md. The spec's §2.2, §5.2 and §5.5 now match the page; its changelog lists the changes.
+
+- **F1, a stale naive verdict at full strength (fixed).** The stale rule now dims a verdict chip too (0.45), as §5.2 says. The idle », which has its own disabled look, and a running … are not dimmed.
+- **F2, a line of the help's example wider than its box (fixed).** At 400 px the 41-character lines did not fit either (328 px in 317), so the limit is 39 characters. The comments now go above the members, and the "more conditions" lines are indented by one space.
+- **F3, the condition bullet was one 129-word paragraph (fixed).** The bullets nest:
+  - orbit, object, member, gen and rule each have Needed and Optional sub-bullets;
+  - the condition has one sub-bullet per form: =, ≠; ~ mod; and; or; not with parentheses; precedence; names.
+  - No sub-bullet runs past 40 words. `( )`, `{ }` and `Q → Q` no longer break across lines.
+- **F4, "Load the definition first (▸)" after a definition error (fixed).** After an error the idle chips now read `Fix the definition first`. While the proof's worker reads the definition they read `Reading the definition`. Once the box is edited, the old title comes back.
+- **F5, the closed title when level 1 adds nothing (fixed).** It now reads `1 orbit, by the identities alone (level 1 adds nothing).`
+- **F6, two status lines announced to screen readers four times a second (fixed).** `#satStat` and `#tlStat` are no longer `aria-live`. One visually hidden live region, `#nvLive`, announces only the changes of state:
+  - `Running the naive searches`;
+  - `Naive searches stopped at level N`;
+  - the two chips' labels, e.g. `Saturation: 551 orbits. Traps and leaks: none.`
+- **F7, "Also a leak" listed above the checks line (fixed).** It now comes after the checks, which ran on the first witness only.
+
+Regression tests:
+- test/unit-conditions.test.mjs, syntax-help test: nested bullets with Needed and Optional; and, or and not each with an example; sub-bullets of at most 40 words; example lines of at most 39 characters. It fails on the old page.
+- test/ui-smoke.mjs: no sideways scroll inside the example at 400, 700 and 1280 px; the bullets nest.
+- test/ui-engine.mjs:
+  - light: the closed title's first line, with nonstrong's "by the identities alone"; on trap and leak examples the `Also a leak` line comes right after the checks (seen on del, swap, tab, delconst and lift1);
+  - shifter: no `aria-live` on the status lines; `#nvLive` holds only `Running the naive searches` while the lines tick, then the verdicts;
+  - stale: both verdict chips dimmed, then restored; an idle chip not dimmed;
+  - error: `Fix the definition first`, then `Load the definition first (▸)` after an edit.
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 402,486 bytes; 11 worker blocks; lint ok. index.html is a copy |
+| `NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/*.test.mjs` | **70 tests, 70 pass** (129 s; scratch/fixer/unit.log). unit-conditions was rerun after the last page edit: 6 of 6 |
+| `node test/ui-smoke.mjs --out <abs path>` (fixture build) | **103 passed, 0 failed**. `--out` must be absolute: the page is opened as file:// |
+| `node --max-old-space-size=512 test/ui-engine.mjs --sec4-full` (alone, at the end) | **122 passed, 0 failed** in 4 min 19 s. sec4 by » closes with 34 orbits in 171 s (91 steps, 13 IH calls); the naive panels read 34 orbits after 104 ms. The shifter's naive run takes 9.7 s, and its line changes at least every 308 ms |
+| `node test/ui-screens.mjs --widths 400,1280 --themes none-light,none-dark --states start,syntax,se-verdict,tab-verdict,shifter-naive` | **20 screenshots, 0 failures** (scratch/fixer/screens). Stale shots at 400 and 1280 px, light and dark: scratch/fixer/crops |
+
+No Chrome or node process was left running.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

@@ -1,12 +1,14 @@
 // ui-smoke.mjs — the page in headless Chrome, on the fixture build (design-minimal.md §11, the user's stepping rules).
 //   node test/ui-smoke.mjs [--out DIR] [--keep]
 // Builds the fixture build into DIR (default calc/scratch/ui/smoke), opens it as file://, and checks:
-//   the head order; boot: exactly one step computed and shown, nothing more runs; the 14 chips (titles, a click loads
-//   its example with one step and selects that chip alone; an edit unselects it and marks the run stale, an undo
-//   restores both); Next is the default (→ adds one step, nothing more); ←/→ move the selection;
-//   the verdict chip runs to the end, with live progress (the line changes at least every 500 ms, at 1280 and at
-//   400 px, the run bar or the dock always on screen); Stop stops (no step arrives afterwards) and Next resumes;
-//   a step past the budget pauses and Next (Continue) goes on; the not-in-the-text marks (binom's cut, the checks);
+//   the head order; boot: exactly one step computed and shown, nothing more runs; the 15 chips (titles, three dashed,
+//   a click loads its example with one step and selects that chip alone; an edit unselects it and marks the run stale,
+//   an undo restores both); the arrow controls (an aria-label and an icon each, no text; ▸'s role in data-act); the
+//   naive panels hidden (fixture build); the Syntax help (closed by default; open: 8 bullets, no sideways scroll at
+//   400 px, no notes outside it); ▸ is the default (→ adds one step, nothing more); ←/→ move the selection;
+//   » runs to the end, with live progress (the line changes at least every 500 ms, at 1280 and at
+//   400 px, the run bar or the dock always on screen); ■ stops (no step arrives afterwards) and ▸ resumes;
+//   a step past the budget pauses and ▸ (Continue) goes on; the not-in-the-text marks (binom's cut, the checks);
 //   a DSL error; Clear; the batch table; Copy; a collapse toggle; no notes on the page (word counts);
 //   no sideways scroll at 400, 700 and 1280 px in four theme settings; the hot-state round trip; no console errors.
 // Screenshots go to DIR/screens. Exit code 1 on any failure.
@@ -29,9 +31,10 @@ const ok = (name, cond, detail) => { results.push({ name, ok: !!cond, detail });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // visible text blocks with more words than allowed (14; the h3 and the Outcome lines 24), outside closed details,
-// the definition box, pre, tables, certificates, the progress line and the dock
+// the definition box, pre, tables, certificates, the progress line, the dock and the Syntax help (the one sanctioned
+// reference, round2.md §2)
 export const NOTES_CHECK = `(() => {
-  const skip = 'textarea, pre, table, .cert, .progress, #dock, script, style, svg';
+  const skip = 'textarea, pre, table, .cert, .progress, #dock, #syntax, script, style, svg';
   const words = s => s.split(/\\s+/).filter(t => /[\\p{L}\\p{N}]/u.test(t)).length;
   const blockOf = el => { while (el && el !== document.body && getComputedStyle(el).display === 'inline') el = el.parentElement; return el; };
   const texts = new Map();
@@ -66,7 +69,7 @@ const h3 = () => p.eval(`((document.querySelector('#detail .dh h3') || {}).textC
 const visible = sel => p.eval(`(() => { const e = ${ds(sel)}; return !!e && !e.hidden && e.offsetParent !== null; })()`);
 const inView = sel => p.eval(`(() => { const e = ${ds(sel)}; if (!e || e.hidden || !e.getClientRects().length) return false; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.height > 0; })()`);
 const exDsl = id => p.eval(`Examples.find(e => e.id === ${JSON.stringify(id)}).dsl`);
-// a definition typed into the box, then Next (it reads Load: the text differs from the loaded one)
+// a definition typed into the box, then ▸ (its role is load: the text differs from the loaded one)
 async function loadDsl(dsl) {
   await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = ${JSON.stringify(dsl)}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
   await p.click('#b-next');
@@ -102,9 +105,40 @@ try {
   ok('no notes on the start page (≤ 14 words a block; h3 and Outcome ≤ 24)', notes0.bad.length === 0 && notes0.blocks > 20, notes0.bad.length ? notes0.bad : notes0.blocks + ' blocks');
   await p.screenshot(join(SHOTS, 'boot-1280.png'));
 
+  // ---- the arrow controls: an aria-label and an icon each, no text (round2.md §4); the naive panels hidden here
+  const ctl = await p.eval(`['b-prev', 'b-next', 'b-halt', 'dock-next', 'dock-stop', 'verdict'].map(id => { const e = document.getElementById(id);
+    return { id, aria: e.getAttribute('aria-label') || '', svg: !!e.querySelector('svg.ico'), text: e.textContent.trim(), cls: e.className, v: e.dataset.v || '' }; })`);
+  ok('each control has an aria-label and an icon and no text (◂ ▸ ■, the dock\'s ▸ ■, and » while it reads ?)', ctl.every(c => c.aria && c.svg && c.text === '') && ctl.find(c => c.id === 'verdict').aria === 'Run to the end' && ctl.find(c => c.id === 'verdict').v === '?', ctl);
+  ok('▸ is the filled arrow, ◂ outlined, ■ red-outlined', ctl.find(c => c.id === 'b-next').cls === 'arrow fill' && ctl.find(c => c.id === 'b-prev').cls === 'arrow' && ctl.find(c => c.id === 'b-halt').cls === 'arrow stop', ctl.map(c => c.id + ': ' + c.cls));
+  ok('boot: ▸ computes the next step (data-act step)', await p.eval(`document.getElementById('b-next').dataset.act === 'step' && !document.getElementById('b-next').disabled && document.getElementById('b-next').title === 'Next step: compute it (→)'`), await p.eval(`document.getElementById('b-next').title`));
+  ok('the naive panels are hidden on the fixture build', await p.eval(`document.getElementById('satPanel').hidden && document.getElementById('tlPanel').hidden && !document.getElementById('satPanel').offsetParent`));
+  // ---- the Syntax help
+  {
+    const closed = await p.eval(`!document.getElementById('syntax').open`);
+    await p.viewport(400, 900);
+    await p.eval(`document.getElementById('syntax').open = true; document.getElementById('syntax').scrollIntoView(); 1`);
+    await sleep(150);
+    const syn = await p.eval(`({ n: document.querySelectorAll('#syntax ul.syn > li').length, vis: !!document.querySelector('#syntax ul.syn').offsetParent })`);
+    const o = await p.overflow();
+    const notesS = await p.eval(NOTES_CHECK);
+    ok('Syntax: closed by default; open, 8 bullets and no sideways scroll at 400 px; no notes outside it', closed && syn.n === 8 && syn.vis && o.ok && notesS.bad.length === 0, { closed, syn, o: o.ok ? 'ok' : o, notes: notesS.bad });
+    await p.screenshot(join(SHOTS, 'syntax-400.png'));
+    // fixer round 2 (F2, F3): the example's lines fit its box (no sideways scroll inside the pre) at 400, 700 and 1280 px;
+    // the bullets nest, every top-level item but the last two with sub-bullets
+    const preW = [];
+    for (const w of [400, 700, 1280]) {
+      await p.viewport(w, 900); await sleep(100);
+      preW.push(await p.eval(`(() => { const e = document.querySelector('#syntax pre.syntax'); return { w: ${w}, scroll: e.scrollWidth, client: e.clientWidth }; })()`));
+    }
+    const nest = await p.eval(`[...document.querySelectorAll('#syntax ul.syn > li')].map(li => li.querySelectorAll(':scope > ul > li').length)`);
+    ok('Syntax: the example fits its box (no sideways scroll in the pre) at 400, 700 and 1280 px; the bullets nest', preW.every(x => x.scroll <= x.client) && nest.slice(0, 6).every(n => n >= 2) && nest[6] === 0 && nest[7] === 0, { preW, nest });
+    await p.eval(`document.getElementById('syntax').open = false; scrollTo(0, 0); 1`);
+    await p.viewport(1280, 900);
+  }
+
   // ---- chips
-  const chips = await p.eval(`[...document.querySelectorAll('#examples .chip')].map(c => ({ id: c.dataset.id, title: c.title, label: c.textContent }))`);
-  ok('14 chips, each with a title', chips.length === 14 && chips.every(c => c.title.trim() && c.label.trim()), chips.map(c => c.label).join(' | '));
+  const chips = await p.eval(`[...document.querySelectorAll('#examples .chip')].map(c => ({ id: c.dataset.id, title: c.title, label: c.textContent, heavy: c.classList.contains('heavy') }))`);
+  ok('15 chips, each with a title; qabc, sec4 and shifter dashed; the shifter chip reads "shifter"', chips.length === 15 && chips.every(c => c.title.trim() && c.label.trim()) && chips.filter(c => c.heavy).map(c => c.id).sort().join() === 'qabc,sec4,shifter' && (chips.find(c => c.id === 'shifter') || {}).label === 'shifter', chips.map(c => c.label).join(' | '));
   ok('the dice is disabled on the fixture build, with a title', await p.eval(`document.getElementById('r-draw').disabled && /engine build/.test(document.getElementById('r-draw').title)`));
   for (const id of ['del', 'tab', 'binom', 'se']) {
     await chip(id);
@@ -118,17 +152,17 @@ try {
     await p.waitFor(`document.getElementById('runPanel').dataset.state === 'error'`, 10000);
     if (!(await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === ${JSON.stringify(id)}).dsl && [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join() === ${JSON.stringify(id)} && document.getElementById('progress').classList.contains('err') && /no recorded stream/.test(document.getElementById('progress').textContent) && document.getElementById('verdict').textContent === '!'`))) badU.push(id + ': ' + await prog());
   }
-  ok('the ' + unrecorded.length + ' chips without a recording: fill the box, selected, the fixture error shown', unrecorded.length === 10 && !badU.length, badU);
+  ok('the ' + unrecorded.length + ' chips without a recording (the shifter included): fill the box, selected, the fixture error shown', unrecorded.length === 11 && unrecorded.includes('shifter') && !badU.length, badU);
   await chip('se');
   await p.waitFor(idleWith(1), 10000);
-  // an edit: the chip unselected, the run stale, Next reads Load; the undo restores all three
+  // an edit: the chip unselected, the run stale, ▸ loads; the undo restores all three
   const edit = await p.eval(`(() => { const t = document.getElementById('dsl'); const v0 = t.value; t.value = v0 + 'orbit q 1\\n'; t.dispatchEvent(new Event('input', { bubbles: true }));
-    const a = { sel: document.querySelectorAll('#examples .chip.sel').length, stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').textContent, v: document.getElementById('verdict').dataset.v };
+    const a = { sel: document.querySelectorAll('#examples .chip.sel').length, stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').dataset.act, title: document.getElementById('b-next').title, aria: document.getElementById('b-next').getAttribute('aria-label'), v: document.getElementById('verdict').dataset.v };
     t.value = v0; t.dispatchEvent(new Event('input', { bubbles: true }));
-    const b = { sel: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').textContent };
+    const b = { sel: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').dataset.act };
     return { a, b }; })()`);
-  ok('an edit unselects the chip, marks the run stale and relabels Next "Load"', edit.a.sel === 0 && edit.a.stale && edit.a.next === 'Load' && edit.a.v === '?', edit.a);
-  ok('restoring the text selects the chip again and clears the stale mark', edit.b.sel === 'se' && !edit.b.stale && edit.b.next === 'Next', edit.b);
+  ok('an edit unselects the chip, marks the run stale and gives ▸ the load role', edit.a.sel === 0 && edit.a.stale && edit.a.next === 'load' && edit.a.title === 'Load the definition: step 1 (→)' && edit.a.aria === 'Load the definition' && edit.a.v === '?', edit.a);
+  ok('restoring the text selects the chip again and clears the stale mark', edit.b.sel === 'se' && !edit.b.stale && edit.b.next === 'step', edit.b);
 
   // ---- Next is the default: one → is one step, and nothing more
   await p.key('ArrowRight');
@@ -142,6 +176,7 @@ try {
   ok('→ selects the next step', (await selPos()) === 2, await p.eval(`document.getElementById('where').textContent`));
   await p.click('#b-prev');
   ok('◂ selects the previous step', (await selPos()) === 1);
+  ok('▸ before the last step selects the next one (data-act select)', await p.eval(`document.getElementById('b-next').dataset.act === 'select' && document.getElementById('b-next').title === 'Next step (→)' && !document.getElementById('b-next').disabled`), await p.eval(`document.getElementById('b-next').dataset.act`));
   await p.click('#b-next');
   ok('Next on an earlier step selects the next one', (await selPos()) === 2 && (await nSteps()) === 2);
 
@@ -215,7 +250,7 @@ try {
   ok('Stop stops: no step afterwards', (await nSteps()) === n1 && (await prog()) === st1, n1 + ' steps; ' + st1);
   ok('after Stop, the dock is hidden', !(await visible('#dock')));
   await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
-  ok('after Stop, Next and the verdict chip are enabled', await p.eval(`!document.getElementById('b-next').disabled && document.getElementById('b-next').textContent === 'Next' && !document.getElementById('verdict').disabled && document.getElementById('verdict').dataset.v === '?'`));
+  ok('after Stop, ▸ (go on with the step) and » are enabled', await p.eval(`!document.getElementById('b-next').disabled && ['select', 'step'].includes(document.getElementById('b-next').dataset.act) && /^(Go on with step \\d+|Next step) \\(→\\)$/.test(document.getElementById('b-next').title) && !document.getElementById('verdict').disabled && document.getElementById('verdict').dataset.v === '?'`), await p.eval(`document.getElementById('b-next').dataset.act + ' · ' + document.getElementById('b-next').title`));
   await p.screenshot(join(SHOTS, 'stopped-1280.png'));
   await p.click('#b-next');
   await p.waitFor(`document.getElementById('where').dataset.n === '${n1 + 1}'`, 20000);
@@ -236,7 +271,7 @@ try {
     if (!paused) await p.waitFor(`document.getElementById('runPanel').dataset.state === 'idle'`, 15000);
   }
   ok('a step past the budget pauses', paused && /^paused: step \d+ ran past 1\.0 s/.test(await prog()), await prog());
-  ok('paused: Next reads Continue, Stop is shown', await p.eval(`document.getElementById('b-next').textContent === 'Continue' && !document.getElementById('b-next').disabled && !document.getElementById('b-halt').hidden && /Continue for 2\\.0 s/.test(document.getElementById('b-next').title)`));
+  ok('paused: ▸ continues (data-act continue), ■ is shown', await p.eval(`document.getElementById('b-next').dataset.act === 'continue' && document.getElementById('b-next').getAttribute('aria-label') === 'Continue' && !document.getElementById('b-next').disabled && !document.getElementById('b-halt').hidden && /Continue for 2\\.0 s/.test(document.getElementById('b-next').title) && document.getElementById('b-halt').title === 'Stop here: the steps so far stay'`));
   await p.screenshot(join(SHOTS, 'paused-1280.png'));
   const n2 = await nSteps();
   await p.click('#b-next');
@@ -295,7 +330,7 @@ try {
   // ---- a DSL error
   await loadDsl('gen [a] f\n  p(a) -> p(a)\n');
   await p.waitFor(`document.getElementById('runPanel').dataset.state === 'error'`, 8000);
-  ok('DSL error shown in the progress line, the verdict chip reads !', /no orbit declared/.test(await prog()) && await p.eval(`document.getElementById('progress').classList.contains('err') && document.getElementById('verdict').textContent === '!' && document.getElementById('b-next').textContent === 'Load' && !document.getElementById('b-next').disabled`), await prog());
+  ok('DSL error shown in the progress line, the verdict chip reads !', /no orbit declared/.test(await prog()) && await p.eval(`document.getElementById('progress').classList.contains('err') && document.getElementById('verdict').textContent === '!' && document.getElementById('b-next').dataset.act === 'load' && !document.getElementById('b-next').disabled`), await prog());
   await p.screenshot(join(SHOTS, 'dsl-error-1280.png'));
   await p.viewport(400, 420); await p.eval(`scrollTo(0, 0); 1`); await sleep(500);
   const de = await p.eval(`({ shown: !document.getElementById('dock').hidden, text: document.getElementById('dock-text').textContent, err: document.getElementById('dock-text').classList.contains('err'), stop: !document.getElementById('dock-stop').hidden, bar: (() => { const r = document.getElementById('runbar').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })() })`);
@@ -307,23 +342,23 @@ try {
   await chip('se'); await p.waitFor(idleWith(1), 10000);
   await p.click('#b-clear');
   await sleep(200);
-  const cl = await p.eval(`({ dsl: document.getElementById('dsl').value, tree: document.getElementById('tree').textContent, detail: document.getElementById('detail').textContent, prog: document.getElementById('progress').textContent, v: document.getElementById('verdict').textContent, next: document.getElementById('b-next').textContent, dis: document.getElementById('b-next').disabled, sel: document.querySelectorAll('#examples .chip.sel').length, st: document.getElementById('runPanel').dataset.state })`);
-  ok('Clear: an empty box, tree, detail and progress line; ? and a disabled Load', cl.dsl === '' && cl.tree === '' && cl.detail === '' && cl.prog === '' && cl.v === '?' && cl.next === 'Load' && cl.dis && cl.sel === 0 && cl.st === 'empty', cl);
+  const cl = await p.eval(`({ dsl: document.getElementById('dsl').value, tree: document.getElementById('tree').textContent, detail: document.getElementById('detail').textContent, prog: document.getElementById('progress').textContent, v: document.getElementById('verdict').dataset.v, vdis: document.getElementById('verdict').disabled, next: document.getElementById('b-next').dataset.act, ntitle: document.getElementById('b-next').title, dis: document.getElementById('b-next').disabled, sel: document.querySelectorAll('#examples .chip.sel').length, st: document.getElementById('runPanel').dataset.state })`);
+  ok('Clear: an empty box, tree, detail and progress line; » and ▸ (load) disabled', cl.dsl === '' && cl.tree === '' && cl.detail === '' && cl.prog === '' && cl.v === '?' && cl.vdis && cl.next === 'load' && cl.ntitle === 'Load the definition (→)' && cl.dis && cl.sel === 0 && cl.st === 'empty', cl);
   ok('Clear: no divider under the run bar', await p.eval(`getComputedStyle(document.getElementById('runbar')).borderBottomColor === 'rgba(0, 0, 0, 0)'`), await p.eval(`getComputedStyle(document.getElementById('runbar')).borderBottomColor`));
   {
     await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'orbit p 1\\ngen [a] f\\n  p(a) -> p(a)\\n  p(x'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
     const typed = await p.eval(`document.getElementById('dsl').value`);
     const snapC = await p.eval(`window.__snap()`);
     const p3 = await b.newPage(); await p3.viewport(1280, 900); await p3.init(hotStub(snapC)); await p3.goto(URL_); await sleep(1200);
-    const back3 = await p3.eval(`({ dsl: document.getElementById('dsl').value, n: document.getElementById('where').dataset.n, next: document.getElementById('b-next').textContent, chips: document.querySelectorAll('#examples .chip.sel').length })`);
-    ok('after Clear and typing, a reload keeps the typed text and loads nothing', back3.dsl === typed && back3.n === '0' && back3.next === 'Load' && back3.chips === 0, back3);
+    const back3 = await p3.eval(`({ dsl: document.getElementById('dsl').value, n: document.getElementById('where').dataset.n, next: document.getElementById('b-next').dataset.act, chips: document.querySelectorAll('#examples .chip.sel').length })`);
+    ok('after Clear and typing, a reload keeps the typed text and loads nothing', back3.dsl === typed && back3.n === '0' && back3.next === 'load' && back3.chips === 0, back3);
     await p3.close();
   }
   await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = Examples.find(e => e.id === 'del').dsl; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-  ok('after Clear, typing a definition enables Load and selects its chip', await p.eval(`document.getElementById('b-next').textContent === 'Load' && !document.getElementById('b-next').disabled && document.querySelector('#examples .chip.sel').dataset.id === 'del'`));
+  ok('after Clear, typing a definition enables ▸ (load) and selects its chip', await p.eval(`document.getElementById('b-next').dataset.act === 'load' && !document.getElementById('b-next').disabled && document.querySelector('#examples .chip.sel').dataset.id === 'del'`));
   await p.click('#b-next');
   await p.waitFor(idleWith(1), 10000);
-  ok('… and Load computes step 1 only', (await nSteps()) === 1);
+  ok('… and ▸ (load) computes step 1 only', (await nSteps()) === 1);
 
   // ---- batch
   await p.eval(`document.getElementById('opts').open = true; document.getElementById('b-count').value = 5; 1`);

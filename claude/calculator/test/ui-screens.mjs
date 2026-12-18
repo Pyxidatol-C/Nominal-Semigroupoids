@@ -1,15 +1,20 @@
 // ui-screens.mjs — the screenshot matrix of design §6.10 (milestone U-4; the DOM of design-minimal.md), on any build.
-//   node test/ui-screens.mjs [--build FILE] [--out DIR] [--widths 400,700,1280] [--states start,tab-lemma14,...] [--timeout S]
+//   node test/ui-screens.mjs [--build FILE] [--out DIR] [--widths 400,700,1280] [--states start,tab-lemma14,...] [--themes none-light,none-dark] [--timeout S]
 // Defaults: --build dist/step-by-step.html, --out test/out/screens.
 // States (default: the joint pass of the integrator): start (the default example: its first step only, the user's
 //         boot rule), midrun (sec4 running to the end, live progress; stopped after the shots; se at fixture speed 0.2
 //         on a fixture build), tab-verdict (a trap), se-verdict (closed), gc-detail (se: the detail of the first GC
-//         call's "⟨Δ⟩ within N" step, its sections and lists open).
+//         call's "⟨Δ⟩ within N" step, its sections and lists open), shifter-naive, naive-running and syntax (below).
 //         Also available: tab-lemma14, del-verdict, binom-cut (the not-in-the-text tag), dsl-error, batch (5 draws),
 //         cleared (after Clear), checks (tab's checks step, Computed open), open (test/inputs/minus8.dsl: the open
-//         verdict at the nominalisation limit; engine build only).
+//         verdict at the nominalisation limit, then ■ on the naive worker; engine build only), syntax (the Syntax help
+//         open), and on the engine build the naive panels (round2.md §6.3): shifter-loaded (the shifter chip, step 1),
+//         shifter-naive (its naive search run from Saturation's » to 551, the levels open, the proof at step 1),
+//         naive-running (the same 3 s in; stopped after the shots), midrun-both (the run bar's » on the shifter: the
+//         proof and both panels running 3 s in; ■ after the shots). The states run by » wait for both naive
+//         verdicts before the shots; tab-verdict opens the naive certificate.
 // Themes: data-theme none / light / dark, each under prefers-color-scheme light and dark (six settings, named
-//         <attr>-<media>, e.g. none-dark). With --contact, one contact sheet per state and width (the six shots side by side). Per shot: no sideways scroll, no exception or console error, the expected
+//         <attr>-<media>, e.g. none-dark; --themes picks some of them). With --contact, one contact sheet per state and width (the six shots side by side). Per shot: no sideways scroll, no exception or console error, the expected
 //         run state (data-state of #runPanel) and tree labels. Per width: the hot-state round trip. Writes {state}-{width}-{theme}.png
 //         (the relevant region in the viewport), {state}-{width}-full.png (the whole page, none-light), report.json.
 // On a fixture build the definitions get "# fixture-speed 10"; on an engine build they run as they are.
@@ -25,10 +30,11 @@ const BUILD = resolve(opt('--build', join(CALC, 'dist', 'step-by-step.html')));
 const OUT = resolve(opt('--out', join(CALC, 'test', 'out', 'screens')));
 const WIDTHS = opt('--widths', '400,700,1280').split(',').map(Number);
 const HEIGHT = { 400: 900, 700: 1000, 1280: 900 };
-const STATES = opt('--states', 'start,midrun,tab-verdict,se-verdict,gc-detail').split(',');
+const STATES = opt('--states', 'start,midrun,tab-verdict,se-verdict,gc-detail,shifter-naive,naive-running,syntax').split(',');
+const THEME_NAMES = opt('--themes', '').split(',').filter(Boolean);
 const CONTACT = args.includes('--contact');
 const RUN_MS = 1000 * +opt('--timeout', '120');
-const THEMES = [['none-light', 'light', null], ['none-dark', 'dark', null], ['light-light', 'light', 'light'], ['light-dark', 'dark', 'light'], ['dark-light', 'light', 'dark'], ['dark-dark', 'dark', 'dark']];
+const THEMES = [['none-light', 'light', null], ['none-dark', 'dark', null], ['light-light', 'light', 'light'], ['light-dark', 'dark', 'light'], ['dark-light', 'light', 'dark'], ['dark-dark', 'dark', 'dark']].filter(t => !THEME_NAMES.length || THEME_NAMES.includes(t[0]));
 if (!existsSync(BUILD)) { console.error('no build at ' + BUILD + ' (run node build.mjs)'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 
@@ -52,12 +58,14 @@ try {
       else await p.eval(`(() => { document.getElementById('b-clear').click(); const t = document.getElementById('dsl'); t.value = Examples.find(e => e.id === ${JSON.stringify(id)}).dsl + '# fixture-speed ${speed}\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('b-next').click(); return 1; })()`);
       await p.waitFor(IDLE1, 30000);
     };
-    const runToEnd = async () => { await p.click('#verdict'); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'done'`, RUN_MS); };
+    // » runs the proof and, on the engine build, the naive panels: wait for both naive verdicts too
+    const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v) && !['idle', 'run'].includes(document.getElementById('tlChip').dataset.v)`;
+    const runToEnd = async () => { await p.click('#verdict'); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'done'`, RUN_MS); if (!fixture) await p.waitFor(NV_ANSWERED, RUN_MS); };
     const selectKind = async re => p.eval(`(() => { const s = [...document.querySelectorAll('#tree .sp[data-p]')].find(x => ${re}.test(x.getAttribute('aria-label'))); if (!s) return -1; s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return +s.dataset.p; })()`);
     const expandAll = () => p.eval(`(async () => { for (let i = 0; i < 50; i++) { const t = [...document.querySelectorAll('#tree [data-tog]')].find(x => x.textContent === '▸'); if (!t) break; t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(r => setTimeout(r, 30)); } return 1; })()`);
     for (const state of STATES) {
       const errs0 = p.errors.length;
-      let region = '#detail', expectState = 'done', expectProg = null, labels = [];
+      let region = '#detail', expectState = 'done', expectProg = null, labels = [], expectNaive = null, after = null;
       try {
         if (state === 'start') {
           await p.goto('file://' + BUILD);
@@ -67,13 +75,37 @@ try {
         } else if (state === 'midrun') {
           await loadEx(fixture ? 'se' : 'sec4', 0.2); await p.click('#verdict');
           await sleep(fixture ? 3000 : 6000);
+          if (!fixture) { await p.waitFor(NV_ANSWERED, 10000).catch(() => fail(state + ' ' + w + ': no naive verdicts')); expectNaive = 'closed'; }
           region = '#runPanel'; expectState = 'run'; expectProg = /^step \d+ · (.* · )?\d+\.\d s/; labels = ['Σ', 'Σtop', 'Σ~'];
         } else if (state === 'tab-verdict') {
           await loadEx('tab'); await runToEnd();
-          region = '#runPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Verdict'];
+          if (!fixture) await p.eval(`document.getElementById('tlMore').open = true; 1`);
+          region = fixture || w >= 980 ? '#runPanel' : '#satPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Verdict']; expectNaive = 'inf';
         } else if (state === 'se-verdict') {
           await loadEx('se'); await runToEnd();
-          region = '#runPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Γ\'', 'Verdict'];
+          region = fixture || w >= 980 ? '#runPanel' : '#satPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Γ\'', 'Verdict']; expectNaive = 'closed';
+        } else if (state === 'syntax') {
+          await p.eval(`document.getElementById('syntax').open = true; 1`);
+          region = '#syntax'; expectState = null;
+          after = () => p.eval(`document.getElementById('syntax').open = false; 1`);
+        } else if (state === 'shifter-loaded' || state === 'shifter-naive' || state === 'naive-running' || state === 'midrun-both') {
+          if (fixture) { console.log('skip ' + state + ' at ' + w + ' px: engine build only'); continue; }
+          await loadEx('shifter');
+          expectState = 'idle'; expectProg = /^step 1 · /; labels = ['Input']; expectNaive = 'idle'; region = 'main';
+          if (state === 'shifter-naive') {
+            await p.click('#satChip');
+            await p.waitFor(`document.getElementById('satChip').dataset.v === 'closed'`, RUN_MS);
+            await p.eval(`document.getElementById('satMore').open = true; 1`);
+            expectNaive = 'closed'; region = w >= 980 ? 'main' : '#satPanel';
+          } else if (state === 'naive-running') {
+            await p.click('#satChip'); await sleep(3000);
+            expectNaive = 'run'; region = w >= 980 ? 'main' : '#satPanel';
+            after = async () => { await p.click('#b-halt'); await p.waitFor(`document.getElementById('satPanel').dataset.state === 'stopped'`, 5000).catch(() => fail(state + ' ' + w + ': ■ not answered')); };
+          } else if (state === 'midrun-both') {
+            await p.click('#verdict'); await sleep(3000);
+            expectState = 'run'; expectProg = /^step \d+ · /; labels = ['Σ']; expectNaive = 'run'; region = w >= 980 ? 'main' : '#satPanel';
+            after = async () => { await p.click('#b-halt'); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'stopped' && document.getElementById('satPanel').dataset.state === 'stopped'`, 5000).catch(() => fail(state + ' ' + w + ': ■ did not stop everything')); };
+          }
         } else if (state === 'gc-detail') {
           await loadEx('se'); await runToEnd(); await expandAll();
           if (await selectKind('/, ⟨Δ⟩,/') < 0) fail(state + ' ' + w + ': no ⟨Δ⟩ step');
@@ -112,9 +144,12 @@ try {
           if (fixture) { console.log('skip open at ' + w + ' px: engine build only'); continue; }
           const dsl = readFileSync(join(CALC, 'test', 'inputs', 'minus8.dsl'), 'utf8');
           await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = ${JSON.stringify(dsl)}; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('b-next').click(); return 1; })()`);
-          await p.waitFor(IDLE1, 30000); await runToEnd();
+          await p.waitFor(IDLE1, 30000); await p.click('#verdict'); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'done'`, RUN_MS);
+          // the naive worker started with it stays in level 1 for minutes (round2.md §5.4): ■ stops only it
+          await p.waitFor(`document.getElementById('satPanel').dataset.state !== 'start'`, 10000).catch(() => {});   // about 0.5 s to read the definition
+          if (await p.eval(`document.getElementById('satPanel').dataset.state === 'run'`)) { await p.click('#b-halt'); await p.waitFor(`document.getElementById('satPanel').dataset.state === 'stopped'`, 5000).catch(() => fail(state + ' ' + w + ': ■ on the naive worker not answered')); }
           await p.click('#verdict'); await sleep(100);
-          region = '#runPanel'; labels = ['Σ', 'Verdict'];
+          region = '#runPanel'; labels = ['Σ', 'Verdict']; expectNaive = 'stopped';
         } else if (state === 'batch') {
           await p.eval(`document.getElementById('opts').open = true; document.getElementById('b-count').value = 5; document.getElementById('b-time').value = 8; 1`);
           await p.click('#b-run');
@@ -123,8 +158,10 @@ try {
         }
       } catch (e) { fail(state + ' ' + w + ': ' + e.message.split('\n')[0]); }
       await sleep(250);
-      const st = await p.eval(`({ state: document.getElementById('runPanel').dataset.state, prog: document.getElementById('progress').textContent })`);
+      const st = await p.eval(`({ state: document.getElementById('runPanel').dataset.state, prog: document.getElementById('progress').textContent, naive: document.getElementById('satPanel').dataset.state, naiveHidden: document.getElementById('satPanel').hidden })`);
       if (expectState && st.state !== expectState) fail(state + ' ' + w + ': run state ' + st.state + ', expected ' + expectState, st);
+      if (fixture && !st.naiveHidden) fail(state + ' ' + w + ': the naive panels show on a fixture build');
+      if (!fixture && expectNaive && st.naive !== expectNaive) fail(state + ' ' + w + ': Saturation in state ' + st.naive + ', expected ' + expectNaive, st);
       if (expectProg && !expectProg.test(st.prog)) fail(state + ' ' + w + ': progress line', st);
       const tree = await p.eval(`document.getElementById('tree').textContent`);
       for (const l of labels) if (!tree.includes(l)) fail(state + ' ' + w + ': tracker lacks ' + l);
@@ -146,6 +183,7 @@ try {
         if (errs.length) fail(`${state} ${w} ${name}: console`, errs);
       }
       await p.colorScheme(''); await p.theme(null);
+      if (after) await after();
       if (state === 'midrun') { await p.click('#b-halt').catch(() => {}); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'stopped'`, 5000).catch(() => fail(state + ' ' + w + ': Stop not answered')); }
       if (CONTACT) {
         const imgs = THEMES.map(([name]) => '<figure><figcaption>' + name + '</figcaption><img src="file://' + join(OUT, `${state}-${w}-${name}.png`) + '"></figure>').join('');

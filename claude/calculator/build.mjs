@@ -16,7 +16,8 @@ const flag = f => args.includes(f);
 const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const OUT = resolve(opt('--out', join(ROOT, 'dist', 'step-by-step.html')));
 
-const WORKER = ['core', 'canon2', 'dsl', 'random', 'objects', 'nominal', 'engine', 'concrete', 'verify', 'serial'];
+// naive.js (the naive panels' worker, round2.md §5.1) reads Serial, Verify and Conc: it comes last
+const WORKER = ['core', 'canon2', 'dsl', 'random', 'objects', 'nominal', 'engine', 'concrete', 'verify', 'serial', 'naive'];
 const ALL = [...WORKER, 'examples', 'ui'];
 const fail = msg => { console.error('build: ' + msg); process.exit(1); };
 const read = p => readFileSync(p, 'utf8');

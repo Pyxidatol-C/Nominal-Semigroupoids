@@ -1,7 +1,7 @@
-/* Layout (the model: the Equivariant Membership artifact): two panels, the definition (chips, lined box, Options,
-   Syntax) and the run (a sticky bar with Next, Stop, the verdict chip and one progress line; the tree of calls with
-   its step pills; the selected step). One column below 980 px. A dock at the bottom keeps progress and Stop on screen
-   when the run bar is out of view. */
+/* Layout (the model: the Equivariant Membership artifact): two columns, the definition (chips, lined box, Options,
+   Syntax) with the two naive panels under it, and the run (a sticky bar with the arrow buttons ◂ ▸ ■, the verdict
+   chip » and one progress line; the tree of calls with its step pills; the selected step). One column below 980 px.
+   A dock at the bottom keeps progress and Stop on screen when the run bar is out of view. */
 :root {
   --bg: #f3f5f8; --surface: #ffffff; --ink: #18202c; --muted: #5b6676; --line: #d6dce5;
   --accent: #2d55c8; --accent-soft: #e6ecfb;
@@ -80,19 +80,23 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .runbar h2 .amb { font-size: 13.5px; overflow-wrap: anywhere; }
 .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ctl .grow { flex: 1 1 auto; }
-.ctl .act { margin-left: -6px; }
 .where { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; align-self: center; }
-button.next, button.stop { font: inherit; font-size: 15px; font-weight: 600; height: 34px; padding: 0 16px; border-radius: 99px; cursor: pointer; }
-button.next { min-width: 92px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--surface); }
-button.next:hover { filter: brightness(1.08); }
-button.next:disabled { background: var(--surface); color: var(--muted); border-color: var(--line); cursor: default; filter: none; }
-button.stop { border: 1.5px solid var(--no); background: var(--surface); color: var(--no); }
-button.stop:hover { background: var(--no-soft); }
-button.stop:disabled { opacity: .55; cursor: default; background: var(--surface); }
+/* the arrow buttons (the model's button.arrow): ▸ filled, ◂ outlined, ■ red-outlined */
+button.arrow { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+button.arrow:hover { background: var(--accent-soft); }
+button.arrow .ico { width: 16px; height: 16px; }
+button.arrow.fill { background: var(--accent); color: var(--surface); }
+button.arrow.fill:hover { background: var(--accent); filter: brightness(1.08); }
+button.arrow.stop { border-color: var(--no); color: var(--no); }
+button.arrow.stop:hover { background: var(--no-soft); }
+button.arrow:disabled { border-color: var(--line); color: var(--muted); background: var(--surface); opacity: .5; cursor: default; filter: none; }
+button.arrow.sm { width: 30px; height: 30px; }
 .vchip { font: inherit; font-weight: 600; font-size: 19px; line-height: 1; min-width: 50px; height: 34px; padding: 0 10px; border-radius: 99px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
 .vchip:hover { background: var(--accent-soft); }
 .vchip:disabled { cursor: progress; }
-.vchip[data-v="?"]:disabled { cursor: default; color: var(--muted); border-color: var(--line); background: var(--surface); }
+.vchip[data-v="?"]:disabled, .vchip[data-v="idle"]:disabled { cursor: default; color: var(--muted); border-color: var(--line); background: var(--surface); }
+.vchip .ico { display: block; width: 18px; height: 18px; margin: 0 auto; }
+.vchip[data-v="run"] { cursor: progress; }
 .vchip.yes { background: var(--yes); border-color: var(--yes); color: var(--surface); }
 .vchip.no { background: var(--no); border-color: var(--no); color: var(--surface); }
 .vchip.unk { background: var(--unk); border-color: var(--unk); color: var(--surface); }
@@ -103,6 +107,25 @@ button.stop:disabled { opacity: .55; cursor: default; background: var(--surface)
 .progress.err { color: var(--no); text-align: left; font-weight: 500; white-space: pre-wrap; }
 .progress .late, .dock .late { color: var(--unk); }
 #runPanel.stale .tree, #runPanel.stale .detail { opacity: .45; }
+
+/* ---------------------------------------------------------------- the left column and the two naive panels */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel.naive { gap: 6px; padding: 12px 18px 12px; }
+.panel.naive .head { align-items: center; }
+.panel.naive h2 { font-size: 16px; }
+.panel.naive h2 .amb { font-size: 14px; }
+.panel.naive .vchip { font-size: 15px; height: 28px; min-width: 42px; padding: 0 9px; }
+.panel.naive .vchip .ico { width: 16px; height: 16px; }
+.nstat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nstat:empty { display: none; }
+.nstat.err { color: var(--no); font-weight: 500; }
+.nstat .late { color: var(--unk); }
+.nmore { padding-top: 6px; }
+.nmore summary { font-size: 13.5px; }
+/* the naive searches' changes of state for a screen reader (#nvLive); the ticking status lines are not live */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* stale: the status line, the details and a verdict chip dim (the idle » has its own disabled look; a running … stays) */
+.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
 /* nothing under the run bar (after Clear, or a definition error): no divider and no empty strip */
 #runPanel:has(> #tree:empty):has(> #detail:empty) { padding-bottom: 6px; }
 #runPanel:has(> #tree:empty):has(> #detail:empty) .runbar { border-bottom-color: transparent; }
@@ -256,6 +279,9 @@ textarea.copybox { min-height: 60px; font-size: 12px; margin-top: 4px; }
 .v-finite { color: var(--yes); font-weight: 600; } .v-infinite { color: var(--no); font-weight: 600; } .v-open { color: var(--unk); font-weight: 600; }
 pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; }
 #syntax code { font-size: 12.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; }
+#syntax ul.syn { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+#syntax ul.syn code { color: var(--ink); white-space: nowrap; }
+#syntax ul.syn ul { margin: 3px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; list-style: circle; }
 
 /* ---------------------------------------------------------------- the dock */
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 10px; align-items: center; background: var(--surface);
@@ -263,7 +289,6 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
   padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .dock .t { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dock .t.err { color: var(--no); font-weight: 500; }
-.dock button.next, .dock button.stop { height: 30px; font-size: 13.5px; padding: 0 12px; min-width: 0; flex: none; }
 body.has-dock { padding-bottom: 64px; }
 
 @media (prefers-reduced-motion: reduce) { .panel, .vchip { transition: none; } }
@@ -271,6 +296,7 @@ html { touch-action: manipulation; }
 @media (pointer: coarse) { textarea, input[type="text"], .gutter { font-size: 16px; } }
 @media (max-width: 560px) {
   .panel { padding: 14px 12px 18px; }
+  .panel.naive { padding: 10px 12px 10px; }
   .acts { margin-right: -4px; }
   .runbar { margin: -14px -12px 0; padding: 12px 12px 8px; }
   th, td { padding: 4px 6px; }

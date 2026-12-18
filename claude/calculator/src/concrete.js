@@ -14,17 +14,44 @@
 const Conc = (() => {
   'use strict';
 
+  // a condition's parsed form (DSL.parse; spec/round2.md §1.3) is plain data
+  const copyCond = c => c ? JSON.parse(JSON.stringify(c)) : null;
+  // the truth of a condition under val: name -> atom (null: no condition, true).  Written apart from
+  // dsl.js's evaluator: (s1..sk) ~ (t1..tk) mod M holds iff the pairs (s_i, t_i) and (m, m) for m in M
+  // form a partial injection (one image per atom, one preimage per atom), which then extends to a
+  // permutation of the atoms fixing M and sending each s_i to t_i.
+  function holds(c, val) {
+    if (c === null || c === undefined) return true;
+    if (c.op === 'eq') return val(c.a) === val(c.b);
+    if (c.op === 'ne') return val(c.a) !== val(c.b);
+    if (c.op === 'not') return !holds(c.c, val);
+    if (c.op === 'and') { for (const d of c.cs) if (!holds(d, val)) return false; return true; }
+    if (c.op === 'or') { for (const d of c.cs) if (holds(d, val)) return true; return false; }
+    if (c.op === 'sim') {
+      const fwd = new Map(), bwd = new Map();
+      const pair = (x, y) => {
+        if (fwd.has(x) && fwd.get(x) !== y) return false;
+        if (bwd.has(y) && bwd.get(y) !== x) return false;
+        fwd.set(x, y); bwd.set(y, x); return true;
+      };
+      for (const m of c.mod) if (!pair(val(m), val(m))) return false;
+      for (let i = 0; i < c.s.length; i++) if (!pair(val(c.s[i]), val(c.t[i]))) return false;
+      return true;
+    }
+    throw new Error('concrete: unknown condition ' + c.op);
+  }
+
   function load(parsed) {
     const orbits = new Map();
     for (const o of parsed.orbits) orbits.set(o.name, { name: o.name, dim: o.dim, group: o.group.map(g => g.slice()) });
     const objects = new Map();
-    objects.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, conds: [] }] });
-    for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, conds: m.conds.map(c => c.slice()) })) });
+    objects.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, cond: null }] });
+    for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, cond: copyCond(m.cond) })) });
     const gens = parsed.gens.map((g, i) => ({
       i, label: g.label || ('g' + (i + 1)), supp: g.supp.slice(),
       src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : [] } : { name: 'Q', args: [] },
       tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : [] } : { name: 'Q', args: [] },
-      rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, conds: r.conds.map(c => c.slice()) })),
+      rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, cond: copyCond(r.cond) })),
     }));
     const maxDim = Math.max(0, ...[...orbits.values()].map(o => o.dim));
     return { orbits, objects, gens, maxDim };
@@ -74,7 +101,7 @@ const Conc = (() => {
       const pargs = mb.pat.args === null ? Array(o.dim).fill('*') : mb.pat.args;
       for (const bind of matchPat(o, pargs, p.t, fixed)) {
         const val = n => fixed.has(n) ? fixed.get(n) : bind.get(n);
-        if (mb.conds.every(([x, y]) => val(x) !== val(y))) return true;
+        if (holds(mb.cond, val)) return true;
       }
     }
     return false;
@@ -96,7 +123,7 @@ const Conc = (() => {
       const results = [];
       for (const bind of matchPat(o, r.lhs.args, p.t, asg)) {
         const val = n => asg.has(n) ? asg.get(n) : bind.get(n);
-        if (r.conds.some(([x, y]) => val(x) === val(y))) continue;
+        if (!holds(r.cond, val)) continue;
         results.push(point(C, r.rhs.name, r.rhs.args.map(val)));
       }
       if (results.length) {
@@ -242,6 +269,6 @@ const Conc = (() => {
     return { count: maps.size, maps: [...maps.values()], pool, skipped: false };
   }
 
-  return { load, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, poolClosure, pointsOver };
+  return { load, holds, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, poolClosure, pointsOver };
 })();
 if (typeof module !== 'undefined') module.exports = Conc;

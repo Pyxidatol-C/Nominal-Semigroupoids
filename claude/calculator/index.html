@@ -5,10 +5,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout (the model: the Equivariant Membership artifact): two panels, the definition (chips, lined box, Options,
-   Syntax) and the run (a sticky bar with Next, Stop, the verdict chip and one progress line; the tree of calls with
-   its step pills; the selected step). One column below 980 px. A dock at the bottom keeps progress and Stop on screen
-   when the run bar is out of view. */
+/* Layout (the model: the Equivariant Membership artifact): two columns, the definition (chips, lined box, Options,
+   Syntax) with the two naive panels under it, and the run (a sticky bar with the arrow buttons ◂ ▸ ■, the verdict
+   chip » and one progress line; the tree of calls with its step pills; the selected step). One column below 980 px.
+   A dock at the bottom keeps progress and Stop on screen when the run bar is out of view. */
 :root {
   --bg: #f3f5f8; --surface: #ffffff; --ink: #18202c; --muted: #5b6676; --line: #d6dce5;
   --accent: #2d55c8; --accent-soft: #e6ecfb;
@@ -87,19 +87,23 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .runbar h2 .amb { font-size: 13.5px; overflow-wrap: anywhere; }
 .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ctl .grow { flex: 1 1 auto; }
-.ctl .act { margin-left: -6px; }
 .where { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; align-self: center; }
-button.next, button.stop { font: inherit; font-size: 15px; font-weight: 600; height: 34px; padding: 0 16px; border-radius: 99px; cursor: pointer; }
-button.next { min-width: 92px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--surface); }
-button.next:hover { filter: brightness(1.08); }
-button.next:disabled { background: var(--surface); color: var(--muted); border-color: var(--line); cursor: default; filter: none; }
-button.stop { border: 1.5px solid var(--no); background: var(--surface); color: var(--no); }
-button.stop:hover { background: var(--no-soft); }
-button.stop:disabled { opacity: .55; cursor: default; background: var(--surface); }
+/* the arrow buttons (the model's button.arrow): ▸ filled, ◂ outlined, ■ red-outlined */
+button.arrow { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+button.arrow:hover { background: var(--accent-soft); }
+button.arrow .ico { width: 16px; height: 16px; }
+button.arrow.fill { background: var(--accent); color: var(--surface); }
+button.arrow.fill:hover { background: var(--accent); filter: brightness(1.08); }
+button.arrow.stop { border-color: var(--no); color: var(--no); }
+button.arrow.stop:hover { background: var(--no-soft); }
+button.arrow:disabled { border-color: var(--line); color: var(--muted); background: var(--surface); opacity: .5; cursor: default; filter: none; }
+button.arrow.sm { width: 30px; height: 30px; }
 .vchip { font: inherit; font-weight: 600; font-size: 19px; line-height: 1; min-width: 50px; height: 34px; padding: 0 10px; border-radius: 99px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
 .vchip:hover { background: var(--accent-soft); }
 .vchip:disabled { cursor: progress; }
-.vchip[data-v="?"]:disabled { cursor: default; color: var(--muted); border-color: var(--line); background: var(--surface); }
+.vchip[data-v="?"]:disabled, .vchip[data-v="idle"]:disabled { cursor: default; color: var(--muted); border-color: var(--line); background: var(--surface); }
+.vchip .ico { display: block; width: 18px; height: 18px; margin: 0 auto; }
+.vchip[data-v="run"] { cursor: progress; }
 .vchip.yes { background: var(--yes); border-color: var(--yes); color: var(--surface); }
 .vchip.no { background: var(--no); border-color: var(--no); color: var(--surface); }
 .vchip.unk { background: var(--unk); border-color: var(--unk); color: var(--surface); }
@@ -110,6 +114,25 @@ button.stop:disabled { opacity: .55; cursor: default; background: var(--surface)
 .progress.err { color: var(--no); text-align: left; font-weight: 500; white-space: pre-wrap; }
 .progress .late, .dock .late { color: var(--unk); }
 #runPanel.stale .tree, #runPanel.stale .detail { opacity: .45; }
+
+/* ---------------------------------------------------------------- the left column and the two naive panels */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel.naive { gap: 6px; padding: 12px 18px 12px; }
+.panel.naive .head { align-items: center; }
+.panel.naive h2 { font-size: 16px; }
+.panel.naive h2 .amb { font-size: 14px; }
+.panel.naive .vchip { font-size: 15px; height: 28px; min-width: 42px; padding: 0 9px; }
+.panel.naive .vchip .ico { width: 16px; height: 16px; }
+.nstat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nstat:empty { display: none; }
+.nstat.err { color: var(--no); font-weight: 500; }
+.nstat .late { color: var(--unk); }
+.nmore { padding-top: 6px; }
+.nmore summary { font-size: 13.5px; }
+/* the naive searches' changes of state for a screen reader (#nvLive); the ticking status lines are not live */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* stale: the status line, the details and a verdict chip dim (the idle » has its own disabled look; a running … stays) */
+.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
 /* nothing under the run bar (after Clear, or a definition error): no divider and no empty strip */
 #runPanel:has(> #tree:empty):has(> #detail:empty) { padding-bottom: 6px; }
 #runPanel:has(> #tree:empty):has(> #detail:empty) .runbar { border-bottom-color: transparent; }
@@ -263,6 +286,9 @@ textarea.copybox { min-height: 60px; font-size: 12px; margin-top: 4px; }
 .v-finite { color: var(--yes); font-weight: 600; } .v-infinite { color: var(--no); font-weight: 600; } .v-open { color: var(--unk); font-weight: 600; }
 pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; }
 #syntax code { font-size: 12.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; }
+#syntax ul.syn { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+#syntax ul.syn code { color: var(--ink); white-space: nowrap; }
+#syntax ul.syn ul { margin: 3px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; list-style: circle; }
 
 /* ---------------------------------------------------------------- the dock */
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 10px; align-items: center; background: var(--surface);
@@ -270,7 +296,6 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
   padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .dock .t { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dock .t.err { color: var(--no); font-weight: 500; }
-.dock button.next, .dock button.stop { height: 30px; font-size: 13.5px; padding: 0 12px; min-width: 0; flex: none; }
 body.has-dock { padding-bottom: 64px; }
 
 @media (prefers-reduced-motion: reduce) { .panel, .vchip { transition: none; } }
@@ -278,6 +303,7 @@ html { touch-action: manipulation; }
 @media (pointer: coarse) { textarea, input[type="text"], .gutter { font-size: 16px; } }
 @media (max-width: 560px) {
   .panel { padding: 14px 12px 18px; }
+  .panel.naive { padding: 10px 12px 10px; }
   .acts { margin-right: -4px; }
   .runbar { margin: -14px -12px 0; padding: 12px 12px 8px; }
   th, td { padding: 4px 6px; }
@@ -286,6 +312,7 @@ html { touch-action: manipulation; }
 </style></head>
 <body>
 <main>
+  <div class="col">
   <section class="panel" id="inPanel" aria-labelledby="inTitle">
     <div class="head">
       <h2 id="inTitle">Orbit-finiteness <span class="amb">of ⟨Σ⟩</span></h2>
@@ -324,18 +351,83 @@ html { touch-action: manipulation; }
     <details id="syntax">
       <summary>Syntax</summary>
       <div class="body">
-        <pre class="syntax">orbit p 1            # a copy of 𝔸
-orbit D 2            # ordered pairs; "sym" for sets
-object A [a]         # objects, with parameters
-  p(x) | x != a      # members; a variable is any atom
-  D(a, *)            # * is any atom
-gen [a b] u : A(a) -> A(b)
-  p(b) -> D(b, a)    # first matching rule wins
-  p(x) -> p(x)</pre>
-        <p class="small">Without object lines there is one object, Q, and every generator is Q → Q. Groups: <code>triv</code>, <code>sym</code> or <code>gens 1,2,0;…</code>. Rules must cover the source and land in the target. <code>max-time N</code> sets the seconds per step. The names ⊥₁, ⊥₂, … and — are reserved.</p>
+        <ul class="syn">
+          <li><code>orbit D 2 sym</code>: an orbit of Q.
+            <ul>
+              <li>Needed: a name and a dimension (the tuples of that many distinct atoms; 0 is one point).</li>
+              <li>Optional, in either order: the group, <code>triv</code> (the default: ordered tuples), <code>sym</code> (sets) or <code>gens 1,2,0; …</code> (generated by these permutations of 0, …, dim − 1); and <code>as set</code> or <code>as tuple</code>, how points are written (default: set for <code>sym</code>, else tuple).</li>
+            </ul></li>
+          <li><code>object A [a b]</code>: an object, a subset of Q.
+            <ul>
+              <li>Needed: a name, then one or more member lines; the object is their union.</li>
+              <li>Optional: the parameters in brackets.</li>
+              <li>With no object lines there is one object, Q, and every generator is Q&nbsp;→&nbsp;Q; Q can always be named.</li>
+            </ul></li>
+          <li><code>D(a, x) | x != b</code>: a member line.
+            <ul>
+              <li>Needed: an orbit with one entry per dimension, in (&nbsp;) or {&nbsp;}; an entry is a parameter, <code>*</code> (any atom) or a variable (any other name, for any atom, a parameter included; no variable twice).</li>
+              <li>Optional: <code>| condition</code>.</li>
+              <li>The entries of a point are distinct atoms; on a <code>sym</code> orbit they match in any order. <code>D</code> alone is the whole orbit and <code>*</code> alone all of Q; neither takes a condition.</li>
+            </ul></li>
+          <li><code>gen [a b c] q : A(a, b) -> A(b, c)</code>: a generator.
+            <ul>
+              <li>Needed: its atoms in brackets (<code>[]</code> for none), then its rule lines.</li>
+              <li>Optional: a label (default g1, g2, …).</li>
+              <li>The type <code>: A(a, b) -> A(b, c)</code>: two objects, with parameters among the atoms. Needed once there are object lines; else optional (default Q&nbsp;→&nbsp;Q).</li>
+            </ul></li>
+          <li><code>D(a, x) -> D(b, x) | x != c</code>: a rule line.
+            <ul>
+              <li>Needed: a left and a right pattern. The left uses the generator's atoms and variables (no <code>*</code>, no variable twice); the right uses the generator's atoms and the left's variables.</li>
+              <li>Optional: <code>| condition</code>.</li>
+              <li>The first rule that applies wins; the rules must cover the source and land in the target.</li>
+            </ul></li>
+          <li>A condition, after the first <code>|</code> of a member or rule line:
+            <ul>
+              <li><code>x = a</code>, <code>x != a</code> (or <code>≠</code>).</li>
+              <li><code>(x, y) ~ (u, v) mod {a, b}</code>: the two tuples lie in one {a, b}-orbit, i.e. some automorphism of 𝔸 fixing a and b sends x to u and y to v.</li>
+              <li>Without <code>mod</code>: any automorphism. One name needs no parentheses: <code>x ~ y mod {a, b}</code>.</li>
+              <li>And: <code>x != a and y != a</code>, or with a comma, <code>x != a, y != a</code>.</li>
+              <li>Or: <code>x = a or x = b</code>, not a second <code>|</code>. Several member lines are also an or.</li>
+              <li>Not, and parentheses: <code>not (x = a and y = b)</code>.</li>
+              <li><code>not</code> binds tightest, then <code>and</code>, then <code>or</code>, then the comma: <code>x = a or x = b, y != a</code> reads (x = a or x = b) and y ≠ a.</li>
+              <li>The names: the parameters (or the generator's atoms) and the line's variables.</li>
+            </ul></li>
+          <li><code>max-time 60</code>: optional; the seconds per step before pausing while this definition is loaded (default: Options, 20).</li>
+          <li><code>#</code> starts a comment; indentation is free. Reserved: Q, the orbit names ⊥₁, ⊥₂, … and —, and the words and, or, not, mod.</li>
+        </ul>
+        <pre class="syntax">orbit p 1        # 𝔸
+orbit D 2        # ordered pairs
+object A [a b]
+  # {a, b}
+  p(x) | x = a or x = b
+  # the {a}-orbit of (a, b)
+  D(x, y) | (x, y) ~ (a, b) mod {a}
+gen [a b c] g : A(a, b) -> A(b, c)
+  p(a) -> p(b)
+  p(b) -> p(c)
+  D(a, y) -> D(b, c)
+
+# more conditions
+# D(x, y) | x != a, y != a
+# D(x, y) | not (x = a and y = b)
+# D(x, y) -> D(y, x) | x ~ y mod {a, b}</pre>
       </div>
     </details>
   </section>
+  <section class="panel naive" id="satPanel" data-state="idle" aria-labelledby="satTitle">
+    <div class="head"><h2 id="satTitle" title="Naive, not the proof's method: ⟨Σ⟩ listed by words of length 0, 1, 2, …, one record per orbit, until a level adds nothing.">Saturation <span class="amb">of ⟨Σ⟩</span></h2>
+      <button class="vchip" type="button" id="satChip" data-v="idle" aria-label="Run the naive searches"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="nstat" id="satStat"></div>
+    <details class="nmore" id="satMore" hidden><summary>Levels</summary><div class="body" id="satBody"></div></details>
+  </section>
+  <section class="panel naive" id="tlPanel" data-state="idle" aria-labelledby="tlTitle">
+    <div class="head"><h2 id="tlTitle" title="Naive, not the proof's method: the search of the remark beside Lemma 6. Every new endomorphism of the saturation, one per orbit, is tested by Definition 5 over supp X ⊆ A ⊆ supp f. If ⟨Σ⟩ is orbit-infinite, a trap or a leak turns up (Theorem 7).">Traps and leaks <span class="amb">in ⟨Σ⟩</span></h2>
+      <button class="vchip" type="button" id="tlChip" data-v="idle" aria-label="Run the naive searches"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="nstat" id="tlStat"></div>
+    <details class="nmore" id="tlMore" hidden><summary>Certificate</summary><div class="body" id="tlBody"></div></details>
+    <div class="sr" id="nvLive" aria-live="polite"></div>
+  </section>
+  </div>
 
   <section class="panel" id="runPanel" data-state="empty" aria-label="Steps">
     <div class="runbar" id="runbar">
@@ -344,11 +436,11 @@ gen [a b] u : A(a) -> A(b)
         <span class="where" id="where" data-sel="0" data-n="0"></span>
       </div>
       <div class="ctl">
-        <button class="act" type="button" id="b-prev" title="Previous step (←)" aria-label="Previous step"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="next" type="button" id="b-next">Next</button>
-        <button class="stop" type="button" id="b-halt" hidden>Stop</button>
+        <button class="arrow" type="button" id="b-prev" title="Previous step (←)" aria-label="Previous step"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="arrow fill" type="button" id="b-next" data-act="step" title="Next step (→)" aria-label="Next step"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="arrow stop" type="button" id="b-halt" title="Stop: the steps so far stay" aria-label="Stop" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg></button>
         <span class="grow"></span>
-        <button class="vchip" type="button" id="verdict" data-v="?">?</button>
+        <button class="vchip" type="button" id="verdict" data-v="?" title="Run to the end" aria-label="Run to the end"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="progress" id="progress" aria-live="polite"></div>
     </div>
@@ -356,7 +448,7 @@ gen [a b] u : A(a) -> A(b)
     <div class="detail" id="detail" aria-live="polite"></div>
   </section>
 </main>
-<div class="dock" id="dock" hidden><span class="t" id="dock-text"></span><button class="next" type="button" id="dock-next" hidden>Continue</button><button class="stop" type="button" id="dock-stop">Stop</button></div>
+<div class="dock" id="dock" hidden><span class="t" id="dock-text"></span><button class="arrow fill sm" type="button" id="dock-next" aria-label="Continue" title="Continue for 40 s" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="arrow stop sm" type="button" id="dock-stop" aria-label="Stop" title="Stop"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg></button></div>
 <script id="src-core">
 // ============================================================================
 //  core.js — finitely supported sets and functions over the equality atoms.
@@ -1135,7 +1227,12 @@ if (typeof module !== 'undefined') module.exports = Canon2;
 //      r(x) | x != p            x is a variable: any atom, unless excluded
 //      r(p)   s(*, x)   r       * is any atom; an orbit name alone is the whole orbit
 //    gen [a b c] LABEL : SRC(a) -> TGT(b)
-//      LHS -> RHS [| x != b]    first matching rule wins; a variable is any atom
+//      LHS -> RHS [| COND]      first matching rule wins; a variable is any atom
+//
+//  A condition (after the first "|" of a member or rule line; spec/round2.md §1):
+//    x = y   x != y   x ≠ y   (s1, …, sk) ~ (t1, …, tk) [mod {m1, …, mn}]
+//  combined by not (¬), and (∧), or (∨) and parentheses; a comma is an and that
+//  binds loosest.  "~ mod M": the tuples lie in one M-orbit of the equality atoms.
 //
 //  Without object declarations there is one object, Q itself, and every
 //  generator is Q -> Q (the monoid case).  Q may always be used as an object.
@@ -1148,6 +1245,153 @@ const DSL = (() => {
   'use strict';
   const C = (typeof Core !== 'undefined') ? Core : require('./core.js');
 
+  // ---------------------------------------------------------------- conditions
+  //   conds   := disj (',' disj)*                  a comma: and, binding loosest
+  //   disj    := conj (('or' | '∨') conj)*
+  //   conj    := unary (('and' | '∧') unary)*
+  //   unary   := ('not' | '¬') unary | primary
+  //   primary := tuple '~' tuple ['mod' set]       when a tuple followed by '~' starts here
+  //            | NAME ('=' | '!=' | '≠') NAME
+  //            | '(' conds ')'
+  //   tuple   := '(' NAME (',' NAME)* ')' | NAME
+  //   set     := '{' [NAME (',' NAME)*] '}'
+  // The AST: {op: 'eq'|'ne', a, b} | {op: 'sim', s: [names], t: [names], mod: [names]}
+  //        | {op: 'not', c} | {op: 'and'|'or', cs: [conds]}   (a single operand is not wrapped)
+  const KEYWORDS = new Set(['and', 'or', 'not', 'mod']);
+  const TOK = /\s*(?:(!=|≠|=|~|\(|\)|\{|\}|,|¬|∧|∨)|([^\s(){},=!≠~¬∧∨|]+)|(\S))/y;
+  function tokenize(s, lineNo) {
+    const out = []; TOK.lastIndex = 0;
+    for (;;) {
+      const at = TOK.lastIndex;
+      if (/^\s*$/.test(s.slice(at))) break;
+      const m = TOK.exec(s);
+      if (!m) break;
+      if (m[3] === '|') throw new Error(`line ${lineNo}: write "or" inside a condition, not a second "|"`);
+      if (m[3] !== undefined) throw new Error(`line ${lineNo}: cannot read the condition at "${s.slice(at).trim()}"`);
+      if (m[1] !== undefined) out.push({ t: m[1], at });
+      else out.push(KEYWORDS.has(m[2]) ? { t: m[2], at } : { t: 'NAME', v: m[2], at });
+    }
+    return out;
+  }
+  function parseCond(text, lineNo) {
+    const src = String(text);
+    if (!src.trim()) throw new Error(`line ${lineNo}: nothing after "|": write a condition, e.g. x != a`);
+    const T = tokenize(src, lineNo);
+    let i = 0;
+    const peek = (k = 0) => T[i + k] ? T[i + k].t : null;
+    const near = () => T[i] ? src.slice(T[i].at).trim() : 'the end';
+    const fail = msg => { throw new Error(`line ${lineNo}: ${msg}`); };
+    const early = () => fail('the condition ends too early');
+    const name = () => {
+      if (peek() === 'NAME') { const v = T[i++].v; if (v === '*') fail('* cannot appear in a condition; name the entry'); return v; }
+      if (!T[i]) early();
+      fail(`expected a name at "${near()}"`);
+    };
+    // a tuple followed by ~ starts here?
+    const tupleAhead = () => {
+      if (peek() === 'NAME') return peek(1) === '~';
+      if (peek() !== '(' || peek(1) !== 'NAME') return false;
+      let k = 2;
+      while (peek(k) === ',') { if (peek(k + 1) !== 'NAME') return false; k += 2; }
+      return peek(k) === ')' && peek(k + 1) === '~';
+    };
+    const tuple = () => {   // after tupleAhead, or after '~'
+      if (peek() === 'NAME') return [name()];
+      if (peek() !== '(') { if (!T[i]) early(); fail(`expected a tuple after ~ at "${near()}"`); }
+      i++; const out = [name()];
+      while (peek() === ',') { i++; out.push(name()); }
+      if (peek() !== ')') fail('a "(" is not closed in the condition');
+      i++;
+      return out;
+    };
+    const set = () => {
+      if (peek() !== '{') fail('write the atoms after mod in braces, e.g. mod {a, b}');
+      i++; const out = [];
+      if (peek() !== '}') {
+        out.push(name());
+        for (;;) {
+          if (peek() === ',') { i++; out.push(name()); continue; }
+          if (peek() === 'NAME') fail('separate the atoms after mod with commas, e.g. mod {a, b}');
+          break;
+        }
+      }
+      if (peek() !== '}') fail('a "{" is not closed in the condition');
+      i++;
+      return out;
+    };
+    const conds = () => { const cs = [disj()]; while (peek() === ',') { i++; cs.push(disj()); } return cs.length === 1 ? cs[0] : { op: 'and', cs }; };
+    const disj = () => { const cs = [conj()]; while (peek() === 'or' || peek() === '∨') { i++; cs.push(conj()); } return cs.length === 1 ? cs[0] : { op: 'or', cs }; };
+    const conj = () => { const cs = [unary()]; while (peek() === 'and' || peek() === '∧') { i++; cs.push(unary()); } return cs.length === 1 ? cs[0] : { op: 'and', cs }; };
+    const unary = () => { if (peek() === 'not' || peek() === '¬') { i++; return { op: 'not', c: unary() }; } return primary(); };
+    const primary = () => {
+      if (tupleAhead()) {
+        const s = tuple(); i++;   // '~'
+        const t = tuple();
+        if (s.length !== t.length) fail(`(${s.join(', ')}) and (${t.join(', ')}) have different lengths`);
+        let mod = [];
+        if (peek() === 'mod') { i++; mod = set(); }
+        return { op: 'sim', s, t, mod };
+      }
+      if (peek() === '(') {
+        // "( NAME (, NAME)* )" with no ~ after it (tupleAhead said no): a tuple, never a condition
+        let k = 1;
+        if (peek(k) === 'NAME') {
+          k++; while (peek(k) === ',' && peek(k + 1) === 'NAME') k += 2;
+          if (peek(k) === ')') fail(`expected ~ after "${src.slice(T[i].at, T[i + k].at + 1).trim()}"`);
+        }
+        i++; const c = conds();
+        if (peek() !== ')') fail(peek() === null ? 'a "(" is not closed in the condition' : `expected ")" at "${near()}"`);
+        i++; return c;
+      }
+      if (peek() === 'NAME') {
+        const a = name(); const op = peek();
+        if (op !== '=' && op !== '!=' && op !== '≠') fail(`expected =, != or ~ after "${a}"`);
+        i++; const b = name();
+        return { op: op === '=' ? 'eq' : 'ne', a, b };
+      }
+      if (peek() === ')') fail('unexpected ")" in the condition');
+      if (!T[i]) early();
+      fail(`cannot read the condition at "${near()}"`);
+    };
+    const c = conds();
+    if (i < T.length) fail(T[i].t === ')' ? 'unexpected ")" in the condition' : `unexpected "${near()}" after the condition`);
+    return c;
+  }
+  // the names a condition uses
+  function condNames(c, out = new Set()) {
+    if (!c) return out;
+    switch (c.op) {
+      case 'eq': case 'ne': out.add(c.a); out.add(c.b); break;
+      case 'sim': for (const n of [...c.s, ...c.t, ...c.mod]) out.add(n); break;
+      case 'not': condNames(c.c, out); break;
+      case 'and': case 'or': for (const d of c.cs) condNames(d, out); break;
+    }
+    return out;
+  }
+  // the truth of c under val: name -> atom id (equal ids are the same atom; null c is true).
+  // (s) ~ (t) mod M: some automorphism fixing M pointwise sends each s_i to t_i, which holds iff
+  // for all i, j and m in M: s_i = s_j ⇔ t_i = t_j, and s_i = m ⇔ t_i = m.
+  function evalCond(c, val) {
+    if (!c) return true;
+    switch (c.op) {
+      case 'eq': return val(c.a) === val(c.b);
+      case 'ne': return val(c.a) !== val(c.b);
+      case 'not': return !evalCond(c.c, val);
+      case 'and': return c.cs.every(d => evalCond(d, val));
+      case 'or': return c.cs.some(d => evalCond(d, val));
+      case 'sim': {
+        const s = c.s.map(val), t = c.t.map(val), M = c.mod.map(val);
+        for (let i = 0; i < s.length; i++) {
+          for (let j = 0; j < s.length; j++) if ((s[i] === s[j]) !== (t[i] === t[j])) return false;
+          for (const m of M) if ((s[i] === m) !== (t[i] === m)) return false;
+        }
+        return true;
+      }
+    }
+    throw new Error('evalCond: unknown op ' + c.op);
+  }
+  const reserved = (n, lineNo) => { if (KEYWORDS.has(n)) throw new Error(`line ${lineNo}: "${n}" is reserved (and, or, not and mod are words of conditions)`); };
+
   function parse(text) {
     const lines = text.split(/\r?\n/);
     const orbits = [], objects = [], gens = [], opts = {}, warnings = [];
@@ -1158,11 +1402,11 @@ const DSL = (() => {
       if (!m) throw new Error(`line ${lineNo}: cannot read the pattern "${s}"`);
       return { name: m[1], args: m[2] ? m[2].split(',').map(x => x.trim()).filter(Boolean) : null };
     };
-    const parseConds = (raw, lineNo) => raw ? raw.split(',').map(c => {
-      const cm = c.trim().match(/^(\S+)\s*(!=|≠)\s*(\S+)$/);
-      if (!cm) throw new Error(`line ${lineNo}: cannot read the condition "${c.trim()}" (write x != a)`);
-      return [cm[1], cm[3]];
-    }) : [];
+    // a member or rule line: the part before its first "|", and the condition after it (null: none)
+    const splitBar = (line, lineNo) => {
+      const k = line.indexOf('|');
+      return k < 0 ? { head: line, cond: null } : { head: line.slice(0, k), cond: parseCond(line.slice(k + 1), lineNo) };
+    };
     lines.forEach((raw, i) => {
       const lineNo = i + 1;
       const line = raw.replace(/#.*$/, '').trim();
@@ -1201,15 +1445,16 @@ const DSL = (() => {
       }
       else if ((m = line.match(/^max-time\s+(\d+)/))) opts.stepSeconds = +m[1];
       else if (line.match(/^no-separation/)) warnings.push(`line ${lineNo}: "no-separation" ignored: option of the old procedure`);
-      else if (line.includes('->')) {
+      else if (line.split('|')[0].includes('->')) {
         if (!cur || cur.kind !== 'gen') throw new Error(`line ${lineNo}: a rule must follow a gen line`);
-        const [lhsRaw, rhsAll] = line.split('->');
-        const [rhsRaw, condRaw] = rhsAll.split('|');
-        cur.rules.push({ lhs: parsePat(lhsRaw, lineNo), rhs: parsePat(rhsRaw, lineNo), conds: parseConds(condRaw, lineNo), lineNo, text: line });
+        const { head, cond } = splitBar(line, lineNo);
+        const [lhsRaw, rhsRaw] = head.split('->');
+        cur.rules.push({ lhs: parsePat(lhsRaw, lineNo), rhs: parsePat(rhsRaw, lineNo), cond, lineNo, text: line });
       } else if (cur && cur.kind === 'object') {
-        const [patRaw, condRaw] = line.split('|');
-        const p = patRaw.trim() === '*' || patRaw.trim() === 'all' ? { name: '*', args: null } : parsePat(patRaw, lineNo);
-        cur.members.push({ pat: p, conds: parseConds(condRaw, lineNo), lineNo, text: line });
+        const { head, cond } = splitBar(line, lineNo);
+        const p = head.trim() === '*' || head.trim() === 'all' ? { name: '*', args: null } : parsePat(head, lineNo);
+        if (cond && p.args === null) throw new Error(`line ${lineNo}: name the entries to add a condition, e.g. "D(x, y) | x != a"`);
+        cur.members.push({ pat: p, cond, lineNo, text: line });
       } else throw new Error(`line ${lineNo}: cannot read "${line}"`);
     });
     if (!orbits.length) throw new Error('no orbit declared: start with a line such as "orbit p 1"');
@@ -1242,10 +1487,11 @@ const DSL = (() => {
 
     // ---- objects
     const objDecls = new Map();
-    objDecls.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, conds: [] }], lineNo: 0, implicit: true });
+    objDecls.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, cond: null }], lineNo: 0, implicit: true });
     for (const o of parsed.objects) {
       if (objDecls.has(o.name)) throw new Error(`line ${o.lineNo}: object ${o.name} is declared twice`);
       if (new Set(o.params).size !== o.params.length) throw new Error(`line ${o.lineNo}: repeated parameter`);
+      for (const p of o.params) reserved(p, o.lineNo);
       if (!o.members.length) throw new Error(`object ${o.name} (line ${o.lineNo}) has no members; list its points, e.g. "p(x)"`);
       for (const mb of o.members) {
         if (mb.pat.name === '*') continue;
@@ -1255,6 +1501,8 @@ const DSL = (() => {
         if (mb.pat.args.length !== orb.dim) throw new Error(`line ${mb.lineNo}: orbit ${orb.name} has dimension ${orb.dim}, got ${mb.pat.args.length} entries`);
         const vars = mb.pat.args.filter(a => a !== '*' && !o.params.includes(a));
         if (new Set(vars).size !== vars.length) throw new Error(`line ${mb.lineNo}: repeated variable`);
+        for (const v of vars) reserved(v, mb.lineNo);
+        for (const z of condNames(mb.cond)) if (!o.params.includes(z) && !vars.includes(z)) throw new Error(`line ${mb.lineNo}: unknown name "${z}" in the condition`);
       }
       objDecls.set(o.name, o);
     }
@@ -1270,7 +1518,7 @@ const DSL = (() => {
           if (orb.index !== k.o) continue;
           for (const { bind } of matches(orb, mb.pat.args, k.t, isAtom, n => pmap.get(n))) {
             const val = n => pmap.has(n) ? pmap.get(n) : bind.get(n);
-            if (mb.conds.every(([x, y]) => val(x) !== val(y))) return true;
+            if (evalCond(mb.cond, val)) return true;
           }
         }
         return false;
@@ -1289,6 +1537,7 @@ const DSL = (() => {
     const gens = parsed.gens.map((g, gi) => {
       const suppIds = g.supp.map(atomId);
       if (new Set(suppIds).size !== suppIds.length) throw new Error(`line ${g.lineNo}: repeated atom in [${g.supp.join(' ')}]`);
+      for (const a of g.supp) reserved(a, g.lineNo);
       const suppSet = new Set(g.supp);
       const label = g.label || ('g' + (gi + 1));
       const typ = p => {
@@ -1320,8 +1569,9 @@ const DSL = (() => {
         if (r.lhs.args.includes('*')) throw new Error(`line ${r.lineNo}: use a variable instead of * in rules`);
         const lvars = r.lhs.args.filter(a => !suppSet.has(a));
         if (new Set(lvars).size !== lvars.length) throw new Error(`line ${r.lineNo}: repeated variable on the left`);
+        for (const v of lvars) reserved(v, r.lineNo);
         for (const a of r.rhs.args) if (!suppSet.has(a) && !lvars.includes(a)) throw new Error(`line ${r.lineNo}: "${a}" on the right is neither an atom of the generator nor a variable of the left`);
-        for (const [x, y] of r.conds) for (const z of [x, y]) if (!suppSet.has(z) && !lvars.includes(z)) throw new Error(`line ${r.lineNo}: unknown name "${z}" in the condition`);
+        for (const z of condNames(r.cond)) if (!suppSet.has(z) && !lvars.includes(z)) throw new Error(`line ${r.lineNo}: unknown name "${z}" in the condition`);
         return { ...r, lo, ro };
       });
       const table = new Map();
@@ -1333,7 +1583,7 @@ const DSL = (() => {
           if (r.lo.index !== k.o) continue;
           for (const { bind } of matches(orb, r.lhs.args, k.t, n => suppSet.has(n), n => atomIds.get(n))) {
             const val = n => suppSet.has(n) ? atomIds.get(n) : bind.get(n);
-            if (r.conds.some(([x, y]) => val(x) === val(y))) continue;
+            if (!evalCond(r.cond, val)) continue;
             const rt = r.rhs.args.map(val);
             if (new Set(rt).size !== rt.length) throw new Error(`line ${r.lineNo}: the rule produces a repeated atom on ${R(k)}`);
             results.push({ o: r.ro.index, t: rt });
@@ -1363,7 +1613,7 @@ const DSL = (() => {
     return { space, atomNames, objects, gens, opts: parsed.opts, warnings: (parsed.warnings || []).slice(), D };
   }
 
-  return { parse, build };
+  return { parse, build, parseCond, condNames, evalCond, KEYWORDS };
 })();
 if (typeof module !== 'undefined') module.exports = DSL;
 
@@ -3394,17 +3644,44 @@ if (typeof module !== 'undefined') module.exports = Engine;
 const Conc = (() => {
   'use strict';
 
+  // a condition's parsed form (DSL.parse; spec/round2.md §1.3) is plain data
+  const copyCond = c => c ? JSON.parse(JSON.stringify(c)) : null;
+  // the truth of a condition under val: name -> atom (null: no condition, true).  Written apart from
+  // dsl.js's evaluator: (s1..sk) ~ (t1..tk) mod M holds iff the pairs (s_i, t_i) and (m, m) for m in M
+  // form a partial injection (one image per atom, one preimage per atom), which then extends to a
+  // permutation of the atoms fixing M and sending each s_i to t_i.
+  function holds(c, val) {
+    if (c === null || c === undefined) return true;
+    if (c.op === 'eq') return val(c.a) === val(c.b);
+    if (c.op === 'ne') return val(c.a) !== val(c.b);
+    if (c.op === 'not') return !holds(c.c, val);
+    if (c.op === 'and') { for (const d of c.cs) if (!holds(d, val)) return false; return true; }
+    if (c.op === 'or') { for (const d of c.cs) if (holds(d, val)) return true; return false; }
+    if (c.op === 'sim') {
+      const fwd = new Map(), bwd = new Map();
+      const pair = (x, y) => {
+        if (fwd.has(x) && fwd.get(x) !== y) return false;
+        if (bwd.has(y) && bwd.get(y) !== x) return false;
+        fwd.set(x, y); bwd.set(y, x); return true;
+      };
+      for (const m of c.mod) if (!pair(val(m), val(m))) return false;
+      for (let i = 0; i < c.s.length; i++) if (!pair(val(c.s[i]), val(c.t[i]))) return false;
+      return true;
+    }
+    throw new Error('concrete: unknown condition ' + c.op);
+  }
+
   function load(parsed) {
     const orbits = new Map();
     for (const o of parsed.orbits) orbits.set(o.name, { name: o.name, dim: o.dim, group: o.group.map(g => g.slice()) });
     const objects = new Map();
-    objects.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, conds: [] }] });
-    for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, conds: m.conds.map(c => c.slice()) })) });
+    objects.set('Q', { name: 'Q', params: [], members: [{ pat: { name: '*', args: null }, cond: null }] });
+    for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, cond: copyCond(m.cond) })) });
     const gens = parsed.gens.map((g, i) => ({
       i, label: g.label || ('g' + (i + 1)), supp: g.supp.slice(),
       src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : [] } : { name: 'Q', args: [] },
       tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : [] } : { name: 'Q', args: [] },
-      rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, conds: r.conds.map(c => c.slice()) })),
+      rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, cond: copyCond(r.cond) })),
     }));
     const maxDim = Math.max(0, ...[...orbits.values()].map(o => o.dim));
     return { orbits, objects, gens, maxDim };
@@ -3454,7 +3731,7 @@ const Conc = (() => {
       const pargs = mb.pat.args === null ? Array(o.dim).fill('*') : mb.pat.args;
       for (const bind of matchPat(o, pargs, p.t, fixed)) {
         const val = n => fixed.has(n) ? fixed.get(n) : bind.get(n);
-        if (mb.conds.every(([x, y]) => val(x) !== val(y))) return true;
+        if (holds(mb.cond, val)) return true;
       }
     }
     return false;
@@ -3476,7 +3753,7 @@ const Conc = (() => {
       const results = [];
       for (const bind of matchPat(o, r.lhs.args, p.t, asg)) {
         const val = n => asg.has(n) ? asg.get(n) : bind.get(n);
-        if (r.conds.some(([x, y]) => val(x) === val(y))) continue;
+        if (!holds(r.cond, val)) continue;
         results.push(point(C, r.rhs.name, r.rhs.args.map(val)));
       }
       if (results.length) {
@@ -3622,7 +3899,7 @@ const Conc = (() => {
     return { count: maps.size, maps: [...maps.values()], pool, skipped: false };
   }
 
-  return { load, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, poolClosure, pointsOver };
+  return { load, holds, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, poolClosure, pointsOver };
 })();
 if (typeof module !== 'undefined') module.exports = Conc;
 
@@ -4335,6 +4612,281 @@ const Serial = (() => {
 if (typeof module !== 'undefined') module.exports = Serial;
 
 </script>
+<script id="src-naive">
+// ============================================================================
+//  naive.js — the two naive panels (round2.md §5): not the proof's method.
+//
+//    run(ctx, G, opts)   a generator: ⟨G⟩ saturated level by level (words over G of
+//                        length 0, 1, 2, …, one record per orbit), every new
+//                        endomorphism tested by Definition 5 over supp X ⊆ A ⊆ supp f
+//                        (the remark beside Lemma 6). It ends
+//                          closed     a level adds nothing
+//                          trap/leak  the first hit (at the least level with one),
+//                                     re-checked (verify.js) and checked concretely
+//                                     (concrete.js)
+//                          open       a limit (memory, records, word length, canonical
+//                                     form; the tests' deadline opts.ms)
+//                          error      an exception, or a witness that fails Definition 5
+//                        It yields {ev:'progress', p} at most every 250 ms (per
+//                        placement and inside each test) and {ev:'level', row} at the
+//                        end of each level.
+//    trapSearch(R, m, tk)   Nom.isTrapSearch as a generator, ticking per (A, x)
+//    workerMain(self)    start / stop / resume (the page's naive worker)
+//
+//  G is any generating set (the page passes ctx.input): words are over G and are
+//  expanded to the input only for the checks and the display.
+// ============================================================================
+const Naive = (() => {
+  'use strict';
+  const C = (typeof Core !== 'undefined') ? Core : require('./core.js');
+  const O = (typeof Obj !== 'undefined') ? Obj : require('./objects.js');
+  const N = (typeof Nom !== 'undefined') ? Nom : require('./nominal.js');
+  const E = (typeof Engine !== 'undefined') ? Engine : require('./engine.js');
+  const lazyV = () => (typeof Verify !== 'undefined') ? Verify : require('./verify.js');
+  const lazyConc = () => (typeof Conc !== 'undefined') ? Conc : require('./concrete.js');
+  const lazyDSL = () => (typeof DSL !== 'undefined') ? DSL : require('./dsl.js');
+  const lazySerial = () => (typeof Serial !== 'undefined') ? Serial : require('./serial.js');
+
+  // memory: MB of data by the engine's estimate (engine.js recBytes, memUsed); records in the store; letters of a word
+  const LIMITS = { memory: 500, storeRecords: 250000, wordLetters: 200000 };
+  const TICK = 250;
+
+  const maxArr = a => { let m = 0; for (const x of a) if (x > m) m = x; return m; };
+  const atomsOfPt = p => p ? p.t.filter(e => e > 0) : [];
+  const wordBytes = w => { let b = 0; if (w) for (const l of w) b += E.MEM.letter + 8 * l.atoms.length; return b; };
+  function openStop(message) { const e = new Error(message); e.open = true; return e; }
+
+  // Definition 5 over supp X ⊆ A ⊆ supp f: N.isTrapSearch line for line (T by size, then the keys), with the same
+  // result (the first trap and the first leak); tk() is ticked before each pair (T, x)
+  function* trapSearch(R, m, tk) {
+    const sp = R.space;
+    if (!O.isLoop(m)) return { trap: null, leak: null };
+    const X = m.src;
+    const C0 = O.uniqSorted(m.gsupp.slice());
+    const AX = new Set(X.args);
+    const extraAtoms = C0.filter(a => !AX.has(a));
+    const keys = C.keysIn(sp, O.instance(R, X).W, O.uniqSorted([...C0, ...O.instance(R, X).W.supp]));
+    let trap = null, leak = null;
+    for (const T of C.subsetsBySize(extraAtoms)) {
+      const A = [...X.args, ...T];
+      for (const k of keys) {
+        if (tk) yield* tk();
+        if (!trap && N.trapAt(R, m, k, A).ok) trap = { x: k, A: O.uniqSorted(A.slice()) };
+        if (!leak && N.leakAt(R, m, k, A).ok) leak = { x: k, A: O.uniqSorted(A.slice()) };
+        if (trap && leak) return { trap, leak };
+      }
+    }
+    return { trap, leak };
+  }
+
+  // opts: {limits, ms (a compute-time deadline, for the tests), live (an object kept up to date with the progress
+  // fields, for the worker's paused report), onTest(m, s) (each Definition 5 test, for the tests)}
+  function* run(ctx, G, opts) {
+    opts = opts || {};
+    const L = Object.assign({}, LIMITS, opts.limits || {});
+    const R = ctx.R;
+    const live = opts.live || {};
+    // the compute clock: the time spent between being resumed and yielding (pauses excluded)
+    let spent = 0, seg = Date.now(), lastTick = Date.now();
+    const computeMs = () => spent + (Date.now() - seg);
+    const store = O.mkStore('⟨' + (G.label || 'Σ') + '⟩');
+    const levels = [];
+    let level = 0, levelNew = 0, tests = 0, levelTests = 0, testMs = 0, compositions = 0;
+    const prog = () => {
+      const p = { level, orbits: store.reps.length, levelNew, tests, compositions, ms: computeMs() };
+      Object.assign(live, p);
+      return p;
+    };
+    function* pause(ev) {                 // a yield that the compute clock does not count
+      spent += Date.now() - seg;
+      yield ev;
+      seg = Date.now();
+    }
+    function* tick() {
+      if (opts.ms && computeMs() > opts.ms) throw openStop('not finished within the limit: time');
+      const now = Date.now();
+      if (now - lastTick > TICK) { lastTick = now; yield* pause({ ev: 'progress', p: prog() }); lastTick = Date.now(); }
+    }
+    function charge(rec) {
+      if (ctx.stats) ctx.stats.records++;
+      if (store.reps.length > L.storeRecords) throw openStop(`not finished within the limit: more than ${L.storeRecords} orbit records in one store (${store.label})`);
+      rec.bytes = E.MEM.rec + E.MEM.row * rec.m.F.table.size + rec.key.length + wordBytes(rec.word);
+      ctx.mem += rec.bytes;
+      if (E.memUsed(ctx) > L.memory * 1048576) throw openStop(`not finished within the limit: more than ${L.memory} MB of data (estimated)`);
+    }
+    const common = () => ({ level, orbits: store.reps.length, levels: levels.map(r => Object.assign({}, r)), tests, testMs, compositions, ms: computeMs() });
+    function* rowDone(n, nNew) {
+      const row = { n, new: nNew, orbits: store.reps.length, tests: levelTests };
+      levels.push(row); levelTests = 0;
+      Object.assign(live, prog());
+      yield* pause({ ev: 'level', row: Object.assign({}, row) });
+    }
+
+    // the certificate of a hit: x made concrete above every atom of the morphism, its word and A; Definition 5
+    // at (x, A); the re-check and the concrete check of engine.js VERIFY
+    function* certificate(r, s) {
+      const label = s.trap ? 'trap' : 'leak';
+      const w = s[label];
+      let next = Math.max(maxArr(r.m.U), O.wordMax(r.word), maxArr(atomsOfPt(w.x)), maxArr(w.A), s.leak ? maxArr(atomsOfPt(s.leak.x)) : 0) + 1;
+      const fx = C.freshen(w.x, null, next); next = fx.next;
+      const x = fx.p, A = w.A.slice();
+      let also = null;
+      if (label === 'trap' && s.leak) { const fl = C.freshen(s.leak.x, null, next); next = fl.next; also = { x: fl.p, A: s.leak.A.slice() }; }
+      const def5 = label === 'trap' ? N.trapAt(R, r.m, x, A) : N.leakAt(R, r.m, x, A);
+      if (!def5.ok) return { kind: 'error', reason: 'the witness fails Definition 5' };
+      if (also && !N.leakAt(R, r.m, also.x, also.A).ok) return { kind: 'error', reason: 'the leak\'s witness fails Definition 5' };
+      const cert = { label, m: r.m, word: r.word, x, A };
+      const checks = {};
+      let word = null;
+      try {
+        const wIn = O.toInput(G, r.word, next);
+        word = E.inputLetters(ctx, wIn, Math.max(next, O.wordMax(wIn) + 1));
+      } catch (e) {
+        const it = { label: 'the word over the input: ' + (e.message || e), ok: false };
+        return { kind: label, cert, also, checks: { recheck: { ok: false, items: [it] }, concrete: { ok: false, items: [it] } } };
+      }
+      const cj = { label, F: r.m.F, src: O.instance(R, r.m.src).W, tgt: O.instance(R, r.m.tgt).W, word, x, A };
+      try { const rc = yield* lazyV().trapLeak(ctx.built, cj, () => tick()); checks.recheck = { ok: !!rc.ok, items: rc.items }; }
+      catch (e) { if (e && e.open) throw e; checks.recheck = { ok: false, items: [{ label: 'the re-check stopped: ' + (e.message || e), ok: false }] }; }
+      try {
+        const K = lazyConc();
+        const Cc = K.load(lazyDSL().parse(ctx.opts.dsl));
+        const res = K.checkCert(Cc, { word, x: K.point(Cc, ctx.space.orbits[x.o].name, x.t), A });
+        checks.concrete = { ok: !!(res.ok && (label === 'trap' ? res.trap : res.leak)), items: res.items };
+      } catch (e) { checks.concrete = { ok: false, items: [{ label: 'the concrete check stopped: ' + (e.message || e), ok: false }] }; }
+      return { kind: label, cert, also, checks };
+    }
+
+    try {
+      // level 0: the identities of the objects of G
+      for (const X of N.objectsOf(R, G)) {
+        const cn = O.normM(R, O.identity(R, X));
+        if (store.index.has(cn.key)) continue;
+        const rec = O.addNormalized(R, store, O.identity(R, X), cn, {});
+        rec.word = [];
+        charge(rec);
+      }
+      let frontier = store.reps.slice();
+      levelNew = frontier.length;
+      yield* rowDone(0, frontier.length);
+      for (let n = 1; ; n++) {
+        level = n; levelNew = 0;
+        const next = [];
+        for (const rec of frontier) for (const gen of G.gens) {
+          if (gen.m.src.T !== rec.m.tgt.T) continue;
+          for (const phi of O.placementsAfter(R, gen.m, rec.m.tgt, rec.m.U)) {
+            yield* tick();
+            const h = O.composeM(R, rec.m, O.renameM(R, gen.m, phi));
+            compositions++;
+            if (ctx.stats) ctx.stats.compositions++;
+            const cn = O.normM(R, h);
+            if (store.index.has(cn.key)) continue;
+            const word = O.joinWords(rec.word, rec.k, [O.letterOf(gen)], phi);
+            if (word.length > L.wordLetters) throw openStop(`not finished within the limit: a word of more than ${L.wordLetters} letters`);
+            const r = O.addNormalized(R, store, h, cn, {});
+            r.word = O.renameWord(word, r.mp, r.k);
+            charge(r);
+            next.push(r); levelNew = next.length;
+            if (O.isLoop(r.m) && !O.isId(R, r.m)) {
+              tests++; levelTests++;
+              const t0 = computeMs();
+              const s = yield* trapSearch(R, r.m, tick);
+              testMs += computeMs() - t0;
+              if (opts.onTest) opts.onTest(r.m, s, r);
+              if (s.trap || s.leak) {
+                const c = yield* certificate(r, s);
+                return Object.assign(common(), c);
+              }
+            }
+          }
+        }
+        yield* rowDone(n, next.length);
+        if (!next.length) return Object.assign(common(), { kind: 'closed' });
+        frontier = next;
+      }
+    } catch (e) {
+      const open = !!(e && (e.open || e.name === 'CanonLimit'));
+      return Object.assign(common(), { kind: open ? 'open' : 'error', reason: String((e && e.message) || e) });
+    }
+  }
+
+  // ------------------------------------------------------------ the worker
+  // {cmd:'start', dsl, limits?} · {cmd:'stop'} · {cmd:'resume'}  →  started, progress, level, paused, done, error
+  function workerMain(self) {
+    const post = m => self.postMessage(m);
+    let ctx = null, it = null, G = null, running = false, finished = false, timer = null, live = {}, dsl = '';
+    const clear = () => { if (timer) clearTimeout(timer); timer = null; };
+    function serialise(r) {
+      const S = lazySerial();
+      const out = Object.assign({}, r);
+      if (r.cert) {
+        const at = { node: null, list: 'naive' };
+        const ci = S.conv(ctx, at, { $cert: r.cert, $G: G });
+        if (ci.morph && ci.morph.rowsRef) {
+          const d = S.detail(ctx, ci.morph.rowsRef);
+          ci.morph.rows = d ? d.rows : [];
+          if (ci.wordInput && ci.wordInput.full === undefined && d && d.word !== undefined) ci.wordInput.full = d.word;
+          delete ci.morph.rowsRef;
+        }
+        delete ci.step;
+        out.cert = ci;
+      }
+      if (r.also) out.also = { x: S.conv(ctx, {}, { $p: r.also.x }), A: S.conv(ctx, {}, { $a: r.also.A }) };
+      if (r.checks) out.checks = { recheck: r.checks.recheck ? { ok: r.checks.recheck.ok, items: (r.checks.recheck.items || []).map(i => ({ label: i.label, ok: i.ok })) } : null,
+        concrete: r.checks.concrete ? { ok: r.checks.concrete.ok, items: (r.checks.concrete.items || []).map(i => ({ label: i.label, ok: i.ok })) } : null };
+      return JSON.parse(JSON.stringify(out));
+    }
+    function loop() {
+      timer = null;
+      if (!it || finished || !running) return;
+      try {
+        for (;;) {
+          const r = it.next();
+          if (r.done) {
+            finished = true; running = false;
+            post({ type: 'done', r: serialise(r.value) });
+            ctx = null; it = null;
+            return;
+          }
+          const e = r.value;
+          if (e.ev === 'progress') { post({ type: 'progress', p: e.p }); timer = setTimeout(loop, 0); return; }
+          if (e.ev === 'level') post({ type: 'level', row: e.row });
+        }
+      } catch (err) {
+        finished = true; running = false;
+        post({ type: 'error', message: 'internal: ' + String((err && err.message) || err) });
+      }
+    }
+    self.onmessage = e => {
+      const m = e.data || {};
+      try {
+        if (m.cmd === 'start') {
+          clear(); finished = false; running = false; live = {};
+          dsl = String(m.dsl || '');
+          const D = lazyDSL();
+          const built = D.build(D.parse(dsl));
+          const lim = Object.assign({}, LIMITS, m.limits || {});
+          ctx = E.makeCtx(built, { dsl, limits: { memory: lim.memory, storeRecords: lim.storeRecords, wordLetters: lim.wordLetters } });
+          G = ctx.input;
+          it = run(ctx, G, { limits: lim, live });
+          post({ type: 'started', info: { gens: G.gens.length, objects: N.objectsOf(ctx.R, G).length } });
+          running = true;
+          timer = setTimeout(loop, 0);
+        } else if (m.cmd === 'stop') {
+          clear(); running = false;
+          post({ type: 'paused', p: Object.assign({}, live) });
+        } else if (m.cmd === 'resume') {
+          if (it && !finished && !running) { running = true; timer = setTimeout(loop, 0); }
+        }
+      } catch (err) { finished = true; running = false; post({ type: 'error', message: String((err && err.message) || err) }); }
+    };
+  }
+
+  return { run, trapSearch, workerMain, LIMITS };
+})();
+if (typeof module !== 'undefined') module.exports = Naive;
+
+</script>
 <script id="src-examples">
 // ============================================================================
 //  examples.js — the library: every example of design Appendix A and §5.
@@ -4343,7 +4895,7 @@ if (typeof module !== 'undefined') module.exports = Serial;
 //  expected answer), group (chips are grouped by it, without a heading), title, expect, verdict, count?,
 //  where (place in the notes), note (remarks), path (expected path, one line): data only,
 //  the page shows none of title, expect, where, note, path, measured;
-//  heavy (sec4, qabc: long runs, D2; a dashed chip), time (heavy ones: the measured run
+//  heavy (sec4, qabc, shifter: long runs, D2; a dashed chip), time (heavy ones: the measured run
 //  time in words, which the verdict chip's title adds; light ones: the measured run time
 //  in ms, which the page does not show), measured (what the E-4 runs in
 //  test/heavy-timings.txt found, heavy ones), dsl,
@@ -4411,7 +4963,7 @@ gen [a b] t : A(a) -> A(b)
   p(b) -> p(a)
   p(x) -> p(x)
 ` },
-  { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits, in about 3–4 min.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
+  { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits; the proof's run takes about 3–4 min.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
     note: 'Restrictions L_abc → L_a\'b\'c\' of q_a\'b\'c\', a\' = b (7 generator orbits). ⟨Σ~⟩ has 34·36 = 1224 orbits (derived, not brute-forced).',
     path: '§7 → §6: 6 object orbits → §5: K = 36 → round 0: 6 calls of Theorem 15, the first with M\' = 5398, N = 205,115 → E_1: 1224 orbits → round 1: 6 calls, N = 226,707 → E_2 = E_1 at k = 1: stop (D1, not in the text) → Lemma 23(c): 34', heavy: true, time: 'about 3–4 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): closed, 34 orbits in 169 s, re-check ✓. Engine E-4 (Node 24, one core): closed, 34 orbits in 217 s (28 nodes, 12 calls of Theorem 15, 6.5 M compositions, 87,530 records, peak heap 1.7 GB); stop E_2 = E_1 at k = 1 (D1); first GC call of round 0: M\' = 5398, N\' = 9, N_Δ = 5, N = 205,115 in about 4 s; re-check ✓ (44 ms)',
     dsl: `orbit D 2
@@ -4490,7 +5042,7 @@ object N [a b]
 gen [a b] id : N(a, b) -> N(a, b)
   p(x) -> p(x)
 ` },
-  { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): 100 orbits by brute force; the page stops open at a limit after about 3 min.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
+  { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): 100 orbits by brute force; the proof's run stops open at a limit after about 3 min.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
     path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1) → §7 again (contains sec4\'s computation) → Γ\'\' at dimension 0 → §3; Claim 26 twice', heavy: true, time: 'stops at a limit after about 3 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): not finished within the limit after 170 s, "more than 250000 orbit records in one store (Γ\')", 28 nodes, 13 IH calls. Engine E-4 (test/heavy-timings.txt): not finished. Default limits: SOLVE(Γ\') → ALL → TOP (sec4\'s computation, 1224 → 34 orbits, stop at k = 1) → Γ = 530 orbits at 211 s; then Γ\'\' (the Γ\' of that level) passes the limit of 250,000 records in one store: open after 225 s, peak heap 1.9 GB. Limits ×40: Γ\'\' = 2,527,062 generator orbits, μ (0, 2), at 413 s; the base case\'s saturation of ⟨Γ\'\'⟩ had 3.4 M orbits when the 30 min budget ran out (peak heap 31 GB)',
     dsl: `max-time 120
 orbit D 2
@@ -4498,6 +5050,21 @@ gen [a b c] q
   D(a, b) -> D(a, c)
   D(a, x) -> D(b, x)
   D(x, y) -> D(b, a)
+` },
+  { id: 'shifter', label: 'shifter',
+    hover: '§7 margin, q_abc on (𝔸 choose 2), the shifter: {a, b} ↦ {a, c}, {a, x} ↦ {b, x} for x ≠ b, the rest ↦ {a, b}: 551 orbits by brute force; the proof\'s run stops open at a limit after about 3–4 min.',
+    needs: 'E-2', group: '§7: low generators', title: 'the shifter: q_abc on (𝔸 choose 2)', expect: 'closed, 551 orbits', verdict: 'closed', count: 551,
+    where: 'the (𝔸 choose 2) variant of the §7 margin\'s q_abc (called the shifter elsewhere)',
+    note: 'The count is by brute force (Sym(n)-orbits of the concrete maps on pools of n = 8, 9, 10 atoms: 551 each; 549 on 7) and by test/slow.mjs (551); the notes give none. The proof\'s run does not reach it: one level down, Γ\'\' passes 250,000 orbit records in one store.',
+    path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1), 34 generators → §7 again: 7 top (sec4\'s computation, 1224 → 34 orbits), 27 low → Γ of Γ\' 637 orbits → its Γ\' passes the store limit: open',
+    heavy: true, time: 'stops at a limit after about 3–4 min',
+    measured: 'Engine (Node 24, one core, memory limit lowered to 1000 MB for machine load; scratch/designer/shifter-engine.mjs): open after 233 s, "more than 250000 orbit records in one store (Γ\')" at Σ › Γ\', 28 nodes, peak heap 1.5 GB; the estimate was 601 MB there, so the default 2000 MB limit would not have stopped it first. Naive saturation (scratch/designer/naive-proto.mjs, the current modules): closed, 551 orbits, levels 1, 1, 16, 75, 191, 178, 77, 12, 0, in 11.9 s, of which 1.6 s in 550 Definition 5 tests; heap 32 MB.',
+    dsl: `max-time 120
+orbit D 2 sym     # (𝔸 choose 2)
+gen [a b c] q
+  D(a, b) -> D(a, c)
+  D(a, x) -> D(b, x)
+  D(x, y) -> D(a, b)
 ` },
   { id: 'lift1', label: "d_a", hover: "Not in the notes, Claim 11's Transfer case: a leak, d_a at (a, ∅).", needs: 'E-3', group: 'Not in the notes: Claim 11', title: 'd_a: a ↦ ⊥ (Transfer case)', expect: 'leak d_a, (a, ∅)', verdict: 'leak', where: 'not in the notes; tests Claim 11, Transfer case', note: '',
     path: '§4 at (2,1) (⊥₁) → Δ\' (1,1) → nested §7 → §6 → §5 → §4 (⊥₂) → Lemma 14 → leak over Δ\' → Claim 11: Transfer case', heavy: false, time: 1,
@@ -4527,11 +5094,13 @@ if (typeof module !== 'undefined') module.exports = Examples;
 </script>
 <script id="src-ui">
 // ============================================================================
-//  ui.js — the page (design-minimal.md): example chips, the dice, Clear and the
-//  lined definition box; a worker that runs the proof of Theorem 7 one step at a
-//  time; a sticky run bar (◂, Next, Stop, the verdict chip, one progress line);
-//  the recursion tree of calls with its step pills; the selected step (Outcome,
-//  then collapsed Inputs and Computed). Explanations live in title attributes.
+//  ui.js — the page (design-minimal.md, round2.md): example chips, the dice, Clear
+//  and the lined definition box; a worker that runs the proof of Theorem 7 one step
+//  at a time; a sticky run bar (the arrow buttons ◂ ▸ ■, the verdict chip », one
+//  progress line); the recursion tree of calls with its step pills; the selected
+//  step (Outcome, then collapsed Inputs and Computed); under the definition, the two
+//  naive panels (Saturation, Traps and leaks), run by » in their own worker.
+//  Explanations live in title attributes.
 // ============================================================================
 (() => {
   'use strict';
@@ -4561,9 +5130,10 @@ if (typeof module !== 'undefined') module.exports = Examples;
 
   // ------------------------------------------------------------ constants
   // The worker is built from these script blocks, in this order (build.mjs asserts the same list).
-  const WORKER_IDS = ['src-core', 'src-canon2', 'src-dsl', 'src-random', 'src-objects', 'src-nominal', 'src-engine', 'src-concrete', 'src-verify', 'src-serial'];
+  const WORKER_IDS = ['src-core', 'src-canon2', 'src-dsl', 'src-random', 'src-objects', 'src-nominal', 'src-engine', 'src-concrete', 'src-verify', 'src-serial', 'src-naive'];
   const FIXTURE_ID = 'src-fixtures';
   const FIXTURE_MODE = !!$(FIXTURE_ID);
+  const HAS_NAIVE = !FIXTURE_MODE && !!$('src-naive');   // the naive panels need the engine build
   const NO_BUDGET = 1e13;            // run to the end: no pause (the user's decision); Stop ends it
   const STOP_GRACE = 1200;           // ms to wait for the worker to answer Stop before ending it
   const STALE_MS = 2000;             // a progress report older than this is flagged
@@ -4574,6 +5144,14 @@ if (typeof module !== 'undefined') module.exports = Examples;
   const LADDER_MAX = 4;
   const FIELDS = ['r-kind', 'r-seed', 'r-orbits', 'r-dim', 'r-gens', 'r-supp', 'r-free', 'b-count', 'b-time', 'o-time'];
   const COMPUTING = new Set(['load', 'busy', 'run', 'stopping']);
+  const NV_COMPUTING = new Set(['start', 'run', 'stopping']);
+  // the controls' icons (round2.md §4.1), 16 × 16
+  const ICON = {
+    prev: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    next: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    run: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    stop: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
+  };
 
   // Appendix B: key → [name, statement]; the names are the refs of a step, the statements their titles
   const READS = {
@@ -4682,14 +5260,17 @@ if (typeof module !== 'undefined') module.exports = Examples;
   const COUNT_WORD = { states: 'state', orbits: 'orbit', compositions: 'composition', tests: 'canonicity test', cuts: 'cut' };
 
   // -------------------------------------------------------------- workers
-  function workerSource() {
+  // the proof's worker and the batch end with Serial.workerMain, the naive panels' worker with Naive.workerMain
+  const ENTRY = { proof: '\nSerial.workerMain(self);', naive: '\nNaive.workerMain(self);' };
+  function workerSource(entry) {
     if (FIXTURE_MODE) return $(FIXTURE_ID).textContent + '\nFixtureWorker.main(self);';
-    return WORKER_IDS.map(id => { const el = $(id); if (!el) throw new Error('missing script block ' + id); return el.textContent; }).join('\n') + '\nSerial.workerMain(self);';
+    return WORKER_IDS.map(id => { const el = $(id); if (!el) throw new Error('missing script block ' + id); return el.textContent; }).join('\n') + entry;
   }
-  let workerURL = null;
-  function newWorker(onmsg) {
-    if (!workerURL) workerURL = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
-    const w = new Worker(workerURL);
+  const workerURLs = {};   // one blob URL per entry, each made once
+  function newWorker(onmsg, entry) {
+    entry = entry || ENTRY.proof;
+    if (!workerURLs[entry]) workerURLs[entry] = URL.createObjectURL(new Blob([workerSource(entry)], { type: 'text/javascript' }));
+    const w = new Worker(workerURLs[entry]);
     w.onmessage = e => onmsg(e.data);
     w.onerror = e => { e.preventDefault && e.preventDefault(); onmsg({ type: 'error', message: (e.message || 'the worker stopped') + ' (out of memory?)' }); };
     return w;
@@ -4720,9 +5301,9 @@ if (typeof module !== 'undefined') module.exports = Examples;
   function load(dsl, plan) {
     if (S.w) S.w.terminate();
     S.gen++;
-    resetRun();
+    resetRun(); naiveReset();
     S.loadedDsl = dsl; S.drawMsg = null;
-    S.plan = Object.assign({ steps: 1, end: false, sel: null }, plan || {});
+    S.plan = Object.assign({ steps: 1, end: false, sel: null, naive: false }, plan || {});
     S.busy = true; S.mode = 'load'; S.t0 = S.tStep = Date.now();
     const g = S.gen;
     try { S.w = newWorker(m => { if (g === S.gen) onMsg(m); }); }
@@ -4763,6 +5344,80 @@ if (typeof module !== 'undefined') module.exports = Examples;
     S.stopped = { info: S.progress, step: S.steps.length + 1, hard: true };
     render();
   }
+  // ■: the proof (when busy or paused) and the naive worker (when it computes)
+  function stopAll() { naiveStop(); stop(); renderBar(); }
+
+  // ---------------------------------------------------------------- the naive panels' worker (round2.md §5)
+  // state: idle, start (reading the definition), run, stopping, stopped, halted (ended by the grace timer), done, error.
+  // The time shown while computing is base + (now − t0): base adds the computed span at every pause.
+  const NV = { w: null, gen: 0, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, stopTimer: null };
+  const nvComputing = () => NV_COMPUTING.has(NV.state);
+  const keepCopy = new Map();   // the Copy texts of the naive certificate (the step detail clears its own on every render)
+  function naiveReset() {
+    if (NV.w) NV.w.terminate();
+    clearTimeout(NV.stopTimer);
+    NV.gen++;
+    Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, stopTimer: null });
+    keepCopy.clear();
+    if (HAS_NAIVE) for (const id of ['satMore', 'tlMore']) $(id).open = false;
+  }
+  // » (either): a new worker on the loaded definition (idle, halted), or go on (stopped); otherwise nothing
+  function naiveGo() {
+    if (!HAS_NAIVE) return;
+    if (NV.state === 'stopped' && NV.w) { NV.state = 'run'; NV.t0 = NV.goAt = Date.now(); NV.w.postMessage({ cmd: 'resume' }); renderBar(); return; }
+    if (NV.state !== 'idle' && NV.state !== 'halted') return;
+    if (!S.loaded || !S.loadedDsl) return;
+    naiveReset();
+    NV.dsl = S.loadedDsl; NV.state = 'start'; NV.t0 = NV.goAt = Date.now();
+    const g = NV.gen;
+    try { NV.w = newWorker(m => { if (g === NV.gen) onNaive(m); }, ENTRY.naive); }
+    catch (e) { NV.w = null; NV.state = 'error'; NV.err = 'the worker could not start: ' + (e.message || e); renderBar(); return; }
+    NV.w.postMessage({ cmd: 'start', dsl: NV.dsl });
+    renderBar();
+  }
+  function naiveStop() {
+    if (NV.state === 'start') { naiveReset(); return; }   // nothing computed yet: back to idle
+    if (NV.state !== 'run' || !NV.w) return;
+    NV.state = 'stopping';
+    NV.w.postMessage({ cmd: 'stop' });
+    clearTimeout(NV.stopTimer);
+    NV.stopTimer = setTimeout(() => {
+      if (NV.state !== 'stopping') return;
+      if (NV.w) NV.w.terminate();
+      NV.w = null; NV.gen++; NV.base += Date.now() - NV.t0; NV.state = 'halted';
+      renderBar();
+    }, STOP_GRACE);
+  }
+  function onNaive(m) {
+    switch (m.type) {
+      case 'started': if (NV.state === 'start') { NV.state = 'run'; NV.t0 = Date.now(); NV.base = 0; } break;
+      case 'progress': NV.p = m.p || null; NV.pAt = Date.now(); break;
+      case 'level': if (m.row) NV.levels.push(m.row); NV.pAt = Date.now(); break;
+      case 'paused':
+        clearTimeout(NV.stopTimer);
+        if (NV.state === 'stopping' || NV.state === 'run') { NV.base += Date.now() - NV.t0; NV.state = 'stopped'; }
+        if (m.p && isNum(m.p.level)) NV.p = m.p;
+        break;
+      case 'done':
+        clearTimeout(NV.stopTimer);
+        NV.res = m.r || { kind: 'error', reason: 'no result' };
+        if (Array.isArray(NV.res.levels)) NV.levels = NV.res.levels;
+        NV.state = 'done';
+        if (NV.w) NV.w.terminate();   // the posted result is all the page needs: free the store at once
+        NV.w = null;
+        break;
+      case 'error':
+        clearTimeout(NV.stopTimer);
+        NV.err = m.message || 'error'; NV.state = 'error';
+        if (NV.w) NV.w.terminate();
+        NV.w = null;
+        break;
+      default: return;
+    }
+    scheduleNaive();
+  }
+  let naiveTimer = null;
+  function scheduleNaive() { if (!naiveTimer) naiveTimer = setTimeout(() => { naiveTimer = null; renderBar(); }, 100); }
   function onMsg(m) {
     switch (m.type) {
       case 'loaded':
@@ -4802,6 +5457,7 @@ if (typeof module !== 'undefined') module.exports = Examples;
   }
   function runPlan() {
     const P = S.plan; if (!P || S.busy || finished()) { if (P && finished()) finishPlan(); return; }
+    if (P.naive) { P.naive = false; naiveGo(); }
     if (P.end) { P.end = false; P.steps = 0; compute('run'); return; }
     if (S.steps.length < P.steps) { compute('next'); return; }
     finishPlan();
@@ -4948,7 +5604,8 @@ if (typeof module !== 'undefined') module.exports = Examples;
   function verdictChipOf(state, stale, empty) {
     const txt = $('dsl').value;
     const ex = stale ? exampleOf(txt) : (exById(S.exampleId) || exampleOf(txt));
-    const runTitle = 'Run to the end: until the verdict, or Stop' + (ex && ex.heavy && ex.time ? ' (' + ex.time + ')' : '');
+    const runTitle = HAS_NAIVE ? 'Run to the end, with the naive saturation and trap search: until the verdicts, or Stop' + (ex && ex.heavy && ex.time ? ' (the proof: ' + ex.time + ')' : '')
+      : 'Run to the end: until the verdict, or Stop' + (ex && ex.heavy && ex.time ? ' (' + ex.time + ')' : '');
     if (stale) return { v: '?', label: '?', title: runTitle, act: 'load-run', dis: empty };
     if (S.error) return { v: 'error', label: '!', cls: 'err', title: S.error, act: '' };
     const vs = verdictStep();
@@ -4983,26 +5640,32 @@ if (typeof module !== 'undefined') module.exports = Examples;
     const panel = $('runPanel');
     if (panel.dataset.state !== state) panel.dataset.state = state;
     panel.classList.toggle('stale', textStale && S.loadedDsl !== null);
-    // Next: Next, Continue or Load, by state (§3.2)
-    const nb = $('b-next');
-    let label = 'Next', dis = false, title = 'Next step (→)';
-    if (empty) { label = 'Load'; dis = true; title = 'Load the definition (→)'; }
-    else if (stale || state === 'error') { label = 'Load'; title = 'Load the definition: step 1 only (→)'; }
-    else if (state === 'load') { label = 'Load'; dis = true; title = 'Reading the definition'; }
-    else if (state === 'paused') { label = 'Continue'; title = 'Continue for ' + secs(2 * S.paused.budget) + ' (→)'; }
-    else if (computing) dis = S.sel >= S.steps.length - 1;   // computing: Next only moves the selection on
-    else if (state === 'done') dis = S.sel >= S.steps.length - 1;
-    if (nb.textContent !== label) nb.textContent = label;
+    // ▸: one icon; data-act, title, aria-label and disabled by state (round2.md §4.3)
+    const nb = $('b-next'), last = S.sel >= S.steps.length - 1;
+    let act = 'step', dis = false, title = 'Next step: compute it (→)', aria = 'Next step';
+    if (empty) { act = 'load'; dis = true; title = 'Load the definition (→)'; aria = 'Load the definition'; }
+    else if (stale || state === 'error') { act = 'load'; title = 'Load the definition: step 1 (→)'; aria = 'Load the definition'; }
+    else if (state === 'load') { act = 'load'; dis = true; title = 'Reading the definition'; aria = 'Load the definition'; }
+    else if (!last) { act = 'select'; title = 'Next step (→)'; }
+    else if (state === 'paused') { act = 'continue'; title = 'Continue for ' + secs(2 * S.paused.budget) + ' (→)'; aria = 'Continue'; }
+    else if (computing) { dis = true; title = 'Computing step ' + (S.steps.length + 1); }
+    else if (state === 'stopped') title = 'Go on with step ' + S.stopped.step + ' (→)';
+    else if (state === 'done') { dis = true; title = 'Last step'; }
+    if (nb.dataset.act !== act) nb.dataset.act = act;
     nb.disabled = dis; nb.title = title;
-    // Stop: after STOP_DELAY ms of computing; at once while paused
+    if (nb.getAttribute('aria-label') !== aria) nb.setAttribute('aria-label', aria);
+    // ■: the proof after STOP_DELAY ms of computing (at once while paused); the naive worker after STOP_DELAY ms
     const hb = $('b-halt');
-    hb.hidden = !(S.paused || S.stopping || (S.busy && (S.stopEarly || Date.now() - S.t0 >= STOP_DELAY)));
-    hb.disabled = S.stopping;
-    hb.title = S.paused ? 'Stop here: the steps so far stay' : 'Stop the computation: the steps so far stay';
-    // the verdict chip
+    const nvRun = NV.state === 'start' || NV.state === 'run';
+    const nvShow = (nvRun && Date.now() - NV.goAt >= STOP_DELAY) || NV.state === 'stopping';
+    hb.hidden = !(S.paused || S.stopping || (S.busy && (S.stopEarly || Date.now() - S.t0 >= STOP_DELAY)) || nvShow);
+    hb.disabled = !((S.busy && !S.stopping) || S.paused || nvRun);
+    hb.title = S.paused ? 'Stop here: the steps so far stay' : nvRun ? 'Stop: the steps and levels so far stay' : 'Stop: the steps so far stay';
+    // the verdict chip: » (no verdict yet), …, or the verdict
     const vc = $('verdict'), V = verdictChipOf(state, stale, empty);
     if (vc.dataset.v !== V.v) vc.dataset.v = V.v;
-    if (vc.textContent !== V.label) vc.textContent = V.label;
+    if (V.v === '?') { if (!vc.querySelector('svg')) vc.innerHTML = ICON.run; }
+    else if (vc.textContent !== V.label || vc.querySelector('svg')) vc.textContent = V.label;
     vc.className = 'vchip' + (V.cls ? ' ' + V.cls : '');
     vc.title = V.title || ''; vc.disabled = !!V.dis; vc.dataset.act = V.act || '';
     vc.setAttribute('aria-label', V.v === '?' ? 'Run to the end' : V.v === 'run' ? 'Running to the end' : 'Verdict: ' + V.label);
@@ -5021,6 +5684,7 @@ if (typeof module !== 'undefined') module.exports = Examples;
       el.title = pr.title || '';
       lastProg = pr;
     }
+    renderNaive();
     renderDock();
   }
   // the dock: the progress line (and Stop, while computing) at the bottom of the viewport while the run bar is out
@@ -5029,20 +5693,21 @@ if (typeof module !== 'undefined') module.exports = Examples;
   function renderDock() {
     const st = runState();
     const live = COMPUTING.has(st) || st === 'paused';
-    const msg = !live && !!(S.drawMsg || S.error) && !!(lastProg && lastProg.html);
-    const show = (live || msg) && !runbarVisible;
+    const nvLive = HAS_NAIVE && nvComputing();   // only the naive worker computes: its Saturation line, with ■
+    const msg = !live && !nvLive && !!(S.drawMsg || S.error) && !!(lastProg && lastProg.html);
+    const show = (live || nvLive || msg) && !runbarVisible;
     const dk = $('dock');
     if (dk.hidden === show) { dk.hidden = !show; document.body.classList.toggle('has-dock', show); }
     if (!show) return;
-    const h = lastProg ? (lastProg.dock || lastProg.html) : '';
+    const h = live ? (lastProg ? (lastProg.dock || lastProg.html) : '') : nvLive ? 'saturation · ' + $('satStat').innerHTML : (lastProg ? (lastProg.dock || lastProg.html) : '');
     const t = $('dock-text');
     if (t.innerHTML !== h) t.innerHTML = h;
-    t.className = 't' + (lastProg && lastProg.cls === 'err' ? ' err' : '');
-    t.title = $('progress').title;
+    t.className = 't' + (!live && !nvLive && lastProg && lastProg.cls === 'err' ? ' err' : '');
+    t.title = live ? $('progress').title : '';
     $('dock-next').hidden = !S.paused;
     if (S.paused) $('dock-next').title = 'Continue for ' + secs(2 * S.paused.budget);
-    $('dock-stop').hidden = !live;
-    $('dock-stop').disabled = S.stopping;
+    $('dock-stop').hidden = !(live || nvLive);
+    $('dock-stop').disabled = !((S.busy && !S.stopping) || S.paused || NV.state === 'start' || NV.state === 'run');
   }
   if (typeof IntersectionObserver !== 'undefined') {
     new IntersectionObserver(es => {
@@ -5050,7 +5715,161 @@ if (typeof module !== 'undefined') module.exports = Examples;
       renderDock();
     }, { threshold: [0, 0.25, 0.5, 0.75, 0.98, 1] }).observe($('runbar'));
   }
-  setInterval(() => { if (S.busy || S.stopping) renderBar(); }, 250);
+  setInterval(() => { if (S.busy || S.stopping || nvComputing()) renderBar(); }, 250);
+
+  // ---------------------------------------------------------------- the naive panels (round2.md §5.2)
+  const nvNow = () => NV.base + (Date.now() - NV.t0);
+  // the level being computed (the one after the last complete level), the orbits and the tests so far
+  function nvCur() {
+    const last = NV.levels.length ? NV.levels[NV.levels.length - 1] : null, p = NV.p;
+    const level = Math.max(p && isNum(p.level) ? p.level : 0, last ? last.n + 1 : 0);
+    const orbits = Math.max(p && isNum(p.orbits) ? p.orbits : 0, last ? last.orbits : 0);
+    const tests = p && isNum(p.tests) ? p.tests : NV.levels.reduce((a, r) => a + (r.tests || 0), 0);
+    return { level, orbits, tests };
+  }
+  // the proof's verdict, for the comparison line: {fin, count} or {fin: false, label}, or null (none yet, open, error)
+  function proofVerdict() {
+    const vs = verdictStep(), d = vs ? vs.data : null;
+    if (!d) return null;
+    if (d.verdict === 'closed') return { fin: true, count: (d.closed || {}).count || 0 };
+    if (d.verdict === 'trap' || d.verdict === 'leak') return { fin: false, label: d.verdict };
+    return null;
+  }
+  function compareLine(res) {
+    const pv = proofVerdict(); if (!pv) return { line: '', bad: false };
+    const agree = res.kind === 'closed' ? pv.fin && pv.count === res.orbits : !pv.fin;
+    const what = pv.fin ? pl(pv.count, 'orbit') : 'a ' + pv.label;
+    return agree ? { line: 'The proof\'s run: ' + what + '.', bad: false } : { line: 'Differs from the proof\'s run (' + what + '): a bug in the page, not a verdict.', bad: true };
+  }
+  function nvChecks(res) {
+    const c = res.checks || {}, fail = [];
+    const rc = c.recheck ? c.recheck.ok : null, cc = c.concrete ? c.concrete.ok : null;
+    if (rc === false) fail.push('re-check');
+    if (cc === false) fail.push('concrete check');
+    const short = 're-check ' + okTxt(rc) + ' · concrete check ' + okTxt(cc);
+    return { short, failed: fail.length > 0, line: fail.length ? 'check failed: ' + fail.join(', ') + '; a bug in the page, not a verdict' : short };
+  }
+  // the two chips and status lines: {sat, tl}, each {v, icon | label, cls, title, dis, stat, statCls, aria}
+  function naiveViews(textStale) {
+    const st = NV.state, both = x => ({ sat: Object.assign({}, x), tl: Object.assign({}, x) });
+    const canRun = S.loaded && !!S.loadedDsl && !textStale;
+    // not runnable: the box differs from the loaded text (or nothing is loaded), the loaded text has an error, or it is being read
+    const firstT = textStale || !S.loadedDsl ? 'Load the definition first (▸)' : S.error && !S.loaded ? 'Fix the definition first'
+      : runState() === 'load' ? 'Reading the definition' : 'Load the definition first (▸)';
+    const runT = 'Run the naive saturation and trap search (» in the run bar also runs the proof)';
+    if (st === 'idle') return both({ v: 'idle', icon: true, title: canRun ? runT : firstT, dis: !canRun, stat: '', aria: 'Run the naive searches' });
+    if (st === 'start') return both({ v: 'run', label: '…', title: 'Reading the definition', dis: true, stat: 'reading the definition… ' + secs1(Date.now() - NV.t0), aria: 'Reading the definition' });
+    if (st === 'stopping') return both({ v: 'run', label: '…', title: 'Stopping', dis: true, stat: 'stopping…', aria: 'Stopping' });
+    if (st === 'run') {
+      const c = nvCur(), t = secs1(nvNow()), now = Date.now(), lastAt = Math.max(NV.pAt, NV.t0);
+      const late = now - lastAt > STALE_MS ? '<span class="late"> · no report for ' + secs1(now - lastAt) + '</span>' : '';
+      const x = { v: 'run', label: '…', title: 'Running; Stop stops it', dis: true, aria: 'Running the naive searches' };
+      return { sat: Object.assign({}, x, { stat: 'level ' + N(c.level) + ' · ' + plural(c.orbits, 'orbit') + ' · ' + t + late }),
+        tl: Object.assign({}, x, { stat: 'level ' + N(c.level) + ' · ' + plural(c.tests, 'endomorphism') + ' tested · ' + t }) };
+    }
+    if (st === 'stopped' || st === 'halted') {
+      const c = nvCur(), h = st === 'halted', end = h ? ' · worker ended' : '';
+      const x = { v: 'idle', icon: true, title: textStale ? firstT : h ? 'Start again' : 'Go on from level ' + c.level, dis: textStale, aria: h ? 'Run the naive searches again' : 'Go on with the naive searches' };
+      return { sat: Object.assign({}, x, { stat: 'stopped at level ' + N(c.level) + ' · ' + plural(c.orbits, 'orbit') + ' · ' + secs1(NV.base) + end }),
+        tl: Object.assign({}, x, { stat: 'stopped at level ' + N(c.level) + ' · ' + plural(c.tests, 'endomorphism') + ' tested' + end }) };
+    }
+    const r = NV.res || {}, k = st === 'error' ? 'error' : r.kind;
+    if (k === 'error' || !['closed', 'trap', 'leak', 'open'].includes(k)) {
+      const msg = st === 'error' ? NV.err : (r.reason || 'no result');
+      return both({ v: 'error', label: '!', cls: 'err', title: msg + '\na bug in the page, not a verdict', stat: esc(msg), statCls: 'err', aria: 'Error' });
+    }
+    const time = runTime(r.ms || 0), lines = a => a.filter(Boolean).join('\n');
+    if (k === 'closed') {
+      const cmp = compareLine(r), lastN = r.levels && r.levels.length ? r.levels[r.levels.length - 1].n : r.level, L = lastN - 1;
+      const by = L <= 0 ? 'by the identities alone' : 'by words of up to ' + pl(L, 'letter');
+      const none = r.tests === 0 ? 'No trap or leak: ⟨Σ⟩ has no endomorphism other than the identities, and the saturation closed.'
+        : r.tests === 1 ? 'No trap or leak: the one endomorphism orbit of ⟨Σ⟩ other than the identities is not one (Definition 5), and the saturation closed.'
+        : 'No trap or leak: none of the ' + pl(r.tests, 'endomorphism orbit') + ' of ⟨Σ⟩ other than the identities is one (Definition 5), and the saturation closed.';
+      const bang = cmp.bad ? ' !' : '';
+      return {
+        sat: { v: 'closed', label: pl(r.orbits, 'orbit') + bang, cls: 'yes', title: lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in Definition 5 tests.']),
+          stat: 'closed at level ' + N(lastN) + ' · ' + time, aria: 'Saturation: ' + pl(r.orbits, 'orbit') },
+        tl: { v: 'none', label: 'none' + bang, cls: 'yes', title: lines([none, cmp.line]), stat: 'none in ' + plural(r.orbits, 'orbit') + ' · ' + plural(r.tests, 'endomorphism') + ' tested · ' + time, aria: 'Traps and leaks: none' },
+      };
+    }
+    if (k === 'trap' || k === 'leak') {
+      const cmp = compareLine(r), chk = nvChecks(r), bang = cmp.bad || chk.failed ? ' !' : '';
+      const c = r.cert || {}, w = c.wordInput ? c.wordInput.head + (c.wordInput.len > 30 ? ' …' : '') : 'f';
+      return {
+        sat: { v: 'inf', label: '∞' + bang, cls: 'no', title: lines(['⟨Σ⟩ is orbit-infinite: a ' + k + ' at level ' + r.level + ' (Traps and leaks), so the saturation would not end (Lemma 6).', 'Stopped with ' + pl(r.orbits, 'orbit') + '.', chk.failed ? chk.line : '', cmp.line]),
+          stat: 'stopped at level ' + N(r.level) + ' · ' + plural(r.orbits, 'orbit') + ' · ' + time, aria: 'Saturation: orbit-infinite' },
+        tl: { v: k, label: k + bang, cls: 'no', title: lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): a ' + k + ', f = ' + w + (c.x !== undefined ? ' at x = ' + c.x : '') + (c.A ? ', A = ' + setStr(c.A) : '') + ', found at level ' + r.level + '.',
+          chk.line, r.also ? 'Also a leak at x = ' + r.also.x + ', A = ' + setStr(r.also.A) + '.' : '', cmp.line, 'Definition 5. ' + DEF5]),
+          stat: 'level ' + N(r.level) + ' · ' + plural(r.tests, 'endomorphism') + ' tested · ' + time, aria: 'Traps and leaks: a ' + k },
+      };
+    }
+    const why = 'Not finished: ' + openReason(r.reason) + '.';
+    return {
+      sat: { v: 'open', label: 'open', cls: 'unk', title: why, stat: 'level ' + N(r.level) + ' · ' + plural(r.orbits, 'orbit') + ' · ' + time, aria: 'Saturation: not finished' },
+      tl: { v: 'open', label: 'open', cls: 'unk', title: why + ' No trap or leak among the ' + pl(r.tests, 'endomorphism') + ' tested.', stat: 'none in ' + plural(r.orbits, 'orbit') + ' · ' + plural(r.tests, 'endomorphism') + ' tested', aria: 'Traps and leaks: not finished' },
+    };
+  }
+  function levelsTable(rows) {
+    if (!rows.length) return '';
+    return '<div class="tablewrap"><table class="compact"><tr><th class="num">level</th><th class="num">new</th><th class="num">orbits</th><th class="num">endomorphisms tested</th></tr>' +
+      rows.map(r => '<tr><td class="num">' + N(r.n) + '</td><td class="num">' + N(r.new) + '</td><td class="num">' + N(r.orbits) + '</td><td class="num">' + N(r.tests) + '</td></tr>').join('') + '</table></div>';
+  }
+  let satBodyKey = null, tlBodyKey = null;
+  function renderNaive() {
+    if (!HAS_NAIVE) return;
+    const textStale = textStaleOf($('dsl').value);
+    const V = naiveViews(textStale);
+    for (const [pid, cid, sid, X] of [['satPanel', 'satChip', 'satStat', V.sat], ['tlPanel', 'tlChip', 'tlStat', V.tl]]) {
+      const panel = $(pid), chip = $(cid), stat = $(sid);
+      const ds = NV.state === 'done' || NV.state === 'error' ? X.v : NV.state;
+      if (panel.dataset.state !== ds) panel.dataset.state = ds;
+      panel.classList.toggle('stale', textStale && S.loadedDsl !== null);
+      if (chip.dataset.v !== X.v) chip.dataset.v = X.v;
+      if (X.icon) { if (!chip.querySelector('svg')) chip.innerHTML = ICON.run; }
+      else if (chip.textContent !== X.label || chip.querySelector('svg')) chip.textContent = X.label;
+      const cls = 'vchip' + (X.cls ? ' ' + X.cls : '');
+      if (chip.className !== cls) chip.className = cls;
+      if (chip.title !== X.title) chip.title = X.title;
+      chip.disabled = !!X.dis;
+      if (chip.getAttribute('aria-label') !== X.aria) chip.setAttribute('aria-label', X.aria);
+      if (stat.__h !== X.stat) { stat.innerHTML = X.stat; stat.__h = X.stat; }
+      const scls = 'nstat' + (X.statCls ? ' ' + X.statCls : '');
+      if (stat.className !== scls) stat.className = scls;
+    }
+    // the live region: the changes of state only (running, stopped, the verdicts), never the ticking status lines
+    if (NV.state !== 'stopping') {
+      const ann = NV.state === 'start' || NV.state === 'run' ? 'Running the naive searches'
+        : NV.state === 'stopped' || NV.state === 'halted' ? 'Naive searches stopped at level ' + nvCur().level
+        : NV.state === 'idle' ? '' : V.sat.v === 'error' ? 'Naive searches: error' : V.sat.aria + '. ' + V.tl.aria + '.';
+      if ($('nvLive').textContent !== ann) $('nvLive').textContent = ann;
+    }
+    // the details: the levels once level 0 is in; the certificate of a trap or leak
+    $('satMore').hidden = !NV.levels.length;
+    const k1 = NV.gen + ':' + NV.levels.length;
+    if (k1 !== satBodyKey) { satBodyKey = k1; $('satBody').innerHTML = levelsTable(NV.levels); }
+    const r = NV.res, hasCert = NV.state === 'done' && !!r && (r.kind === 'trap' || r.kind === 'leak') && !!r.cert;
+    $('tlMore').hidden = !hasCert;
+    const k2 = NV.gen + ':' + hasCert;
+    if (k2 !== tlBodyKey) {
+      tlBodyKey = k2;
+      if (!hasCert) $('tlBody').innerHTML = '';
+      else {
+        const n0 = copyN;
+        $('tlBody').innerHTML = certHTML(r.cert, '', true) + '<p class="small">level ' + N(r.level) + ' · ' + nvChecks(r).short + '</p>';
+        for (let i = n0 + 1; i <= copyN; i++) { const id = 'c' + i; if (copyTexts.has(id)) { keepCopy.set(id, copyTexts.get(id)); copyTexts.delete(id); } }
+      }
+    }
+  }
+  // a naive chip: » runs the naive searches (not the proof); a verdict opens its panel's details
+  function naiveChipClick(which) {
+    const v = $(which + 'Chip').dataset.v;
+    if (v === 'idle') { naiveGo(); return; }
+    if (v === 'run') return;
+    const d = $(which + 'More');
+    if (!d.hidden) { d.open = true; d.scrollIntoView({ block: 'nearest' }); }
+  }
+  if (HAS_NAIVE) { $('satChip').addEventListener('click', () => naiveChipClick('sat')); $('tlChip').addEventListener('click', () => naiveChipClick('tl')); }
+  else { $('satPanel').hidden = true; $('tlPanel').hidden = true; }
 
   // ---------------------------------------------------------------- the tree of calls
   function pillHTML(p) {
@@ -5254,7 +6073,7 @@ if (typeof module !== 'undefined') module.exports = Examples;
     }
   });
   function doCopy(btn) {
-    const ent = copyTexts.get(btn.dataset.copy) || {};
+    const ent = copyTexts.get(btn.dataset.copy) || keepCopy.get(btn.dataset.copy) || {};
     const fallback = text => {
       let ta = btn.parentElement.querySelector('textarea.copybox');
       if (!ta) { ta = document.createElement('textarea'); ta.className = 'copybox'; ta.readOnly = true; btn.parentElement.appendChild(ta); }
@@ -5664,13 +6483,13 @@ if (typeof module !== 'undefined') module.exports = Examples;
   }
   $('b-next').addEventListener('click', nextClick);
   $('b-prev').addEventListener('click', prev);
-  $('b-halt').addEventListener('click', stop);
-  $('dock-stop').addEventListener('click', stop);
+  $('b-halt').addEventListener('click', stopAll);
+  $('dock-stop').addEventListener('click', stopAll);
   $('dock-next').addEventListener('click', cont);
   $('verdict').addEventListener('click', () => {
     const act = $('verdict').dataset.act;
-    if (act === 'load-run') loadBox({ steps: 1, end: true });
-    else if (act === 'run') compute('run');
+    if (act === 'load-run') loadBox({ steps: 1, end: true, naive: true });   // the naive worker starts when the definition is loaded
+    else if (act === 'run') { compute('run'); naiveGo(); }
     else if (act === 'select') { const p = S.steps.findIndex(s => s.kind === 'verdict'); if (p >= 0) select(p); }
   });
   document.addEventListener('keydown', e => {
@@ -5748,7 +6567,7 @@ if (typeof module !== 'undefined') module.exports = Examples;
     $('dsl').value = ''; syncGutter();
     if (S.w) S.w.terminate();
     S.w = null; S.gen++;
-    resetRun(); S.loadedDsl = null; S.exampleId = null; S.drawMsg = null;
+    resetRun(); naiveReset(); S.loadedDsl = null; S.exampleId = null; S.drawMsg = null;
     syncChips(); render();
   });
 
