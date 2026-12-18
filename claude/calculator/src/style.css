@@ -1,6 +1,6 @@
 /* Layout (the model: the Equivariant Membership artifact): two columns, the definition (chips, lined box, Options,
    Syntax) and its result, the naive saturation (the verdict chip », ■ while it runs, one status line, the levels
-   and a certificate). One column below 980 px. */
+   table and a certificate, always shown). One column below 980 px. */
 :root {
   --bg: #f3f5f8; --surface: #ffffff; --ink: #18202c; --muted: #5b6676; --line: #d6dce5;
   --accent: #2d55c8; --accent-soft: #e6ecfb;
@@ -99,10 +99,12 @@ button.arrow:disabled { border-color: var(--line); color: var(--muted); backgrou
 .nstat:empty { display: none; }
 .nstat.err { color: var(--no); font-weight: 500; white-space: pre-wrap; }
 .nstat .late { color: var(--unk); }
-.nmore summary { font-size: 14px; }
+/* the levels table, then the certificate: shown, not collapsed, once a level is in */
+.nmore { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.nmore > p { margin: 0; }
 /* the changes of state for a screen reader (#nvLive); the ticking status line is not live */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* stale (the box edited since): the status line, the details and a verdict chip dim (the idle » keeps its own look; a running … stays) */
+/* stale (the box edited since): the status line, the levels and certificate, and a verdict chip dim (the idle » keeps its own look; a running … stays) */
 .panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
 
 /* ---------------------------------------------------------------- the certificate */
@@ -131,6 +133,7 @@ td.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font
 input[type=checkbox] { accent-color: var(--accent); }
 .tablewrap { overflow-x: auto; max-width: 100%; }
 .tablewrap table.compact { width: auto; }
+.tablewrap tr.partial td { color: var(--muted); font-style: italic; }
 .rules { display: grid; grid-template-columns: max-content max-content; gap: 1px 10px; font-family: var(--font-mono); font-size: 12.5px; align-items: baseline; }
 .rules .row { display: contents; }
 .rules .k, .rules .v { white-space: nowrap; padding: 0 3px; border-radius: 3px; }
@@ -159,10 +162,30 @@ textarea.copybox { min-height: 60px; font-size: 12px; margin-top: 4px; }
 #opts input[type=number] { width: 70px; font: inherit; font-family: var(--font-mono); padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
 #opts select { font: inherit; max-width: 175px; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
 pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; }
-#syntax code { font-size: 12.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; }
-#syntax ul.syn { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
-#syntax ul.syn code { color: var(--ink); white-space: nowrap; }
-#syntax ul.syn ul { margin: 3px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; list-style: circle; }
+/* the grammar (round3.md, round 3b): literal text upright monospace; placeholders (var) italic monospace; optional
+   parts gray (.opt, with "(optional)" for screen readers); one production per dt, its remark in the dd, below it in a
+   narrow box and to its right from 560 px of box (a container query: the box is narrower at 1280 px than at 700 px) */
+#syntax > .body { container: syn / inline-size; }
+#syntax code { font-size: 12.5px; background: var(--bg); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
+#syntax var { font-family: var(--font-mono); font-style: italic; }
+#syntax .opt { color: var(--muted); }
+#syntax .nw { white-space: nowrap; }
+#syntax .key { font-size: 12.5px; }
+#syntax dl.bnf { margin: 0; }
+#syntax .bnf dt { font-family: var(--font-mono); font-size: 12.5px; line-height: 19px; margin: 12px 0 0; }
+#syntax .bnf dt:first-child { margin-top: 0; }
+/* a line of the production; when it wraps, the rest hangs 2 characters in */
+#syntax .bnf .ln { display: block; padding-left: 2ch; text-indent: -2ch; }
+#syntax .bnf .ln.in { padding-left: 4ch; }
+/* below its production, the remark hangs off a thin rule (beside it, no rule) */
+#syntax .bnf dd { margin: 4px 0 0 2px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 12.5px; line-height: 1.45; min-width: 0; }
+#syntax .bnf dd .rl { display: block; }
+#syntax .bnf dd .rl + .rl { margin-top: 2px; }
+@container syn (min-width: 560px) {
+  #syntax dl.bnf { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 20px; align-items: baseline; }
+  #syntax .bnf dt { margin: 0; max-width: 36ch; }
+  #syntax .bnf dd { margin: 0; padding-left: 0; border-left: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) { .panel, .vchip { transition: none; } }
 html { touch-action: manipulation; }

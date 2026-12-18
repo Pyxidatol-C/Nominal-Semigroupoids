@@ -3,20 +3,20 @@
 // Defaults: --build dist/step-by-step.html, --out test/out/screens.
 // States (default: start, se-verdict, tab-verdict, shifter-naive, naive-running, syntax):
 //   start          the page as opened (the default example in the box, the panel idle; nothing runs)
-//   se-verdict     se by »: closed, 4 orbits, the levels open
-//   tab-verdict    tab by »: a trap, the levels and the certificate open
-//   shifter-naive  the shifter by »: 551 orbits after about 10 s, the levels open
+//   se-verdict     se by »: closed, "4 orbits", the levels (always shown, round 3b)
+//   tab-verdict    tab by »: a trap, "∞ orbits", the levels and the certificate
+//   shifter-naive  the shifter by »: "551 orbits" after about 10 s, the levels
 //   naive-running  the shifter 3 s in (■ after the shots)
 //   stopped        the shifter stopped by ■ 3 s in
 //   stale          del by », then the box edited: the answer dimmed
 //   error          a definition error ("!", the red status line)
 //   cleared        after Clear
-//   syntax         the Syntax help open
+//   syntax         the Syntax help open (the grammar, then the example)
 // The states that run need the engine build; on a fixture build they are skipped.
 // Themes: data-theme none / light / dark, each under prefers-color-scheme light and dark (six settings, named
 //         <attr>-<media>, e.g. none-dark; --themes picks some of them). With --contact, one contact sheet per state and
 //         width. Per shot: no sideways scroll, the theme's background, no exception or console error, the expected
-//         panel state (data-state of #satPanel). Per width: the step UI is gone, and the hot-state round trip (the text
+//         panel state (data-state of #satPanel), its chip's text and no details in it. Per width: the step UI is gone, and the hot-state round trip (the text
 //         and the fields come back; nothing runs). Writes {state}-{width}-{theme}.png (the relevant region in the
 //         viewport), {state}-{width}-full.png (the whole page, none-light), report.json.
 import { launch, hotStub } from './cdp.mjs';
@@ -63,7 +63,7 @@ try {
     const wide = w >= 980;
     for (const state of STATES) {
       const errs0 = p.errors.length;
-      let region = wide ? 'main' : '#satPanel', expectNaive = null, after = null;
+      let region = wide ? 'main' : '#satPanel', expectNaive = null, expectChip = null, after = null;
       const engineOnly = ['se-verdict', 'tab-verdict', 'shifter-naive', 'naive-running', 'stopped', 'stale', 'error'].includes(state);
       if (fixture && engineOnly) { console.log('skip ' + state + ' at ' + w + ' px: engine build only'); continue; }
       try {
@@ -75,17 +75,13 @@ try {
           region = 'main'; expectNaive = 'idle';
         } else if (state === 'se-verdict') {
           await loadEx('se'); await run();
-          await p.eval(`document.getElementById('satMore').open = true; 1`);
-          expectNaive = 'closed';
+          expectNaive = 'closed'; expectChip = '4 orbits';
         } else if (state === 'tab-verdict') {
           await loadEx('tab'); await run();
-          await p.eval(`document.getElementById('satMore').open = true; 1`);
-          expectNaive = ['trap', 'leak'];
+          expectNaive = ['trap', 'leak']; expectChip = '∞ orbits';
         } else if (state === 'shifter-naive') {
           await loadEx('shifter'); await run();
-          await p.eval(`document.getElementById('satMore').open = true; 1`);
-          expectNaive = 'closed';
-          if (await p.eval(`document.getElementById('satChip').textContent`) !== '551 orbits') fail(state + ' ' + w + ': not 551 orbits');
+          expectNaive = 'closed'; expectChip = '551 orbits';
         } else if (state === 'naive-running' || state === 'stopped') {
           await loadEx('shifter'); await p.click('#satChip'); await sleep(3000);
           expectNaive = 'run';
@@ -111,10 +107,13 @@ try {
         }
       } catch (e) { fail(state + ' ' + w + ': ' + e.message.split('\n')[0]); }
       await sleep(250);
-      const st = await p.eval(`({ naive: document.getElementById('satPanel').dataset.state, hidden: document.getElementById('satPanel').hidden, chip: document.getElementById('satChip').textContent, stat: document.getElementById('satStat').textContent, panels: document.querySelectorAll('.panel.naive').length })`);
+      const st = await p.eval(`({ naive: document.getElementById('satPanel').dataset.state, hidden: document.getElementById('satPanel').hidden, chip: document.getElementById('satChip').textContent, stat: document.getElementById('satStat').textContent, panels: document.querySelectorAll('.panel.naive').length,
+        details: document.querySelectorAll('#satPanel details:not(.rep)').length, levels: !document.getElementById('satMore').hidden })`);
       if (fixture && !st.hidden) fail(state + ' ' + w + ': the naive panel shows on a fixture build');
       if (!fixture && expectNaive && ![].concat(expectNaive).includes(st.naive)) fail(state + ' ' + w + ': the panel in state ' + st.naive + ', expected ' + expectNaive, st);
       if (st.panels !== 1) fail(state + ' ' + w + ': ' + st.panels + ' naive panels, expected 1', st);
+      if (st.details) fail(state + ' ' + w + ': a details in the panel (the levels are not collapsed)', st);
+      if (!fixture && expectChip && (st.chip !== expectChip || !st.levels)) fail(state + ' ' + w + ': the chip reads ' + st.chip + ', expected ' + expectChip + ', with the levels shown', st);
       await p.screenshot(join(OUT, `${state}-${w}-full.png`), { full: true });
       for (const [name, media, attr] of THEMES) {
         await p.colorScheme(media); await p.theme(attr);

@@ -67,7 +67,7 @@ page = page.replace('<!-- @scripts -->', () => blocks.map(b => '<script id="' + 
 const problems = [];
 const count = (re) => (page.match(re) || []).length;
 if (count(/<!DOCTYPE html>/gi) !== 1 || count(/<html[\s>]/gi) !== 1 || count(/<\/html>/gi) !== 1 || count(/<head>/gi) !== 1 || count(/<body[\s>]/gi) !== 1) problems.push('not exactly one document');
-if (!/<head>\s*<title>Orbit-Finiteness, Step by Step<\/title>\s*<meta name="claude:search" content="[^"]+">/.test(page)) problems.push('<title> is not first in <head>, immediately followed by <meta name="claude:search">');
+if (!/<head>\s*<title>How many orbits\?<\/title>\s*<meta name="claude:search" content="[^"]+">/.test(page)) problems.push('<title> is not first in <head>, immediately followed by <meta name="claude:search">');
 // design-minimal §10: no notes on the page (the old verdict panel, docs section and help lines)
 for (const bad of ['id="vpanel"', 'class="docs', 'class="help"']) if (page.includes(bad)) problems.push('contains ' + bad + ' (no notes on the page)');
 // round3.md: the naive saturation only; the proof's run (steps, run bar, verdict chip, dock) is not on the page

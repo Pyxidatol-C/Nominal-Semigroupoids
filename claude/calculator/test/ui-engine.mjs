@@ -4,22 +4,25 @@
 // Parts (all by default; --only picks some): boot, chips, light, shifter, stop, keys, stale, error, expect, dice, open, hot.
 //   boot    opening the page: the head order; the step UI is gone; the default example (se) in the box, its chip
 //           selected; nothing runs (2 s later: no worker made, the panel idle, its » enabled, its line empty); the
-//           panel's title says what it does; no notes on the page (word counts)
+//           title and heading "How many orbits?"; the panel's title says what it does; no details in the panel; no
+//           notes on the page (word counts)
 //   chips   the 15 chips (only the shifter dashed); each fills the box, is the only selected chip and leaves the
 //           panel idle (no worker); after the long sec4 the box starts at the top and shrinks; an edit unselects
 //           the chip and marks the panel stale, the undo restores both
-//   light   » on every example but the shifter: the count of examples.js in the chip, or orbit-infinite (a trap
-//           or a leak: the search tests for a trap first) where it records a trap or leak; "As expected
-//           for this example" in its title, no " !"; closed: the first title line, the levels table (levels 0 … L);
-//           traps and leaks: both checks ✓, the certificate under the levels with its f rows, its check line and
-//           Copy (no exception); #nvLive says the chip's label; a click on the answer opens the details; a second
-//           leak witness ("Also a leak …") right after the checks line
+//   light   » on every example but the shifter: the count of examples.js in the chip ("N orbits", "1 orbit"), or
+//           "∞ orbits" where it records a trap or leak (the chip's title says which: the search tests for a trap
+//           first); "As expected for this example" in its title, no " !"; the levels table shown without a click
+//           (levels 0 … L); closed: the first title line; traps and leaks: both checks ✓, the certificate under the
+//           levels with its f rows, its check line and Copy (no exception); #nvLive says the chip's aria-label, e.g.
+//           "Naive saturation: ∞ orbits (trap)"; a click on the answer runs nothing; a second leak witness ("Also a
+//           leak …") right after the checks line; the chips of se, nonstrong, tab and del read 4 orbits, 1 orbit,
+//           ∞ orbits, ∞ orbits
 //   shifter its » runs the naive saturation: the line (level · orbits · tested · time) changes at least every
-//           500 ms, ■ shows; 551 orbits, 550 tested, as expected; the status line is not live, #nvLive says
-//           "running" then the label; another chip during a run resets the panel
+//           500 ms, ■ shows, the levels table fills in while it runs; 551 orbits, 550 tested, as expected; the status
+//           line is not live, #nvLive says "running" then the label; another chip during a run resets the panel
 //   stop    ■ after 2 s: stopped within 1.5 s, the line frozen for 1 s, ■ hidden; » goes on to 551
 //   keys    Ctrl+Enter in the box runs (del: a leak); on an empty box nothing runs, the chip disabled
-//   stale   an edit dims the answer (status line, chip, details) and the chip's click runs the edited text; the undo
+//   stale   an edit dims the answer (status line, chip, levels) and the chip's click runs the edited text; the undo
 //           restores; an idle » keeps its look and stays enabled
 //   error   a definition error: "!", a red status line, no "bug" line; an internal error (a stub worker): the bug line
 //   expect  a wrong count or verdict in examples.js gives " !" and a title that says what was expected
@@ -81,11 +84,13 @@ const srv = await serve(dirname(BUILD));
 const URL_ = srv.url + basename(BUILD);
 const b = await launch({ dir: join(OUT, 'chrome') });
 let p;
-// the panel: its chip, state, status line, live region and details (the levels, then a certificate)
+// the panel: its chip, state, status line, live region and the levels (shown, not collapsed: round 3b), then a
+// certificate
 const nv = (q = p) => q.eval(`(() => { const g = id => document.getElementById(id), c = g('satChip'), d = g('satMore');
   return { v: c.dataset.v, text: c.textContent, title: c.title, dis: c.disabled, act: c.dataset.act, svg: !!c.querySelector('svg'), aria: c.getAttribute('aria-label'), state: g('satPanel').dataset.state,
-    stat: g('satStat').textContent, statCls: g('satStat').className, live: g('nvLive').textContent, stale: g('satPanel').classList.contains('stale'), more: !d.hidden, open: d.open, sum: d.querySelector('summary').textContent,
-    rows: d.querySelectorAll('table.compact tr').length - 1, cert: !!d.querySelector('.cert'), halt: !g('satStop').hidden, panels: document.querySelectorAll('.panel.naive').length }; })()`);
+    stat: g('satStat').textContent, statCls: g('satStat').className, live: g('nvLive').textContent, stale: g('satPanel').classList.contains('stale'), more: !d.hidden, shown: !d.hidden && !!d.offsetParent && d.getBoundingClientRect().height > 0,
+    details: g('satPanel').querySelectorAll('details:not(.rep)').length, below: d.compareDocumentPosition(g('satStat')) === Node.DOCUMENT_POSITION_PRECEDING,
+    rows: d.querySelectorAll('table.compact tr').length - 1, partial: (() => { const t = d.querySelectorAll('table.compact tr.partial'); return t.length === 1 && t[0] === d.querySelector('table.compact tr:last-child') ? t[0].title : (t.length ? 'misplaced' : ''); })(), cert: !!d.querySelector('.cert'), halt: !g('satStop').hidden, panels: document.querySelectorAll('.panel.naive').length }; })()`);
 const NV_IDLE = n => n.panels === 1 && n.state === 'idle' && n.v === 'idle' && n.svg && !n.stat && !n.more && !n.live && !n.halt;
 const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v)`;
 const NV_STATE = st => `document.getElementById('satPanel').dataset.state === '${st}'`;
@@ -101,6 +106,7 @@ const run = async (ms = 30000) => { await p.click('#satChip'); await p.waitFor(N
 const opac = () => p.eval(`['satStat', 'satChip', 'satMore'].map(id => +getComputedStyle(document.getElementById(id)).opacity)`);
 const ctrlEnter = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); return 1; })()`);
 const plural = n => n + (n === 1 ? ' orbit' : ' orbits');
+const chipTexts = {};
 
 try {
   p = await b.newPage();
@@ -110,7 +116,8 @@ try {
   // ------------------------------------------------------------------ boot
   await p.goto(URL_);
   if (ONLY.includes('boot')) {
-    ok('boot: <title> first in <head>, then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'Orbit-Finiteness, Step by Step' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
+    ok('boot: <title> first in <head> ("How many orbits?"), then the claude:search meta; the heading says the same', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'How many orbits?' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search' && document.getElementById('inTitle').textContent === 'How many orbits?'`));
+    ok('boot: no details in the panel (the levels are not collapsed)', await p.eval(`!document.querySelector('#satPanel details') && document.getElementById('satMore').hidden`));
     const gone = await p.eval(STEP_UI);
     ok('boot: the proof\'s run is not on the page (no steps, run bar, verdict chip, progress line, dock, per-step pause or batch)', gone.length === 0, gone);
     ok('boot: the default example se in the box, its chip selected', await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`) && (await selChips()) === 'se');
@@ -166,25 +173,29 @@ try {
     timings[ex.id] = Date.now() - t0;
     const nq = await nv();
     const lvM = (nq.stat.match(/^(?:closed|found) at level (\d+)/) || [])[1];
-    await p.eval(`document.getElementById('satMore').open = true; 1`);
+    chipTexts[ex.id] = nq.text;
     const certRows = await p.eval(`document.querySelectorAll('#satMore .cert .rules .row').length`);
-    const certLine = await p.eval(`((document.querySelector('#satBody > p.small') || {}).textContent || '')`);
+    const certLine = await p.eval(`((document.querySelector('#satMore > p.small') || {}).textContent || '')`);
     const tl = nq.title.split('\n');
-    let good = answered && !/ !$/.test(nq.text) && nq.live === nq.aria && /^Naive saturation: /.test(nq.aria) && nq.act === 'open' && !nq.halt;
+    // the levels show without a click, under the status line; no details
+    let good = answered && !/ !$/.test(nq.text) && nq.live === nq.aria && /^Naive saturation: /.test(nq.aria) && nq.act === 'show' && !nq.halt && nq.shown && nq.below && nq.details === 0;
     if (ex.verdict === 'closed') {
-      good = good && nq.text === plural(ex.count) && nq.v === 'closed' && nq.state === 'closed' && nq.rows === +lvM + 1 && !nq.cert && nq.sum === 'Levels' && /^closed at level \d+ · [\d,]+ tested · /.test(nq.stat)
+      good = good && nq.text === plural(ex.count) && nq.aria === 'Naive saturation: ' + plural(ex.count) && nq.v === 'closed' && nq.state === 'closed' && nq.rows === +lvM + 1 && nq.partial === '' && !nq.cert && /^closed at level \d+ · [\d,]+ tested · /.test(nq.stat)
         && /^⟨Σ⟩ is orbit-finite: [\d,]+ orbits?, (by words of up to [\d,]+ letters?|by the identities alone) \(level \d+ adds nothing\)\.$/.test(tl[0])
         && tl[1] === 'As expected for this example: ' + plural(ex.count) + '.' && /, of which .* in Definition 5 tests\.$/.test(tl[2])
         && (ex.id !== 'nonstrong' || /^⟨Σ⟩ is orbit-finite: 1 orbit, by the identities alone \(level 1 adds nothing\)\.$/.test(tl[0]));
     } else {
       const iChk = tl.findIndex(l => /^re-check /.test(l)), iAlso = tl.findIndex(l => /^Also a leak /.test(l)), iExp = tl.findIndex(l => /^As expected for this example: orbit-infinite\.$/.test(l));
       if (iAlso >= 0) alsoSeen.push(ex.id);
-      good = good && ['trap', 'leak'].includes(nq.text) && nq.v === nq.text && nq.state === nq.text && /^⟨Σ⟩ is orbit-infinite \(Lemma 6\): a (trap|leak), f = /.test(tl[0])
+      // the chip says ∞ orbits; trap or leak is in its title, the aria-label and the certificate
+      const kind = (tl[0].match(/^⟨Σ⟩ is orbit-infinite \(Lemma 6\): a (trap|leak), f = /) || [])[1];
+      const certLbl = await p.eval(`((document.querySelector('#satMore .cert .lbl') || {}).textContent || '')`);
+      good = good && nq.text === '∞ orbits' && !!kind && nq.v === kind && nq.state === kind && nq.aria === 'Naive saturation: ∞ orbits (' + kind + ')' && certLbl === kind
         && tl[1] === 're-check ✓ · concrete check ✓' && iChk === 1 && (iAlso < 0 || iAlso === 2) && iExp === (iAlso < 0 ? 2 : 3) && /^Definition 5\. /.test(tl[iExp + 1])
-        && nq.rows === +lvM && nq.cert && certRows > 0 && nq.sum === 'Levels and certificate' && /^found at level \d+ · [\d,]+ orbits? · [\d,]+ tested · /.test(nq.stat)
+        && nq.rows === +lvM + 1 && nq.partial === 'Level ' + lvM + ', not finished: the ' + kind + ' was found here.' && nq.cert && certRows > 0 && /^found at level \d+ · [\d,]+ orbits? · [\d,]+ tested · /.test(nq.stat)
         && /^level \d+ · re-check ✓ · concrete check ✓$/.test(certLine);
     }
-    ok(ex.id + ': ' + (ex.verdict === 'closed' ? plural(ex.count) : 'orbit-infinite (examples.js: a ' + ex.verdict + '; the naive search may find a trap first)') + ', as examples.js says; checks ✓; no " !"', good, { ms: timings[ex.id], text: nq.text, stat: nq.stat, rows: nq.rows, sum: nq.sum, cert: nq.cert, certRows, certLine, live: nq.live, title: nq.title.replace(/\n/g, ' | ').slice(0, 300) });
+    ok(ex.id + ': ' + (ex.verdict === 'closed' ? plural(ex.count) : '∞ orbits (examples.js: a ' + ex.verdict + '; the naive search may find a trap first)') + ', as examples.js says; the levels shown; checks ✓; no " !"', good, { ms: timings[ex.id], text: nq.text, aria: nq.aria, stat: nq.stat, rows: nq.rows, shown: nq.shown, below: nq.below, details: nq.details, cert: nq.cert, certRows, certLine, live: nq.live, title: nq.title.replace(/\n/g, ' | ').slice(0, 300) });
     if (ex.id === 'tab') {
       // Copy on the certificate: no exception
       const e0 = p.errors.length;
@@ -194,18 +205,19 @@ try {
       const after = await p.eval(`[...document.querySelectorAll('#satMore .cert button.copy')].map(x => x.textContent)`);
       ok('tab: Copy on the certificate, no exception', nCopy >= 1 && p.errors.length === e0 && after.every(t => /^(Copy|Copied|select and copy)$/.test(t)), after);
       const notes = await p.eval(NOTES_CHECK);
-      ok('tab: no notes with the levels and the certificate open (≤ 14 words a block)', notes.bad.length === 0, notes.bad);
+      ok('tab: no notes with the levels and the certificate shown (≤ 14 words a block)', notes.bad.length === 0, notes.bad);
       await p.screenshot(join(OUT, 'tab-verdict.png'));
     }
-    // a click on the answer opens the details (nothing runs again)
-    await p.eval(`document.getElementById('satMore').open = false; 1`);
+    // a click on the answer runs nothing (the levels stay as they are)
     const w0 = await p.eval(`window.__workers`);
     await p.click('#satChip'); await sleep(100);
     const o = await nv();
-    if (ex.id === 'del' || ex.id === 'se') ok(ex.id + ': a click on the answer opens the details and runs nothing', o.open && o.state === nq.state && (await p.eval(`window.__workers`)) === w0, { open: o.open, state: o.state });
-    await p.eval(`document.getElementById('satMore').open = false; 1`);
+    if (ex.id === 'del' || ex.id === 'se') ok(ex.id + ': a click on the answer runs nothing; the levels stay shown', o.shown && o.rows === nq.rows && o.state === nq.state && o.text === nq.text && (await p.eval(`window.__workers`)) === w0, { shown: o.shown, state: o.state });
   }
-  if (ONLY.includes('light')) ok('light: a second leak witness ("Also a leak …") appears, right after the checks line', alsoSeen.length >= 3, alsoSeen.join());
+  if (ONLY.includes('light')) {
+    ok('light: a second leak witness ("Also a leak …") appears, right after the checks line', alsoSeen.length >= 3, alsoSeen.join());
+    ok('light: the chips read "∞ orbits" on tab and del, "4 orbits" on se and "1 orbit" on nonstrong', chipTexts.tab === '∞ orbits' && chipTexts.del === '∞ orbits' && chipTexts.se === '4 orbits' && chipTexts.nonstrong === '1 orbit', chipTexts);
+  }
 
   // ------------------------------------------------------------------ shifter: to 551
   if (ONLY.includes('shifter')) {
@@ -216,7 +228,8 @@ try {
     await p.click('#satChip');
     const t0 = Date.now(), smp = [];
     while (Date.now() - t0 < 60000) {
-      const s = await p.eval(`({ stat: document.getElementById('satStat').textContent, live: document.getElementById('nvLive').textContent, v: document.getElementById('satChip').dataset.v, halt: !document.getElementById('satStop').hidden, haltT: document.getElementById('satStop').title })`);
+      const s = await p.eval(`({ stat: document.getElementById('satStat').textContent, live: document.getElementById('nvLive').textContent, v: document.getElementById('satChip').dataset.v, halt: !document.getElementById('satStop').hidden, haltT: document.getElementById('satStop').title,
+        rows: document.getElementById('satMore').hidden ? 0 : document.querySelectorAll('#satMore table.compact tr').length - 1 })`);
       s.t = Date.now() - t0; smp.push(s);
       if (s.v !== 'run') break;
       await sleep(100);
@@ -229,15 +242,17 @@ try {
     if (live.length) gap = Math.max(gap, smp[smp.length - 1].t - last.t);
     ok('shifter: » runs it; its line (level · orbits · tested · time) changes at least every 500 ms', live.length > 10 && gap <= 500 && live.some(s => /^level \d+ · [\d,]+ orbits? · [\d,]+ tested · \d+\.\d s/.test(s.stat)) && live.some(s => /· [1-9][\d,]* tested ·/.test(s.stat)), gap + ' ms over ' + live.length + ' samples (' + Math.round(smp[smp.length - 1].t / 100) / 10 + ' s); ' + (live[Math.floor(live.length / 2)] || {}).stat);
     ok('shifter: ■ shows while it runs, titled for the levels', live.filter(s => s.t > 500).every(s => s.halt && s.haltT === 'Stop: the levels so far stay'), live.find(s => s.t > 500 && !s.halt));
+    // the levels table fills in while it runs (rebuilt on the 250 ms ticks), never shrinking
+    const rowSeq = live.map(s => s.rows);
+    ok('shifter: the levels table fills in while it runs (no click), row by row', rowSeq.some(n => n >= 3) && new Set(rowSeq.filter(n => n > 0)).size >= 3 && rowSeq.every((n, i) => !i || n >= rowSeq[i - 1]), [...new Set(rowSeq)].join(' → '));
     const n2 = await nv();
-    ok('shifter: 551 orbits (the count confirmed by brute force), 550 endomorphisms tested, no trap or leak; as expected', n2.text === '551 orbits' && n2.v === 'closed' && n2.state === 'closed' && n2.rows === 9 && !n2.cert && /^closed at level 8 · 550 tested · /.test(n2.stat) && /by words of up to 7 letters \(level 8 adds nothing\)/.test(n2.title) && /\nAs expected for this example: 551 orbits\.\n/.test(n2.title) && !n2.halt, { text: n2.text, stat: n2.stat, rows: n2.rows, title: n2.title });
+    ok('shifter: 551 orbits (the count confirmed by brute force), 550 endomorphisms tested, no trap or leak; as expected; the levels shown', n2.text === '551 orbits' && n2.shown && n2.v === 'closed' && n2.state === 'closed' && n2.rows === 9 && !n2.cert && /^closed at level 8 · 550 tested · /.test(n2.stat) && /by words of up to 7 letters \(level 8 adds nothing\)/.test(n2.title) && /\nAs expected for this example: 551 orbits\.\n/.test(n2.title) && !n2.halt, { text: n2.text, stat: n2.stat, rows: n2.rows, title: n2.title });
     const liveVals = [...new Set(live.map(s => s.live))], liveEnd = await p.eval(`document.getElementById('nvLive').textContent`);
     const ariaStat = await p.eval(`document.getElementById('satStat').getAttribute('aria-live')`);
     ok('shifter: the status line is not live; #nvLive says "running" while the line ticks, then the chip\'s label', ariaStat === null && liveVals.length === 1 && liveVals[0] === 'Running the naive saturation' && liveEnd === 'Naive saturation: 551 orbits' && liveEnd === n2.aria, { ariaStat, liveVals, liveEnd });
-    await p.eval(`document.getElementById('satMore').open = true; 1`);
     await p.screenshot(join(OUT, 'shifter-naive.png'));
     await chip('se');
-    ok('shifter: a new definition resets the panel (idle, line empty, details hidden)', NV_IDLE(await nv()));
+    ok('shifter: a new definition resets the panel (idle, line empty, levels hidden)', NV_IDLE(await nv()));
     // another chip during a run ends it
     await chip('shifter');
     await p.click('#satChip'); await sleep(1500);
@@ -277,7 +292,7 @@ try {
     await ctrlEnter();
     let k = true; await p.waitFor(NV_ANSWERED, 30000).catch(() => { k = false; });
     const n = await nv();
-    ok('keys: Ctrl+Enter in the box runs it (del: orbit-infinite)', k && ['trap', 'leak'].includes(n.text), n.text);
+    ok('keys: Ctrl+Enter in the box runs it (del: ∞ orbits)', k && n.text === '∞ orbits', n.text);
     await p.click('#b-clear');
     const w0 = await p.eval(`window.__workers`);
     await ctrlEnter(); await sleep(300);
@@ -295,12 +310,12 @@ try {
     await edit(); const c = await nv(); const op = await opac();
     await p.screenshot(join(OUT, 'stale.png'));
     await undo(); const d = await nv(); const op2 = await opac();
-    ok('stale: the answer stays through an edit, dimmed (status line, chip, details), its title says a click runs the edit; the undo restores', c.stale && ['trap', 'leak'].includes(c.text) && op.every(x => x < 0.5) && /^The definition was edited since: a click runs it \(Ctrl\+Enter\)\.\n⟨Σ⟩ is orbit-infinite/.test(c.title) && c.act === 'run' && c.aria === 'Run the naive saturation on the edited definition'
-      && !d.stale && d.text === c.text && d.act === 'open' && !/edited since/.test(d.title) && op2.every(x => x === 1), { c: [c.stale, c.text, c.act, c.title.split('\n')[0]], op, d: [d.stale, d.text, d.act], op2 });
+    ok('stale: the answer stays through an edit, dimmed (status line, chip, levels and certificate), its title says a click runs the edit; the undo restores', c.stale && c.text === '∞ orbits' && c.shown && op.every(x => x < 0.5) && /^The definition was edited since: a click runs it \(Ctrl\+Enter\)\.\n⟨Σ⟩ is orbit-infinite/.test(c.title) && c.act === 'run' && c.aria === 'Run the naive saturation on the edited definition'
+      && !d.stale && d.text === c.text && d.act === 'show' && !/edited since/.test(d.title) && op2.every(x => x === 1), { c: [c.stale, c.text, c.act, c.title.split('\n')[0]], op, d: [d.stale, d.text, d.act], op2 });
     await edit();
     await run();
     const e = await nv();
-    ok('stale: a click on the dimmed answer runs the edited text (no longer stale; no "As expected" line: not a library example)', !e.stale && ['trap', 'leak'].includes(e.text) && !/xpected/.test(e.title) && (await p.eval(`document.getElementById('dsl').value.endsWith('# edited\\n')`)), { stale: e.stale, text: e.text, title: e.title.replace(/\n/g, ' | ').slice(0, 200) });
+    ok('stale: a click on the dimmed answer runs the edited text (no longer stale; no "As expected" line: not a library example)', !e.stale && e.text === '∞ orbits' && !/xpected/.test(e.title) && (await p.eval(`document.getElementById('dsl').value.endsWith('# edited\\n')`)), { stale: e.stale, text: e.text, title: e.title.replace(/\n/g, ' | ').slice(0, 200) });
   }
 
   // ------------------------------------------------------------------ error
@@ -335,7 +350,7 @@ try {
     const c = await nv();
     await p.eval(`Object.assign(Examples.find(e => e.id === 'swap'), { verdict: 'trap' }); delete Examples.find(e => e.id === 'swap').count; 1`);
     ok('expect: a count that differs from examples.js gives " !" and says what was expected', a.text === '2 orbits !' && a.title.split('\n')[1] === 'Expected for this example: 3 orbits; a bug in the page, not a verdict.', { text: a.text, title: a.title });
-    ok('expect: a verdict that differs gives " !" and says what was expected', c.text === 'trap !' && /\nExpected for this example: 5 orbits; a bug in the page, not a verdict\.\n/.test(c.title), { text: c.text, title: c.title.replace(/\n/g, ' | ') });
+    ok('expect: a verdict that differs gives " !" and says what was expected', c.text === '∞ orbits !' && /\nExpected for this example: 5 orbits; a bug in the page, not a verdict\.\n/.test(c.title), { text: c.text, title: c.title.replace(/\n/g, ' | ') });
     await p.screenshot(join(OUT, 'expect-mismatch.png'));
     await chip('se');
   }

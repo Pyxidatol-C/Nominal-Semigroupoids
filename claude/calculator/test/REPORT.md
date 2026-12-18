@@ -101,6 +101,29 @@ The user asked for the page to keep only the naive panel. The proof's run is off
 
 No Chrome or node process was left running.
 
+## Round 3b: the title, the chip, the levels and the grammar (spec/round3.md changelog; 2026-12-18)
+
+The user asked for the page to be called "How many orbits?", for the chip to say "X orbits" with X a number or ∞, for the levels to be always expanded, and for a BNF-like syntax help with the optional parts marked. Originals of the changed files: scratch/round3b/before/. My screenshots of the grammar (400, 700 and 1280 px, light and dark) and of the panel: scratch/round3b/look/ (scratch/round3b/look.mjs).
+
+- **Title.** `How many orbits?` in `<title>` and the heading; build.mjs's lint checks it.
+- **Chip.** `N orbits` / `1 orbit` (green), `∞ orbits` (red) for a trap or a leak. The chip's title and the certificate still say which, and the aria-label too, e.g. `Naive saturation: ∞ orbits (trap)`.
+- **Levels.** No details: the table shows under the status line once level 0 is in, and fills in on the 250 ms ticks. On the shifter the rows seen were 0 → 4 → 5 → 6 → 7 → 8, then 9 at the end. The certificate and its check line follow. Stale dims them.
+- **Grammar.**
+  - A legend line, then 7 productions in a `dl`. Literal text is upright mono, placeholders italic mono (Plex Mono italic is now loaded), and optional parts gray with a title and a hidden "(optional)".
+  - Alternatives go one per line, under `member:`, `rule:` and `cond:`.
+  - Remarks sit below their production in a box under 560 px (400 and 1280 px), behind a thin rule, and to its right from 560 px (700 px).
+  - Gray contrast on the panel: 5.8 : 1 (light) and 6.6 : 1 (dark); against the literal text: 2.8 and 2.1.
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 309,054 bytes; 11 worker blocks; lint ok. index.html is a copy |
+| `NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/*.test.mjs` | **72 tests, 72 pass** (133 s; scratch/round3b/unit.log). The syntax-help test is now three |
+| `node test/ui-smoke.mjs --out <abs path>` (fixture build) | **56 passed, 0 failed** |
+| `NODE_OPTIONS=--max-old-space-size=512 node test/ui-engine.mjs` | **62 passed, 0 failed**. The shifter reaches 551 orbits in 10.9 s, the line changing at least every 306 ms (log: scratch/round3b/ui-engine.log) |
+| `node test/ui-screens.mjs --widths 400,1280 --themes none-light,none-dark --states start,syntax,se-verdict,tab-verdict,shifter-naive` | **20 screenshots, 0 failures**, with the hot round trip at both widths (scratch/round3b/screens) |
+
+No Chrome or node process was left running.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.
@@ -271,3 +294,5 @@ Fixer round, the full crosscheck on the final sources: 6 shards (monoid and cate
 - The vm-based `ui-smoke.test.mjs` of design §6.9 is not written. The Chrome tests above cover the same paths.
 - The integrator re-ran only seeds 1–40 of the crosscheck. The fixer round re-ran the full crosscheck (seeds 1–150), as above.
 - The memory limit is an estimate. Against Node's live heap it reads up to about 1.5× low (qabc, Γ' phase). In Chrome the heap is more compact: the runs that ended at 2000 MB estimated peaked at 1.4–1.7 GB, of a worker heap of about 4 GB. An input whose records are larger than estimated could still exhaust the heap.
+
+**Round 3b, the last level (Claude, after the agent).** The levels table listed only complete levels, so on a trap, a leak or a limit the status line ("found at level 3 · 4 orbits · 1 tested") named a level the table did not show. ui.js `partialRow` now adds that level as a muted italic last row (its title says why it is unfinished); during a run the same row shows the level in progress, rebuilt on the 250 ms ticks. ui-engine checks the row on every orbit-infinite example and its absence on the closed ones: 62 passed, 0 failed; ui-smoke 56 passed, 0 failed.

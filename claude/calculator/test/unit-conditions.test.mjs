@@ -6,14 +6,16 @@
 //   3. old definitions keep their tables: every library example and the random draws of seeds 1–20
 //      (monoid and category, the UI's default settings) against test/fixtures/dsl/dsl-tables.json,
 //      recorded from the DSL before this change (scratch/dsl/record-tables.mjs);
-//   4. the syntax help of src/page.html parses.
+//   4. the syntax help of src/page.html (round 3b): the grammar (its lines, placeholders, optional parts and keywords),
+//      every form of it parsing as its remarks say, and its example (it parses and gives 8 orbits).
 // Run: NODE_OPTIONS=--max-old-space-size=2048 node --test test/unit-conditions.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Core as C, DSL, Concrete as Conc, Random, Examples } from './load.mjs';
+import { Core as C, DSL, Concrete as Conc, Random, Examples, Engine, tryRequire } from './load.mjs';
+const Naive = tryRequire('naive.js');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -252,39 +254,126 @@ test('the old syntax keeps its meaning: library examples and random draws build 
   }
 });
 
-// ---------------------------------------------------------------- 4. the syntax help parses
-test('the syntax help in src/page.html parses', () => {
+// ---------------------------------------------------------------- 4. the syntax help
+// round 3b (spec/round3.md): a BNF-like grammar, dl.bnf, one production per dt (its lines .ln) and a remark per dd;
+// literal text upright, placeholders <var>, optional parts gray (.opt, title "optional", "(optional)" for screen
+// readers), … more of the same; then the example block (pre.syntax), unchanged
+const decH = s => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\u00a0/g, ' ');
+// the spans of class cls in h (nested spans balanced): {attrs, inner}
+function spansOf(h, cls) {
+  const out = [], re = new RegExp('<span class="' + cls + '(?: [^"]*)?"([^>]*)>', 'g');
+  for (let m; (m = re.exec(h));) {
+    const tag = /<(\/?)span\b[^>]*>/g; tag.lastIndex = re.lastIndex;
+    let depth = 1, t;
+    while (depth && (t = tag.exec(h))) depth += t[1] ? -1 : 1;
+    out.push({ attrs: m[1], inner: h.slice(re.lastIndex, t.index) });
+  }
+  return out;
+}
+const noSr = h => h.replace(/<span class="sr">[\s\S]*?<\/span>/g, '');
+const syntaxHelp = () => {
   const page = fs.readFileSync(path.join(here, '..', 'src', 'page.html'), 'utf8');
-  const dec = s => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   const sx = page.match(/<details id="syntax">([\s\S]*?)<\/details>/);
   assert.ok(sx, '#syntax is in the page');
+  return { page, sx: sx[1] };
+};
+
+test('the syntax help: a BNF-like grammar, its optional parts marked, every keyword in it', () => {
+  const { page, sx } = syntaxHelp();
   assert.ok(!/<details id="syntax"[^>]*\sopen/.test(page), '#syntax is closed by default');
-  const pre = dec(sx[1].match(/<pre class="syntax">([\s\S]*?)<\/pre>/)[1]);
-  // the bullets nest (Needed / Optional, the condition's forms): the whole list, then its top-level items
-  const ul = sx[1].match(/<ul class="syn">([\s\S]*)<\/ul>/)[1];
-  const top = [];
-  { let depth = 0, cur = null;
-    for (const m of ul.matchAll(/<(\/?)(ul|li)\b[^>]*>/g)) {
-      if (m[2] === 'ul') depth += m[1] ? -1 : 1;
-      else if (!m[1] && depth === 0) cur = m.index;
-      else if (m[1] && depth === 0) top.push(ul.slice(cur, m.index + m[0].length));
-    } }
-  // round 3 (the naive-only page): the max-time bullet went with the per-step pause
-  assert.equal(top.length, 7, 'seven bullets');
-  assert.ok(!/max-time/.test(sx[1]), 'no max-time bullet');
-  // fixer round 2 (F3): orbit, object, member, gen and rule say what is needed and what is optional, each in its own
-  // sub-bullet; the condition's bullet shows and, or and not each with an example; no sub-bullet runs past 40 words
-  // (words as the page's notes check counts them: tokens with a letter or a digit)
-  const subs = li => [...li.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => dec(m[1]));
-  for (const i of [0, 1, 2, 3, 4]) {
-    const ss = subs(top[i].replace(/^<li>/, ''));
-    assert.ok(ss.some(t => /^Needed: /.test(t)) && ss.some(t => /^Optional\b/.test(t)), 'bullet ' + (i + 1) + ': Needed and Optional sub-bullets');
+  assert.ok(!/max-time/.test(sx), 'no max-time in the help (round 3)');
+  assert.ok(!/<ul class="syn">/.test(sx), 'the bullets are gone');
+  // the legend, above the grammar: gray = optional, italic = fill in, … = more of the same
+  const key = sx.match(/<p class="key">([\s\S]*?)<\/p>/);
+  assert.ok(key && sx.indexOf('<p class="key">') < sx.indexOf('<dl class="bnf">'), 'the legend line comes first');
+  assert.equal(decH(key[1]), 'gray = optional, italic = fill in, … = more of the same');
+  assert.match(key[1], /<span class="opt">gray<\/span>/); assert.match(key[1], /<var>italic<\/var>/);
+  // seven productions, each with its remark; their lines exactly (placeholders as their names)
+  const dl = sx.match(/<dl class="bnf">([\s\S]*?)<\/dl>/)[1];
+  const dts = [...dl.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map(m => m[1]), dds = [...dl.matchAll(/<dd>([\s\S]*?)<\/dd>/g)].map(m => m[1]);
+  assert.equal(dts.length, 7); assert.equal(dds.length, 7);
+  assert.ok(sx.indexOf('</dl>') < sx.indexOf('<pre class="syntax">'), 'the example block comes after the grammar');
+  const lines = dts.map(d => spansOf(d, 'ln').map(x => decH(noSr(x.inner)).trim()));
+  assert.deepEqual(lines, [
+    ['orbit name dim group as style'],
+    ['object name [a b …]', 'member', '…'],
+    ['gen [a b …] label : object(a, …) -> object(b, …)', 'rule', '…'],
+    ['member:', 'orbit(t, …) | cond', 'orbit', '*'],
+    ['rule:', 'orbit(t, …) -> orbit(t, …) | cond'],
+    ['cond:', 't = t', 't != t', '(t, …) ~ (t, …) mod {a, …}', 'not cond', 'cond and cond', 'cond or cond', '(cond)', 'cond, cond'],
+    ['# comment']]);
+  // the placeholders are <var>: the literal text of the productions, placeholders left out
+  const lit = dts.map(d => decH(noSr(d).replace(/<var>[\s\S]*?<\/var>/g, ' '))).join('\n');
+  const vars = new Set(dts.flatMap(d => [...d.matchAll(/<var>([\s\S]*?)<\/var>/g)].map(m => m[1])));
+  assert.deepEqual([...vars].sort(), ['a', 'b', 'comment', 'cond', 'dim', 'group', 'label', 'member', 'name', 'object', 'orbit', 'rule', 'style', 't'].sort());
+  // every keyword is in the grammar, as literal text (a production, or code in a remark)
+  const literal = lit + '\n' + dds.flatMap(d => [...d.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(m => decH(m[1]))).join('\n');
+  for (const k of ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'as', 'triv', 'sym', 'gens'])
+    assert.match(literal, new RegExp('(^|[^\\w])' + k + '($|[^\\w])'), 'the keyword ' + k + ' is in the grammar');
+  // the optional parts: gray, titled, with "(optional)" for screen readers
+  const opts = dts.flatMap(d => spansOf(d, 'opt'));
+  for (const o of opts) {
+    assert.match(o.attrs, /title="optional"/, 'titled optional: ' + o.inner);
+    assert.ok(o.inner.startsWith('<span class="sr">(optional) </span>'), '"(optional)" for screen readers: ' + o.inner);
   }
-  const cond = subs(top[5].replace(/^<li>/, ''));
-  for (const [w, ex] of [['And', 'x != a and y != a'], ['Or', 'x = a or x = b'], ['Not', 'not (x = a and y = b)']])
-    assert.ok(cond.some(t => t.startsWith(w) && t.includes(ex)), 'the condition bullet: ' + w + ', with ' + ex);
-  for (const t of top.flatMap(li => subs(li.replace(/^<li>/, ''))))
-    assert.ok(t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length <= 40, 'a sub-bullet of at most 40 words: ' + t.slice(0, 60));
+  assert.deepEqual(opts.map(o => decH(noSr(o.inner))), ['group', 'as style', '[a b …]', 'label', ': object(a, …) -> object(b, …)', '| cond', '| cond', 'mod {a, …}']);
+  // no meta [ ] or |: the brackets of object and gen and the two "| cond" are literal, and every | is in an optional part
+  assert.equal((lit.match(/\|/g) || []).length, 2);
+  assert.equal(opts.filter(o => /\|/.test(decH(noSr(o.inner)))).length, 2);
+  assert.equal((lit.match(/\[/g) || []).length, 2);
+  // the remarks are short (words as the page's notes check counts them)
+  for (const d of dds) assert.ok(decH(d).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length <= 70, 'a remark of at most 70 words: ' + decH(d).slice(0, 60));
+});
+
+test('the syntax help: every form of the grammar parses, with and without its optional parts', () => {
+  const ok = t => assert.doesNotThrow(() => build(t), t);
+  const no = (t, re) => assert.throws(() => build(t), re, t);
+  // orbit name dim group as style: either part, both or neither; gens with ";"; the styles' defaults
+  const idRule = d => d === 0 ? 'p -> p' : 'D(' + 'xyz'.slice(0, d).split('').join(', ') + ') -> D(' + 'xyz'.slice(0, d).split('').join(', ') + ')';
+  for (const [o, style] of [['orbit D 2', 'tuple'], ['orbit D 2 triv', 'tuple'], ['orbit D 2 sym', 'set'], ['orbit D 2 sym as tuple', 'tuple'], ['orbit D 2 as set', 'set'],
+    ['orbit D 2 as set sym', 'set'], ['orbit D 3 gens 1,2,0', 'tuple'], ['orbit D 3 gens 1,2,0; 1,0,2 as set', 'set']]) {
+    assert.equal(DSL.parse(o).orbits[0].style, style, o);
+    ok(o + '\ngen [] g\n  ' + idRule(+o.split(' ')[2]) + '\n');
+  }
+  // dim 0: one point, written without parentheses in a rule
+  ok('orbit p 0\ngen []\n  p -> p\n');
+  // object name [a b …] with its members; no object lines: Q, every generator Q → Q, the label g1, g2, … by default
+  const b0 = build('orbit p 1\ngen [a]\n  p(x) -> p(x)\ngen [] f\n  p(x) -> p(x)\n');
+  assert.deepEqual(b0.gens.map(g => g.label), ['g1', 'f']); assert.deepEqual(b0.objects.map(o => o.name), ['Q']);
+  ok('orbit p 1\norbit D 2\nobject A\n  D(x, y)\ngen [] g : A -> A\n  D(x, y) -> D(y, x)\n');
+  ok('orbit p 1\norbit D 2\nobject A [a b]\n  p(a)\n  D(a, *)\n  D{b, x} | x != a\ngen [a b] : A(a, b) -> A(a, b)\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
+  ok('orbit p 1\norbit D 2\nobject A [a]\n  D\n  p\ngen [a] g : A(a) -> Q\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
+  ok('orbit p 1\nobject A\n  *\ngen [] g : A -> A\n  p(x) -> p(x)\n');
+  no('orbit p 1\nobject A [a]\n  p(a)\ngen [a] g\n  p(x) -> p(x)\n', /give its type/);
+  no('orbit p 1\nobject A [a]\n  p(a)\ngen [a b] g : A(c) -> A(a)\n  p(x) -> p(x)\n', /must be one of the generator's atoms/);
+  // member: orbit(t, …) | cond, orbit or *; neither of the last two takes a condition; each variable once
+  no('orbit D 2\nobject A\n  D | x != y\n', /name the entries/);
+  no('orbit D 2\nobject A\n  * | x != y\n', /name the entries/);
+  no('orbit D 2\nobject A\n  D(x, x)\ngen [] g : A -> A\n  D(x, y) -> D(x, y)\n', /repeated variable/);
+  // rule: no * and no variable twice on the left; the right from the atoms and the left's variables
+  no('orbit D 2\ngen [a]\n  D(*, x) -> D(x, a)\n', /instead of \*/);
+  no('orbit D 2\ngen [a]\n  D(x, x) -> D(x, a)\n', /repeated variable/);
+  no('orbit D 2\ngen [a]\n  D(x, y) -> D(x, z)\n', /neither an atom of the generator nor a variable/);
+  ok('orbit D 2\ngen [a]\n  D(a, y) -> D(y, a) | y != a\n  D(x, y) -> D(x, y)\n');
+  // the first rule that applies wins; the rules cover the source and land in the target
+  no('orbit D 2\ngen [a]\n  D(a, y) -> D(y, a)\n', /no rule covers/);
+  // cond: each form, the Unicode signs, ~ without mod and with one name, mod {}; precedence: not, and, or, the comma
+  for (const c of ['x = a', 'x != a', '(x, y) ~ (a, b) mod {a}', '(x, y) ~ (a, b)', 'x ~ y mod {a, b}', 'x ~ y mod {}', 'not x = a', 'x = a and y = b',
+    'x = a or y = b', '(x = a)', 'x = a, y = b', 'x ≠ a', '¬ x = a', 'x = a ∧ y = b', 'x = a ∨ y = b']) assert.doesNotThrow(() => DSL.parseCond(c, 1), c);
+  assert.equal(P('not x = a and y = b or z = c, u = v'), 'and[or[and[¬x=a ; y=b] ; z=c] ; u=v]');
+  assert.throws(() => DSL.parseCond('x = a | y = b', 1), /write "or"/);
+  no('orbit D 2\nobject A [a]\n  D(x, y) | z = a\n', /unknown name "z"/);
+  // # comment; indentation is free; reserved: Q, ⊥₁, ⊥₂, …, — and the words and, or, not, mod
+  ok('# c\norbit D 2   # pairs\ngen [a]\nD(x, y) -> D(y, x)   # swap\n');
+  no('orbit ⊥₁ 1\ngen []\n  ⊥₁(x) -> ⊥₁(x)\n', /reserved/);
+  no('orbit — 1\ngen []\n  —(x) -> —(x)\n', /reserved/);
+  no('orbit p 1\nobject Q\n  p(x)\n', /cannot be redeclared/);
+  for (const w of ['and', 'or', 'not', 'mod']) no('orbit p 1\ngen [' + w + ']\n  p(x) -> p(x)\n', /reserved/);
+});
+
+test('the syntax help\'s example parses, means what its comments say and gives 8 orbits', () => {
+  const { sx } = syntaxHelp();
+  const pre = decH(sx.match(/<pre class="syntax">([\s\S]*?)<\/pre>/)[1]);
   // fixer round 2 (F2): every line of the example fits the box at 400 px: 39 characters of 7.5 px in its 297 px
   // (ui-smoke measures it)
   for (const l of pre.split('\n')) assert.ok([...l].length <= 39, 'an example line of at most 39 characters: ' + l);
@@ -302,25 +391,11 @@ test('the syntax help in src/page.html parses', () => {
       : `orbit D 2\nobject A [a b]\n  ${line}\n  D(x, y)\ngen [a b] t : A(a, b) -> A(a, b)\n  D(x, y) -> D(x, y)\n`;
     assert.doesNotThrow(() => build(t), line);
   }
-  // the bullets' codes
-  const codes = [...ul.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(m => dec(m[1]));
-  for (const c of codes) assert.ok(c.length <= 34, `"${c}" fits the nowrap budget (${c.length} > 34)`);
-  const need = ['orbit D 2 sym', 'object A [a b]', 'D(a, x) | x != b', 'gen [a b c] q : A(a, b) -> A(b, c)', 'D(a, x) -> D(b, x) | x != c',
-    '(x, y) ~ (u, v) mod {a, b}', 'x = a or x = b, y != a', 'x = a', 'x != a'];
-  for (const c of need) assert.ok(codes.includes(c), 'the help shows ' + c);
-  const WORDS = new Set(['triv', 'sym', 'gens 1,2,0; …', 'as set', 'as tuple', '*', 'D', '[]', '| condition', '|', 'mod', 'not', 'and', 'or', '≠', '#']);
+  // the page's naive saturation closes it with 8 orbits
+  const ctx = Engine.makeCtx(b, { dsl: pre, limits: { memory: 200 } });
+  const it = Naive.run(ctx, ctx.input, { ms: 20000, limits: { memory: 200 } });
+  let x; for (;;) { x = it.next(); if (x.done) break; }
+  assert.equal(x.value.kind, 'closed'); assert.equal(x.value.orbits, 8);
   // the parser still reads max-time N (old definitions load; the page ignores it)
-  let small = 'max-time 60\norbit D 2 sym\ngen [] g\n  D(x, y) -> D(x, y)\n';
-  assert.equal(build(small).opts.stepSeconds, 60);
-  assert.doesNotThrow(() => DSL.parse('orbit D 2\nobject A [a b]\n  D(a, x) | x != b\ngen [a b c] q : A(a, b) -> A(b, c)\n  D(a, x) -> D(b, x) | x != c\n'));
-  for (const c of codes) {
-    if (WORDS.has(c)) continue;
-    if (/^(orbit|max-time) /.test(c)) assert.doesNotThrow(() => build(c + '\n' + (c.startsWith('orbit') ? '' : 'orbit D 2 sym\n') + 'gen [] g\n  D(x, y) -> D(x, y)\n'), c);
-    else if (/^object /.test(c)) assert.doesNotThrow(() => DSL.parse(`orbit D 2\n${c}\n  D(a, x)\n`), c);
-    else if (/^gen /.test(c)) assert.doesNotThrow(() => DSL.parse(`orbit D 2\nobject A [a b]\n  D(a, x)\n${c}\n  D(a, x) -> D(b, x)\n`), c);
-    else if (/^:/.test(c)) assert.doesNotThrow(() => DSL.parse(`orbit D 2\nobject A [a b]\n  D(a, x)\ngen [a b c] q ${c}\n  D(a, x) -> D(b, x)\n`), c);
-    else if (c.includes('->')) assert.doesNotThrow(() => DSL.parse(`orbit D 2\ngen [a b c] q\n  ${c}\n`), c);
-    else if (/^\w+\(.*\)\s*\|/.test(c)) assert.doesNotThrow(() => DSL.parse(`orbit D 2\nobject A [a b]\n  ${c}\n`), c);
-    else assert.doesNotThrow(() => DSL.parseCond(c, 1), c);
-  }
+  assert.equal(build('max-time 60\norbit D 2 sym\ngen [] g\n  D(x, y) -> D(x, y)\n').opts.stepSeconds, 60);
 });

@@ -7,9 +7,11 @@
 // hidden (fixture build: nothing is computed); the 15 chips (titles that do not mention the proof's run, only the
 // shifter dashed; a click fills the box and selects that chip alone, and starts nothing; an edit unselects it, an
 // undo selects it again); the dice disabled; Options (the random settings only); the Syntax help (closed by default;
-// open: 7 bullets, no max-time, no sideways scroll at 400 px, the example fits its box at 400, 700 and 1280 px, no
-// notes outside it); Clear; no notes on the page (word counts); no sideways scroll at 400, 700 and 1280 px in four
-// theme settings; the hot-state round trip (nothing runs after it); no console errors.
+// open (round 3b): the legend, then the grammar, its keywords and its optional parts marked, gray in both themes; the
+// remarks below their productions at 400 and 1280 px and beside them at 700 px; nothing scrolls sideways at 400, 700
+// and 1280 px, the example fits its box; no notes outside it); the panel has no details (the levels are not
+// collapsed); Clear; no notes on the page (word counts); no sideways scroll at 400, 700 and 1280 px in four theme
+// settings; the hot-state round trip (nothing runs after it); no console errors.
 // Screenshots go to DIR/screens. Exit code 1 on any failure.
 import { launch, hotStub } from './cdp.mjs';
 import { execFileSync } from 'node:child_process';
@@ -74,7 +76,9 @@ try {
   await p.goto(URL_);
 
   // ---- the head: <title> first, the claude:search meta right after it
-  ok('head: <title> first, then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'Orbit-Finiteness, Step by Step' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
+  ok('head: <title> first ("How many orbits?"), then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'How many orbits?' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
+  ok('the heading reads "How many orbits?"', await p.eval(`document.getElementById('inTitle').textContent === 'How many orbits?'`));
+  ok('the panel has no details: the levels and the certificate are not collapsed (round 3b)', await p.eval(`!document.querySelector('#satPanel details') && document.getElementById('satMore').tagName === 'DIV'`));
 
   // ---- the step UI is gone
   const gone = await p.eval(STEP_UI);
@@ -97,26 +101,57 @@ try {
   ok('Options: only the random example settings', opts.join() === 'r-kind,r-seed,r-orbits,r-dim,r-gens,r-supp,r-free', opts);
   await p.eval(`document.getElementById('opts').open = false; 1`);
 
-  // ---- the Syntax help
+  // ---- the Syntax help (round 3b: the grammar)
   {
     const closed = await p.eval(`!document.getElementById('syntax').open`);
     await p.viewport(400, 900);
     await p.eval(`document.getElementById('syntax').open = true; document.getElementById('syntax').scrollIntoView(); 1`);
     await sleep(150);
-    const syn = await p.eval(`({ n: document.querySelectorAll('#syntax ul.syn > li').length, vis: !!document.querySelector('#syntax ul.syn').offsetParent, maxtime: /max-time|per step/.test(document.getElementById('syntax').textContent) })`);
+    const syn = await p.eval(`(() => { const s = document.getElementById('syntax'), dl = s.querySelector('dl.bnf');
+      const lit = [...dl.querySelectorAll('dt')].map(dt => { const c = dt.cloneNode(true); c.querySelectorAll('var, .sr').forEach(v => v.replaceWith(' ')); return c.textContent; }).join(' ')
+        + ' ' + [...dl.querySelectorAll('dd code')].map(c => c.textContent).join(' ');
+      const opts = [...dl.querySelectorAll('.opt')];
+      return { key: (s.querySelector('.body > p.key') || {}).textContent, keyFirst: s.querySelector('.body').firstElementChild.className === 'key', dts: dl.querySelectorAll('dt').length, dds: dl.querySelectorAll('dd').length,
+        vis: !!dl.offsetParent, bullets: s.querySelectorAll('ul.syn').length, maxtime: /max-time|per step/.test(s.textContent),
+        missing: ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'as', 'triv', 'sym', 'gens'].filter(k => !new RegExp('(^|[^\\\\w])' + k + '($|[^\\\\w])').test(lit)),
+        opts: opts.length, unmarked: opts.filter(o => o.title !== 'optional' || !o.querySelector('.sr') || o.querySelector('.sr').textContent.trim() !== '(optional)').length,
+        varsItalic: [...dl.querySelectorAll('dt var')].every(v => getComputedStyle(v).fontStyle === 'italic'), litUpright: getComputedStyle(dl.querySelector('dt .ln')).fontStyle === 'normal',
+        remarkColor: getComputedStyle(dl.querySelector('dd')).color === getComputedStyle(document.body).color, preAfter: !!dl.nextElementSibling && dl.nextElementSibling.matches('pre.syntax') }; })()`);
     const o = await p.overflow();
     const notesS = await p.eval(NOTES_CHECK);
-    ok('Syntax: closed by default; open, 7 bullets (no max-time, no steps) and no sideways scroll at 400 px; no notes outside it', closed && syn.n === 7 && !syn.maxtime && syn.vis && o.ok && notesS.bad.length === 0, { closed, syn, o: o.ok ? 'ok' : o, notes: notesS.bad });
+    ok('Syntax: closed by default; open: the legend first, then 7 productions with remarks and the example; no bullets, no max-time; no notes outside it', closed && syn.key === 'gray = optional, italic = fill in, … = more of the same' && syn.keyFirst && syn.dts === 7 && syn.dds === 7 && syn.vis && !syn.bullets && !syn.maxtime && syn.preAfter && notesS.bad.length === 0, { closed, syn, notes: notesS.bad });
+    ok('Syntax: every keyword (orbit, object, gen, mod, not, and, or, as, triv, sym, gens) is in the grammar as literal text', !syn.missing.length, syn.missing);
+    ok('Syntax: 8 optional parts, each titled "optional" with "(optional)" for screen readers; placeholders italic, literal text upright; remarks in the text colour', syn.opts === 8 && !syn.unmarked && syn.varsItalic && syn.litUpright && syn.remarkColor, syn);
     await p.screenshot(join(SHOTS, 'syntax-400.png'));
-    // the example's lines fit its box (no sideways scroll inside the pre) at 400, 700 and 1280 px; the bullets nest,
-    // every top-level item but the last with sub-bullets
-    const preW = [];
+    // gray: the optional parts against the literal text and the page, legible in both themes (contrast ≥ 4.5 on the panel)
+    const contrast = await p.eval(`(() => {
+      const rgb = c => c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number), lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const out = {};
+      for (const t of ['light', 'dark']) {
+        document.documentElement.setAttribute('data-theme', t);
+        const opt = getComputedStyle(document.querySelector('#syntax dt .opt')).color, lit = getComputedStyle(document.querySelector('#syntax dt .ln')).color, bg = getComputedStyle(document.getElementById('inPanel')).backgroundColor;
+        out[t] = { onPanel: +ratio(opt, bg).toFixed(2), vsLiteral: +ratio(opt, lit).toFixed(2), grayer: opt !== lit };
+      }
+      document.documentElement.removeAttribute('data-theme');
+      return out; })()`);
+    ok('Syntax: the gray of the optional parts is legible in light and dark (≥ 4.5 : 1 on the panel) and differs from the literal text', ['light', 'dark'].every(t => contrast[t].onPanel >= 4.5 && contrast[t].grayer && contrast[t].vsLiteral >= 1.8), contrast);
+    // nothing scrolls sideways at 400, 700 and 1280 px (the page, the grammar, its lines, the example); the remarks below
+    // their productions in a narrow box (400 and 1280 px: the left column) and beside them in a wide one (700 px)
+    const lay = [];
     for (const w of [400, 700, 1280]) {
-      await p.viewport(w, 900); await sleep(100);
-      preW.push(await p.eval(`(() => { const e = document.querySelector('#syntax pre.syntax'); return { w: ${w}, scroll: e.scrollWidth, client: e.clientWidth }; })()`));
+      await p.viewport(w, 900); await sleep(120);
+      const r = await p.eval(`(() => { const dl = document.querySelector('#syntax dl.bnf'), pre = document.querySelector('#syntax pre.syntax');
+        const dts = [...dl.querySelectorAll('dt')], dds = [...dl.querySelectorAll('dd')];
+        return { w: ${w}, box: Math.round(document.querySelector('#syntax > .body').getBoundingClientRect().width),
+          wide: [dl, pre, ...dl.querySelectorAll('dt, dd, .ln')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName + ' ' + e.textContent.slice(0, 30)),
+          beside: dts.every((dt, i) => dds[i].getBoundingClientRect().left > dt.getBoundingClientRect().left + 100 && Math.abs(dds[i].getBoundingClientRect().top - dt.getBoundingClientRect().top) < 10),
+          below: dts.every((dt, i) => dds[i].getBoundingClientRect().top >= dt.getBoundingClientRect().bottom - 1) }; })()`);
+      r.page = (await p.overflow()).ok;
+      lay.push(r);
     }
-    const nest = await p.eval(`[...document.querySelectorAll('#syntax ul.syn > li')].map(li => li.querySelectorAll(':scope > ul > li').length)`);
-    ok('Syntax: the example fits its box (no sideways scroll in the pre) at 400, 700 and 1280 px; the bullets nest', preW.every(x => x.scroll <= x.client) && nest.slice(0, 6).every(n => n >= 2) && nest[6] === 0, { preW, nest });
+    ok('Syntax: nothing scrolls sideways at 400, 700 and 1280 px (page, grammar, lines, example)', lay.every(x => x.page && !x.wide.length), lay);
+    ok('Syntax: the remarks below their productions at 400 and 1280 px (a narrow box), beside them at 700 px', lay[0].below && lay[2].below && lay[1].beside, lay.map(x => ({ w: x.w, box: x.box, below: x.below, beside: x.beside })));
     await p.eval(`document.getElementById('syntax').open = false; scrollTo(0, 0); 1`);
     await p.viewport(1280, 900);
   }

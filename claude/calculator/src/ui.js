@@ -1,7 +1,8 @@
 // ============================================================================
 //  ui.js — the page (design-minimal.md, round2.md, round3.md): example chips, the dice, Clear and the
 //  lined definition box; beside it the naive saturation of ⟨Σ⟩ with its trap or leak test (src/naive.js),
-//  run in a worker by its verdict chip » (or Ctrl/Cmd+Enter in the box) and stopped by ■. Nothing runs on
+//  run in a worker by its verdict chip » (or Ctrl/Cmd+Enter in the box) and stopped by ■; the chip answers "N orbits"
+//  or "∞ orbits", and the levels table (then a certificate) is always shown under the status line. Nothing runs on
 //  open. Explanations live in title attributes.
 // ============================================================================
 (() => {
@@ -76,7 +77,6 @@
     clearTimeout(NV.stopTimer);
     NV.gen++;
     Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null });
-    if (HAS_NAIVE) $('satMore').open = false;
   }
   // a new definition in the box (a chip, the dice, a restore): the panel back to idle; nothing runs
   function loadText(txt) { naiveReset(); S.dsl = txt; S.drawMsg = null; }
@@ -147,7 +147,8 @@
   }
   let renderTimer = null;
   function scheduleRender() { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = null; render(); }, 100); }
-  setInterval(() => { if (nvComputing()) render(); }, 250);
+  // the ticks: while it computes, the status line and the levels table follow these (the table on no other render)
+  setInterval(() => { if (nvComputing()) render(true); }, 250);
 
   // ---------------------------------------------------------------- the panel (round2.md §5.2, round3.md)
   const nvNow = () => NV.base + (Date.now() - NV.t0);
@@ -178,7 +179,7 @@
     return { short, failed: fail.length > 0, line: fail.length ? 'check failed: ' + fail.join(', ') + '; a bug in the page, not a verdict' : short };
   }
   // the chip and the status line: {v, icon | label, cls, title, dis, act, stat, statCls, aria, ann}
-  //   act: run (a new run on the box), resume, open (the details), '' (nothing)
+  //   act: run (a new run on the box), resume, show (the levels into view), '' (nothing)
   function naiveView(stale, empty) {
     const st = NV.state;
     const ex = exampleOf($('dsl').value);
@@ -217,30 +218,51 @@
       const cmp = expectLine(r), lastN = r.levels && r.levels.length ? r.levels[r.levels.length - 1].n : r.level, L = lastN - 1;
       const by = L <= 0 ? 'by the identities alone' : 'by words of up to ' + pl(L, 'letter');
       const aria = 'Naive saturation: ' + pl(r.orbits, 'orbit');
-      return { v: 'closed', label: pl(r.orbits, 'orbit') + (cmp.bad ? ' !' : ''), cls: 'yes', act: again ? 'run' : 'open',
+      return { v: 'closed', label: pl(r.orbits, 'orbit') + (cmp.bad ? ' !' : ''), cls: 'yes', act: again ? 'run' : 'show',
         title: lead + lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in Definition 5 tests.']),
         stat: msg || 'closed at level ' + N(lastN) + ' · ' + N(r.tests) + ' tested · ' + time, aria: again ? againAria : aria, ann: aria };
     }
     if (k === 'trap' || k === 'leak') {
       const cmp = expectLine(r), chk = nvChecks(r);
       const c = r.cert || {}, w = c.wordInput ? c.wordInput.head + (c.wordInput.len > 30 ? ' …' : '') : 'f';
-      const aria = 'Naive saturation: a ' + k;
-      return { v: k, label: k + (cmp.bad || chk.failed ? ' !' : ''), cls: 'no', act: again ? 'run' : 'open',
+      // the chip says ∞ orbits; which of the two, in its title and the certificate
+      const aria = 'Naive saturation: ∞ orbits (' + k + ')';
+      return { v: k, label: '∞ orbits' + (cmp.bad || chk.failed ? ' !' : ''), cls: 'no', act: again ? 'run' : 'show',
         title: lead + lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): a ' + k + ', f = ' + w + (c.x !== undefined ? ' at x = ' + c.x : '') + (c.A ? ', A = ' + setStr(c.A) : '') + ', found at level ' + r.level + '.',
           chk.line, r.also ? 'Also a leak at x = ' + r.also.x + ', A = ' + setStr(r.also.A) + '.' : '', cmp.line, 'Definition 5. ' + DEF5]),
         stat: msg || 'found at ' + at(r.level, r.orbits, r.tests) + ' · ' + time, aria: again ? againAria : aria, ann: aria };
     }
     const aria = 'Naive saturation: not finished';
-    return { v: 'open', label: 'open', cls: 'unk', act: again ? 'run' : 'open',
+    return { v: 'open', label: 'open', cls: 'unk', act: again ? 'run' : 'show',
       title: lead + 'Not finished: ' + openReason(r.reason) + '. No trap or leak among the ' + pl(r.tests, 'endomorphism') + ' tested.',
       stat: msg || at(r.level, r.orbits, r.tests) + ' · ' + time, aria: again ? againAria : aria, ann: aria };
   }
 
   // ---------------------------------------------------------------- the levels and the certificate
-  function levelsTable(rows) {
+  // rows: the complete levels; part: the level in progress, or the one in which the run ended (a trap or leak, a
+  // limit), as a muted last row (null: none)
+  function levelsTable(rows, part) {
     if (!rows.length) return '';
+    const tr = (r, cls, title) => '<tr' + (cls ? ' class="' + cls + '"' : '') + (title ? ' title="' + esc(title) + '"' : '') + '><td class="num">' + N(r.n) + '</td><td class="num">' + N(r.new) + '</td><td class="num">' + N(r.orbits) + '</td><td class="num">' + N(r.tests) + '</td></tr>';
     return '<div class="tablewrap"><table class="compact"><tr><th class="num">level</th><th class="num">new</th><th class="num">orbits</th><th class="num">endomorphisms tested</th></tr>' +
-      rows.map(r => '<tr><td class="num">' + N(r.n) + '</td><td class="num">' + N(r.new) + '</td><td class="num">' + N(r.orbits) + '</td><td class="num">' + N(r.tests) + '</td></tr>').join('') + '</table></div>';
+      rows.map(r => tr(r)).join('') + (part ? tr(part, 'partial', part.title) : '') + '</table></div>';
+  }
+  function partialRow() {
+    const r = NV.res, last = NV.levels.length ? NV.levels[NV.levels.length - 1] : null;
+    if (!last) return null;
+    let c = null, title = '';
+    if (NV.state === 'done') {
+      if (r && (r.kind === 'trap' || r.kind === 'leak' || r.kind === 'open') && isNum(r.level) && isNum(r.orbits)) {
+        c = { level: r.level, orbits: r.orbits, tests: isNum(r.tests) ? r.tests : 0 };
+        title = r.kind === 'open' ? 'Level ' + r.level + ', not finished: the run stopped at a limit.' : 'Level ' + r.level + ', not finished: the ' + r.kind + ' was found here.';
+      }
+    } else if (NV.state !== 'idle' && NV.state !== 'error') {
+      c = nvCur();
+      title = 'Level ' + c.level + ', in progress.';
+    }
+    if (!c || c.level <= last.n) return null;
+    const before = NV.levels.reduce((a, x) => a + (x.tests || 0), 0);
+    return { n: c.level, new: Math.max(0, c.orbits - last.orbits), orbits: c.orbits, tests: Math.max(0, c.tests - before), title };
   }
   function rulesHTML(rows) {
     if (!rows || !rows.length) return '<p class="small">∅</p>';
@@ -290,7 +312,8 @@
 
   // ---------------------------------------------------------------- render
   let bodyKey = null;
-  function render() {
+  // tick: called by the 250 ms ticks (while it computes, only they rebuild the levels table)
+  function render(tick) {
     clearTimeout(renderTimer); renderTimer = null;
     if (!HAS_NAIVE) return;
     const txt = $('dsl').value, empty = !txt.trim(), stale = textStale(txt);
@@ -317,26 +340,28 @@
     sb.disabled = !nvRun;
     // the live region: the changes of state only (running, stopped, the answer), never the ticking status line
     if (X.ann !== null && $('nvLive').textContent !== X.ann) $('nvLive').textContent = X.ann;
-    // the details: the levels once level 0 is in, then the certificate of a trap or leak
+    // the levels table once level 0 is in, filled in as levels end, then the certificate of a trap or leak; while it
+    // computes only the ticks rebuild it, and a new run, a pause or an answer at once
     const r = NV.res, hasCert = NV.state === 'done' && !!r && (r.kind === 'trap' || r.kind === 'leak') && !!r.cert;
-    $('satMore').hidden = !NV.levels.length;
-    const key = NV.gen + ':' + NV.levels.length + ':' + hasCert;
-    if (key !== bodyKey) {
+    const part = partialRow();
+    const key = NV.gen + ':' + NV.levels.length + ':' + hasCert + ':' + (part ? [part.n, part.new, part.orbits, part.tests, part.title].join(',') : '');
+    const newRun = bodyKey === null || bodyKey.split(':')[0] !== String(NV.gen);
+    if (key !== bodyKey && (tick === true || newRun || !nvComputing())) {
       bodyKey = key;
-      const sum = $('satMore').querySelector('summary'), sumT = hasCert ? 'Levels and certificate' : 'Levels';
-      if (sum.textContent !== sumT) sum.textContent = sumT;
       copyTexts.clear();
-      $('satBody').innerHTML = levelsTable(NV.levels) + (hasCert ? certHTML(r.cert) + '<p class="small">level ' + N(r.level) + ' · ' + nvChecks(r).short + '</p>' : '');
+      const more = $('satMore');
+      more.innerHTML = levelsTable(NV.levels, part) + (hasCert ? certHTML(r.cert) + '<p class="small">level ' + N(r.level) + ' · ' + nvChecks(r).short + '</p>' : '');
+      more.hidden = !NV.levels.length;
     }
   }
-  // the chip, and Ctrl/Cmd+Enter in the box: run (the box's text), go on, or open the details of the answer
+  // the chip, and Ctrl/Cmd+Enter in the box: run (the box's text), go on, or bring the answer's levels into view
   function chipClick() {
     const chip = $('satChip');
     if (!HAS_NAIVE || chip.disabled) return false;
     const act = chip.dataset.act;
     if (act === 'run') naiveStart();
     else if (act === 'resume') naiveResume();
-    else if (act === 'open') { const d = $('satMore'); if (!d.hidden) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }
+    else if (act === 'show') { const d = $('satMore'); if (!d.hidden) d.scrollIntoView({ block: 'nearest' }); }
     return act === 'run' || act === 'resume';
   }
   if (HAS_NAIVE) {
