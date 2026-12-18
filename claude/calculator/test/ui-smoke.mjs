@@ -4,7 +4,7 @@
 //   the head order; boot: exactly one step computed and shown, nothing more runs; the 15 chips (titles, three dashed,
 //   a click loads its example with one step and selects that chip alone; an edit unselects it and marks the run stale,
 //   an undo restores both); the arrow controls (an aria-label and an icon each, no text; ▸'s role in data-act); the
-//   naive panels hidden (fixture build); the Syntax help (closed by default; open: 8 bullets, no sideways scroll at
+//   naive panel hidden (fixture build); the Syntax help (closed by default; open: 8 bullets, no sideways scroll at
 //   400 px, no notes outside it); ▸ is the default (→ adds one step, nothing more); ←/→ move the selection;
 //   » runs to the end, with live progress (the line changes at least every 500 ms, at 1280 and at
 //   400 px, the run bar or the dock always on screen); ■ stops (no step arrives afterwards) and ▸ resumes;
@@ -105,13 +105,13 @@ try {
   ok('no notes on the start page (≤ 14 words a block; h3 and Outcome ≤ 24)', notes0.bad.length === 0 && notes0.blocks > 20, notes0.bad.length ? notes0.bad : notes0.blocks + ' blocks');
   await p.screenshot(join(SHOTS, 'boot-1280.png'));
 
-  // ---- the arrow controls: an aria-label and an icon each, no text (round2.md §4); the naive panels hidden here
+  // ---- the arrow controls: an aria-label and an icon each, no text (round2.md §4); the naive panel hidden here
   const ctl = await p.eval(`['b-prev', 'b-next', 'b-halt', 'dock-next', 'dock-stop', 'verdict'].map(id => { const e = document.getElementById(id);
     return { id, aria: e.getAttribute('aria-label') || '', svg: !!e.querySelector('svg.ico'), text: e.textContent.trim(), cls: e.className, v: e.dataset.v || '' }; })`);
   ok('each control has an aria-label and an icon and no text (◂ ▸ ■, the dock\'s ▸ ■, and » while it reads ?)', ctl.every(c => c.aria && c.svg && c.text === '') && ctl.find(c => c.id === 'verdict').aria === 'Run to the end' && ctl.find(c => c.id === 'verdict').v === '?', ctl);
   ok('▸ is the filled arrow, ◂ outlined, ■ red-outlined', ctl.find(c => c.id === 'b-next').cls === 'arrow fill' && ctl.find(c => c.id === 'b-prev').cls === 'arrow' && ctl.find(c => c.id === 'b-halt').cls === 'arrow stop', ctl.map(c => c.id + ': ' + c.cls));
   ok('boot: ▸ computes the next step (data-act step)', await p.eval(`document.getElementById('b-next').dataset.act === 'step' && !document.getElementById('b-next').disabled && document.getElementById('b-next').title === 'Next step: compute it (→)'`), await p.eval(`document.getElementById('b-next').title`));
-  ok('the naive panels are hidden on the fixture build', await p.eval(`document.getElementById('satPanel').hidden && document.getElementById('tlPanel').hidden && !document.getElementById('satPanel').offsetParent`));
+  ok('the naive panel is hidden on the fixture build (one panel)', await p.eval(`document.getElementById('satPanel').hidden && !document.getElementById('satPanel').offsetParent && document.querySelectorAll('.panel.naive').length === 1 && !document.getElementById('tlPanel')`));
   // ---- the Syntax help
   {
     const closed = await p.eval(`!document.getElementById('syntax').open`);

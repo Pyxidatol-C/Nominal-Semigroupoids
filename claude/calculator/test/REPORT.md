@@ -67,6 +67,22 @@ Regression tests:
 
 No Chrome or node process was left running.
 
+## Round 2, one naive panel (2026-12-18)
+
+The user asked for the two naive panels in one. `#satPanel` is now titled `Naive saturation`, with one chip (`N orbits`, `trap`, `leak`, `open`), one status line (`level 6 · 511 orbits · 510 tested · 5.1 s`) and one details (`Levels`, or `Levels and certificate`). The `#tl…` ids and the h2 subtitle rule are gone; src/naive.js is unchanged. Originals of the changed files: scratch/merge/. The spec's changelog has the entry.
+
+The tests check the same things on the one panel: the verdicts on the light examples (trap for del, swap, tab, delconst, lift1 and lift2), the shifter reaching 551 with 550 tested, the stop and resume timing, stale and dimming, the error titles, and no `aria-live` on the status line. `#nvLive` ends on the chip's aria-label, e.g. `Naive saturation: 551 orbits`.
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 399,484 bytes; 11 worker blocks; lint ok. index.html is a copy |
+| `NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/*.test.mjs` | **70 tests, 70 pass** (130 s; scratch/merge/unit.log) |
+| `node test/ui-smoke.mjs --out <abs path>` (fixture build) | **103 passed, 0 failed**; the panel hidden, and the only `.panel.naive` |
+| `node --max-old-space-size=512 test/ui-engine.mjs` (no `--sec4-full`) | **120 passed, 0 failed**. The shifter: 551 orbits in 10.3 s, the line changing at least every 305 ms; ■ answered in 158 ms; sec4's 34 orbits after 104 ms |
+| `node test/ui-screens.mjs --widths 400,1280 --themes none-light,none-dark --states start,se-verdict,tab-verdict,shifter-naive` | **16 screenshots, 0 failures** (scratch/merge/screens) |
+
+No Chrome or node process was left running.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

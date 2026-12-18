@@ -3,8 +3,8 @@
 //  and the lined definition box; a worker that runs the proof of Theorem 7 one step
 //  at a time; a sticky run bar (the arrow buttons ◂ ▸ ■, the verdict chip », one
 //  progress line); the recursion tree of calls with its step pills; the selected
-//  step (Outcome, then collapsed Inputs and Computed); under the definition, the two
-//  naive panels (Saturation, Traps and leaks), run by » in their own worker.
+//  step (Outcome, then collapsed Inputs and Computed); under the definition, the naive
+//  panel (saturation and a trap or leak test), run by » in its own worker.
 //  Explanations live in title attributes.
 // ============================================================================
 (() => {
@@ -38,7 +38,7 @@
   const WORKER_IDS = ['src-core', 'src-canon2', 'src-dsl', 'src-random', 'src-objects', 'src-nominal', 'src-engine', 'src-concrete', 'src-verify', 'src-serial', 'src-naive'];
   const FIXTURE_ID = 'src-fixtures';
   const FIXTURE_MODE = !!$(FIXTURE_ID);
-  const HAS_NAIVE = !FIXTURE_MODE && !!$('src-naive');   // the naive panels need the engine build
+  const HAS_NAIVE = !FIXTURE_MODE && !!$('src-naive');   // the naive panel needs the engine build
   const NO_BUDGET = 1e13;            // run to the end: no pause (the user's decision); Stop ends it
   const STOP_GRACE = 1200;           // ms to wait for the worker to answer Stop before ending it
   const STALE_MS = 2000;             // a progress report older than this is flagged
@@ -165,7 +165,7 @@
   const COUNT_WORD = { states: 'state', orbits: 'orbit', compositions: 'composition', tests: 'canonicity test', cuts: 'cut' };
 
   // -------------------------------------------------------------- workers
-  // the proof's worker and the batch end with Serial.workerMain, the naive panels' worker with Naive.workerMain
+  // the proof's worker and the batch end with Serial.workerMain, the naive panel's worker with Naive.workerMain
   const ENTRY = { proof: '\nSerial.workerMain(self);', naive: '\nNaive.workerMain(self);' };
   function workerSource(entry) {
     if (FIXTURE_MODE) return $(FIXTURE_ID).textContent + '\nFixtureWorker.main(self);';
@@ -252,7 +252,7 @@
   // ■: the proof (when busy or paused) and the naive worker (when it computes)
   function stopAll() { naiveStop(); stop(); renderBar(); }
 
-  // ---------------------------------------------------------------- the naive panels' worker (round2.md §5)
+  // ---------------------------------------------------------------- the naive panel's worker (round2.md §5)
   // state: idle, start (reading the definition), run, stopping, stopped, halted (ended by the grace timer), done, error.
   // The time shown while computing is base + (now − t0): base adds the computed span at every pause.
   const NV = { w: null, gen: 0, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, stopTimer: null };
@@ -264,7 +264,7 @@
     NV.gen++;
     Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, stopTimer: null });
     keepCopy.clear();
-    if (HAS_NAIVE) for (const id of ['satMore', 'tlMore']) $(id).open = false;
+    if (HAS_NAIVE) $('satMore').open = false;
   }
   // » (either): a new worker on the loaded definition (idle, halted), or go on (stopped); otherwise nothing
   function naiveGo() {
@@ -598,7 +598,7 @@
   function renderDock() {
     const st = runState();
     const live = COMPUTING.has(st) || st === 'paused';
-    const nvLive = HAS_NAIVE && nvComputing();   // only the naive worker computes: its Saturation line, with ■
+    const nvLive = HAS_NAIVE && nvComputing();   // only the naive worker computes: its status line, with ■
     const msg = !live && !nvLive && !!(S.drawMsg || S.error) && !!(lastProg && lastProg.html);
     const show = (live || nvLive || msg) && !runbarVisible;
     const dk = $('dock');
@@ -622,7 +622,7 @@
   }
   setInterval(() => { if (S.busy || S.stopping || nvComputing()) renderBar(); }, 250);
 
-  // ---------------------------------------------------------------- the naive panels (round2.md §5.2)
+  // ---------------------------------------------------------------- the naive panel (round2.md §5.2)
   const nvNow = () => NV.base + (Date.now() - NV.t0);
   // the level being computed (the one after the last complete level), the orbits and the tests so far
   function nvCur() {
@@ -654,127 +654,108 @@
     const short = 're-check ' + okTxt(rc) + ' · concrete check ' + okTxt(cc);
     return { short, failed: fail.length > 0, line: fail.length ? 'check failed: ' + fail.join(', ') + '; a bug in the page, not a verdict' : short };
   }
-  // the two chips and status lines: {sat, tl}, each {v, icon | label, cls, title, dis, stat, statCls, aria}
-  function naiveViews(textStale) {
-    const st = NV.state, both = x => ({ sat: Object.assign({}, x), tl: Object.assign({}, x) });
+  // the chip and the status line: {v, icon | label, cls, title, dis, stat, statCls, aria}
+  function naiveView(textStale) {
+    const st = NV.state;
     const canRun = S.loaded && !!S.loadedDsl && !textStale;
     // not runnable: the box differs from the loaded text (or nothing is loaded), the loaded text has an error, or it is being read
     const firstT = textStale || !S.loadedDsl ? 'Load the definition first (▸)' : S.error && !S.loaded ? 'Fix the definition first'
       : runState() === 'load' ? 'Reading the definition' : 'Load the definition first (▸)';
     const runT = 'Run the naive saturation and trap search (» in the run bar also runs the proof)';
-    if (st === 'idle') return both({ v: 'idle', icon: true, title: canRun ? runT : firstT, dis: !canRun, stat: '', aria: 'Run the naive searches' });
-    if (st === 'start') return both({ v: 'run', label: '…', title: 'Reading the definition', dis: true, stat: 'reading the definition… ' + secs1(Date.now() - NV.t0), aria: 'Reading the definition' });
-    if (st === 'stopping') return both({ v: 'run', label: '…', title: 'Stopping', dis: true, stat: 'stopping…', aria: 'Stopping' });
+    if (st === 'idle') return { v: 'idle', icon: true, title: canRun ? runT : firstT, dis: !canRun, stat: '', aria: 'Run the naive saturation' };
+    if (st === 'start') return { v: 'run', label: '…', title: 'Reading the definition', dis: true, stat: 'reading the definition… ' + secs1(Date.now() - NV.t0), aria: 'Reading the definition' };
+    if (st === 'stopping') return { v: 'run', label: '…', title: 'Stopping', dis: true, stat: 'stopping…', aria: 'Stopping' };
+    // level · orbits · tested
+    const at = (lv, orbits, tests) => 'level ' + N(lv) + ' · ' + plural(orbits, 'orbit') + ' · ' + N(tests) + ' tested';
     if (st === 'run') {
-      const c = nvCur(), t = secs1(nvNow()), now = Date.now(), lastAt = Math.max(NV.pAt, NV.t0);
+      const c = nvCur(), now = Date.now(), lastAt = Math.max(NV.pAt, NV.t0);
       const late = now - lastAt > STALE_MS ? '<span class="late"> · no report for ' + secs1(now - lastAt) + '</span>' : '';
-      const x = { v: 'run', label: '…', title: 'Running; Stop stops it', dis: true, aria: 'Running the naive searches' };
-      return { sat: Object.assign({}, x, { stat: 'level ' + N(c.level) + ' · ' + plural(c.orbits, 'orbit') + ' · ' + t + late }),
-        tl: Object.assign({}, x, { stat: 'level ' + N(c.level) + ' · ' + plural(c.tests, 'endomorphism') + ' tested · ' + t }) };
+      return { v: 'run', label: '…', title: 'Running; Stop stops it', dis: true, stat: at(c.level, c.orbits, c.tests) + ' · ' + secs1(nvNow()) + late, aria: 'Running the naive saturation' };
     }
     if (st === 'stopped' || st === 'halted') {
-      const c = nvCur(), h = st === 'halted', end = h ? ' · worker ended' : '';
-      const x = { v: 'idle', icon: true, title: textStale ? firstT : h ? 'Start again' : 'Go on from level ' + c.level, dis: textStale, aria: h ? 'Run the naive searches again' : 'Go on with the naive searches' };
-      return { sat: Object.assign({}, x, { stat: 'stopped at level ' + N(c.level) + ' · ' + plural(c.orbits, 'orbit') + ' · ' + secs1(NV.base) + end }),
-        tl: Object.assign({}, x, { stat: 'stopped at level ' + N(c.level) + ' · ' + plural(c.tests, 'endomorphism') + ' tested' + end }) };
+      const c = nvCur(), h = st === 'halted';
+      return { v: 'idle', icon: true, title: textStale ? firstT : h ? 'Start again' : 'Go on from level ' + c.level, dis: textStale,
+        stat: 'stopped at ' + at(c.level, c.orbits, c.tests) + ' · ' + secs1(NV.base) + (h ? ' · worker ended' : ''), aria: h ? 'Run the naive saturation again' : 'Go on with the naive saturation' };
     }
     const r = NV.res || {}, k = st === 'error' ? 'error' : r.kind;
     if (k === 'error' || !['closed', 'trap', 'leak', 'open'].includes(k)) {
       const msg = st === 'error' ? NV.err : (r.reason || 'no result');
-      return both({ v: 'error', label: '!', cls: 'err', title: msg + '\na bug in the page, not a verdict', stat: esc(msg), statCls: 'err', aria: 'Error' });
+      return { v: 'error', label: '!', cls: 'err', title: msg + '\na bug in the page, not a verdict', stat: esc(msg), statCls: 'err', aria: 'Naive saturation: error' };
     }
     const time = runTime(r.ms || 0), lines = a => a.filter(Boolean).join('\n');
     if (k === 'closed') {
       const cmp = compareLine(r), lastN = r.levels && r.levels.length ? r.levels[r.levels.length - 1].n : r.level, L = lastN - 1;
       const by = L <= 0 ? 'by the identities alone' : 'by words of up to ' + pl(L, 'letter');
-      const none = r.tests === 0 ? 'No trap or leak: ⟨Σ⟩ has no endomorphism other than the identities, and the saturation closed.'
-        : r.tests === 1 ? 'No trap or leak: the one endomorphism orbit of ⟨Σ⟩ other than the identities is not one (Definition 5), and the saturation closed.'
-        : 'No trap or leak: none of the ' + pl(r.tests, 'endomorphism orbit') + ' of ⟨Σ⟩ other than the identities is one (Definition 5), and the saturation closed.';
-      const bang = cmp.bad ? ' !' : '';
-      return {
-        sat: { v: 'closed', label: pl(r.orbits, 'orbit') + bang, cls: 'yes', title: lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in Definition 5 tests.']),
-          stat: 'closed at level ' + N(lastN) + ' · ' + time, aria: 'Saturation: ' + pl(r.orbits, 'orbit') },
-        tl: { v: 'none', label: 'none' + bang, cls: 'yes', title: lines([none, cmp.line]), stat: 'none in ' + plural(r.orbits, 'orbit') + ' · ' + plural(r.tests, 'endomorphism') + ' tested · ' + time, aria: 'Traps and leaks: none' },
-      };
+      return { v: 'closed', label: pl(r.orbits, 'orbit') + (cmp.bad ? ' !' : ''), cls: 'yes',
+        title: lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in Definition 5 tests.']),
+        stat: 'closed at level ' + N(lastN) + ' · ' + N(r.tests) + ' tested · ' + time, aria: 'Naive saturation: ' + pl(r.orbits, 'orbit') };
     }
     if (k === 'trap' || k === 'leak') {
-      const cmp = compareLine(r), chk = nvChecks(r), bang = cmp.bad || chk.failed ? ' !' : '';
+      const cmp = compareLine(r), chk = nvChecks(r);
       const c = r.cert || {}, w = c.wordInput ? c.wordInput.head + (c.wordInput.len > 30 ? ' …' : '') : 'f';
-      return {
-        sat: { v: 'inf', label: '∞' + bang, cls: 'no', title: lines(['⟨Σ⟩ is orbit-infinite: a ' + k + ' at level ' + r.level + ' (Traps and leaks), so the saturation would not end (Lemma 6).', 'Stopped with ' + pl(r.orbits, 'orbit') + '.', chk.failed ? chk.line : '', cmp.line]),
-          stat: 'stopped at level ' + N(r.level) + ' · ' + plural(r.orbits, 'orbit') + ' · ' + time, aria: 'Saturation: orbit-infinite' },
-        tl: { v: k, label: k + bang, cls: 'no', title: lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): a ' + k + ', f = ' + w + (c.x !== undefined ? ' at x = ' + c.x : '') + (c.A ? ', A = ' + setStr(c.A) : '') + ', found at level ' + r.level + '.',
+      return { v: k, label: k + (cmp.bad || chk.failed ? ' !' : ''), cls: 'no',
+        title: lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): a ' + k + ', f = ' + w + (c.x !== undefined ? ' at x = ' + c.x : '') + (c.A ? ', A = ' + setStr(c.A) : '') + ', found at level ' + r.level + '.',
           chk.line, r.also ? 'Also a leak at x = ' + r.also.x + ', A = ' + setStr(r.also.A) + '.' : '', cmp.line, 'Definition 5. ' + DEF5]),
-          stat: 'level ' + N(r.level) + ' · ' + plural(r.tests, 'endomorphism') + ' tested · ' + time, aria: 'Traps and leaks: a ' + k },
-      };
+        stat: 'found at ' + at(r.level, r.orbits, r.tests) + ' · ' + time, aria: 'Naive saturation: a ' + k };
     }
-    const why = 'Not finished: ' + openReason(r.reason) + '.';
-    return {
-      sat: { v: 'open', label: 'open', cls: 'unk', title: why, stat: 'level ' + N(r.level) + ' · ' + plural(r.orbits, 'orbit') + ' · ' + time, aria: 'Saturation: not finished' },
-      tl: { v: 'open', label: 'open', cls: 'unk', title: why + ' No trap or leak among the ' + pl(r.tests, 'endomorphism') + ' tested.', stat: 'none in ' + plural(r.orbits, 'orbit') + ' · ' + plural(r.tests, 'endomorphism') + ' tested', aria: 'Traps and leaks: not finished' },
-    };
+    return { v: 'open', label: 'open', cls: 'unk', title: 'Not finished: ' + openReason(r.reason) + '. No trap or leak among the ' + pl(r.tests, 'endomorphism') + ' tested.',
+      stat: at(r.level, r.orbits, r.tests) + ' · ' + time, aria: 'Naive saturation: not finished' };
   }
   function levelsTable(rows) {
     if (!rows.length) return '';
     return '<div class="tablewrap"><table class="compact"><tr><th class="num">level</th><th class="num">new</th><th class="num">orbits</th><th class="num">endomorphisms tested</th></tr>' +
       rows.map(r => '<tr><td class="num">' + N(r.n) + '</td><td class="num">' + N(r.new) + '</td><td class="num">' + N(r.orbits) + '</td><td class="num">' + N(r.tests) + '</td></tr>').join('') + '</table></div>';
   }
-  let satBodyKey = null, tlBodyKey = null;
+  let satBodyKey = null;
   function renderNaive() {
     if (!HAS_NAIVE) return;
     const textStale = textStaleOf($('dsl').value);
-    const V = naiveViews(textStale);
-    for (const [pid, cid, sid, X] of [['satPanel', 'satChip', 'satStat', V.sat], ['tlPanel', 'tlChip', 'tlStat', V.tl]]) {
-      const panel = $(pid), chip = $(cid), stat = $(sid);
-      const ds = NV.state === 'done' || NV.state === 'error' ? X.v : NV.state;
-      if (panel.dataset.state !== ds) panel.dataset.state = ds;
-      panel.classList.toggle('stale', textStale && S.loadedDsl !== null);
-      if (chip.dataset.v !== X.v) chip.dataset.v = X.v;
-      if (X.icon) { if (!chip.querySelector('svg')) chip.innerHTML = ICON.run; }
-      else if (chip.textContent !== X.label || chip.querySelector('svg')) chip.textContent = X.label;
-      const cls = 'vchip' + (X.cls ? ' ' + X.cls : '');
-      if (chip.className !== cls) chip.className = cls;
-      if (chip.title !== X.title) chip.title = X.title;
-      chip.disabled = !!X.dis;
-      if (chip.getAttribute('aria-label') !== X.aria) chip.setAttribute('aria-label', X.aria);
-      if (stat.__h !== X.stat) { stat.innerHTML = X.stat; stat.__h = X.stat; }
-      const scls = 'nstat' + (X.statCls ? ' ' + X.statCls : '');
-      if (stat.className !== scls) stat.className = scls;
-    }
-    // the live region: the changes of state only (running, stopped, the verdicts), never the ticking status lines
+    const X = naiveView(textStale);
+    const panel = $('satPanel'), chip = $('satChip'), stat = $('satStat');
+    const ds = NV.state === 'done' || NV.state === 'error' ? X.v : NV.state;
+    if (panel.dataset.state !== ds) panel.dataset.state = ds;
+    panel.classList.toggle('stale', textStale && S.loadedDsl !== null);
+    if (chip.dataset.v !== X.v) chip.dataset.v = X.v;
+    if (X.icon) { if (!chip.querySelector('svg')) chip.innerHTML = ICON.run; }
+    else if (chip.textContent !== X.label || chip.querySelector('svg')) chip.textContent = X.label;
+    const cls = 'vchip' + (X.cls ? ' ' + X.cls : '');
+    if (chip.className !== cls) chip.className = cls;
+    if (chip.title !== X.title) chip.title = X.title;
+    chip.disabled = !!X.dis;
+    if (chip.getAttribute('aria-label') !== X.aria) chip.setAttribute('aria-label', X.aria);
+    if (stat.__h !== X.stat) { stat.innerHTML = X.stat; stat.__h = X.stat; }
+    const scls = 'nstat' + (X.statCls ? ' ' + X.statCls : '');
+    if (stat.className !== scls) stat.className = scls;
+    // the live region: the changes of state only (running, stopped, the verdict), never the ticking status line
     if (NV.state !== 'stopping') {
-      const ann = NV.state === 'start' || NV.state === 'run' ? 'Running the naive searches'
-        : NV.state === 'stopped' || NV.state === 'halted' ? 'Naive searches stopped at level ' + nvCur().level
-        : NV.state === 'idle' ? '' : V.sat.v === 'error' ? 'Naive searches: error' : V.sat.aria + '. ' + V.tl.aria + '.';
+      const ann = NV.state === 'start' || NV.state === 'run' ? 'Running the naive saturation'
+        : NV.state === 'stopped' || NV.state === 'halted' ? 'Naive saturation stopped at level ' + nvCur().level
+        : NV.state === 'idle' ? '' : X.aria;
       if ($('nvLive').textContent !== ann) $('nvLive').textContent = ann;
     }
-    // the details: the levels once level 0 is in; the certificate of a trap or leak
-    $('satMore').hidden = !NV.levels.length;
-    const k1 = NV.gen + ':' + NV.levels.length;
-    if (k1 !== satBodyKey) { satBodyKey = k1; $('satBody').innerHTML = levelsTable(NV.levels); }
+    // the details: the levels once level 0 is in, then the certificate of a trap or leak
     const r = NV.res, hasCert = NV.state === 'done' && !!r && (r.kind === 'trap' || r.kind === 'leak') && !!r.cert;
-    $('tlMore').hidden = !hasCert;
-    const k2 = NV.gen + ':' + hasCert;
-    if (k2 !== tlBodyKey) {
-      tlBodyKey = k2;
-      if (!hasCert) $('tlBody').innerHTML = '';
-      else {
-        const n0 = copyN;
-        $('tlBody').innerHTML = certHTML(r.cert, '', true) + '<p class="small">level ' + N(r.level) + ' · ' + nvChecks(r).short + '</p>';
-        for (let i = n0 + 1; i <= copyN; i++) { const id = 'c' + i; if (copyTexts.has(id)) { keepCopy.set(id, copyTexts.get(id)); copyTexts.delete(id); } }
-      }
+    $('satMore').hidden = !NV.levels.length;
+    const key = NV.gen + ':' + NV.levels.length + ':' + hasCert;
+    if (key !== satBodyKey) {
+      satBodyKey = key;
+      const sum = $('satMore').querySelector('summary'), sumT = hasCert ? 'Levels and certificate' : 'Levels';
+      if (sum.textContent !== sumT) sum.textContent = sumT;
+      const n0 = copyN;
+      $('satBody').innerHTML = levelsTable(NV.levels) + (hasCert ? certHTML(r.cert, '', true) + '<p class="small">level ' + N(r.level) + ' · ' + nvChecks(r).short + '</p>' : '');
+      for (let i = n0 + 1; i <= copyN; i++) { const id = 'c' + i; if (copyTexts.has(id)) { keepCopy.set(id, copyTexts.get(id)); copyTexts.delete(id); } }
     }
   }
-  // a naive chip: » runs the naive searches (not the proof); a verdict opens its panel's details
-  function naiveChipClick(which) {
-    const v = $(which + 'Chip').dataset.v;
+  // the naive chip: » runs the naive saturation (not the proof); a verdict opens the details
+  function naiveChipClick() {
+    const v = $('satChip').dataset.v;
     if (v === 'idle') { naiveGo(); return; }
     if (v === 'run') return;
-    const d = $(which + 'More');
+    const d = $('satMore');
     if (!d.hidden) { d.open = true; d.scrollIntoView({ block: 'nearest' }); }
   }
-  if (HAS_NAIVE) { $('satChip').addEventListener('click', () => naiveChipClick('sat')); $('tlChip').addEventListener('click', () => naiveChipClick('tl')); }
-  else { $('satPanel').hidden = true; $('tlPanel').hidden = true; }
+  if (HAS_NAIVE) $('satChip').addEventListener('click', naiveChipClick);
+  else $('satPanel').hidden = true;
 
   // ---------------------------------------------------------------- the tree of calls
   function pillHTML(p) {

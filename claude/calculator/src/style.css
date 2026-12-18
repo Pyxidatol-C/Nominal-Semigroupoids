@@ -1,5 +1,5 @@
 /* Layout (the model: the Equivariant Membership artifact): two columns, the definition (chips, lined box, Options,
-   Syntax) with the two naive panels under it, and the run (a sticky bar with the arrow buttons ◂ ▸ ■, the verdict
+   Syntax) with the naive panel under it, and the run (a sticky bar with the arrow buttons ◂ ▸ ■, the verdict
    chip » and one progress line; the tree of calls with its step pills; the selected step). One column below 980 px.
    A dock at the bottom keeps progress and Stop on screen when the run bar is out of view. */
 :root {
@@ -108,12 +108,11 @@ button.arrow.sm { width: 30px; height: 30px; }
 .progress .late, .dock .late { color: var(--unk); }
 #runPanel.stale .tree, #runPanel.stale .detail { opacity: .45; }
 
-/* ---------------------------------------------------------------- the left column and the two naive panels */
+/* ---------------------------------------------------------------- the left column and the naive panel */
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .panel.naive { gap: 6px; padding: 12px 18px 12px; }
 .panel.naive .head { align-items: center; }
 .panel.naive h2 { font-size: 16px; }
-.panel.naive h2 .amb { font-size: 14px; }
 .panel.naive .vchip { font-size: 15px; height: 28px; min-width: 42px; padding: 0 9px; }
 .panel.naive .vchip .ico { width: 16px; height: 16px; }
 .nstat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -122,7 +121,7 @@ button.arrow.sm { width: 30px; height: 30px; }
 .nstat .late { color: var(--unk); }
 .nmore { padding-top: 6px; }
 .nmore summary { font-size: 13.5px; }
-/* the naive searches' changes of state for a screen reader (#nvLive); the ticking status lines are not live */
+/* the naive saturation's changes of state for a screen reader (#nvLive); the ticking status line is not live */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* stale: the status line, the details and a verdict chip dim (the idle » has its own disabled look; a running … stays) */
 .panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }

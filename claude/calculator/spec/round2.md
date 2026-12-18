@@ -925,3 +925,7 @@ Left as designed (judgement calls, not errors): ■ as an icon (the row is then 
 - **F5** §5.2: when level 1 adds nothing, the closed title reads `N orbits, by the identities alone (level 1 adds nothing).`
 - **F6** §5.2: the status lines are no longer live regions (they tick four times a second). One visually hidden live region, `#nvLive`, says the changes of state only: `Running the naive searches`, `Naive searches stopped at level N`, then the two chips' aria-labels (e.g. `Saturation: 551 orbits. Traps and leaks: none.`). The proof's `#progress` is still a ticking live region, as design-minimal.md has it.
 - **F7** §5.2: `Also a leak …` comes after the checks line.
+
+## Changelog: one naive panel (2026-12-18)
+
+- §5.2–§5.5: the user asked for the two naive panels in one. `#satPanel`, titled `Naive saturation`, has one chip (» idle, … running, `N orbits`, `trap` or `leak`, `open`, `!`; `data-v` idle, run, closed, trap, leak, open, error), one status line (`level 5 · 191 orbits · 87 tested · 3.2 s`; `closed at level 8 · 550 tested · …`, `found at level 3 · …`, `stopped at level 5 · …`) and one collapsed details (`Levels`, or `Levels and certificate` once a trap or leak is found). `#nvLive` says `Running the naive saturation`, `Naive saturation stopped at level N`, then the chip's aria-label (e.g. `Naive saturation: 551 orbits`). The `#tl…` ids are gone; src/naive.js and the behaviour of » and ■ are unchanged. Where §5 still describes two panels, this entry holds.

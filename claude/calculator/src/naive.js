@@ -1,5 +1,5 @@
 // ============================================================================
-//  naive.js — the two naive panels (round2.md §5): not the proof's method.
+//  naive.js — the naive saturation panel (round2.md §5; one panel since round 2b): not the proof's method.
 //
 //    run(ctx, G, opts)   a generator: ⟨G⟩ saturated level by level (words over G of
 //                        length 0, 1, 2, …, one record per orbit), every new

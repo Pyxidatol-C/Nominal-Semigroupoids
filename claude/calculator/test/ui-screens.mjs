@@ -8,11 +8,11 @@
 //         Also available: tab-lemma14, del-verdict, binom-cut (the not-in-the-text tag), dsl-error, batch (5 draws),
 //         cleared (after Clear), checks (tab's checks step, Computed open), open (test/inputs/minus8.dsl: the open
 //         verdict at the nominalisation limit, then ■ on the naive worker; engine build only), syntax (the Syntax help
-//         open), and on the engine build the naive panels (round2.md §6.3): shifter-loaded (the shifter chip, step 1),
-//         shifter-naive (its naive search run from Saturation's » to 551, the levels open, the proof at step 1),
+//         open), and on the engine build the naive panel (round2.md §6.3): shifter-loaded (the shifter chip, step 1),
+//         shifter-naive (its naive saturation run from the naive chip's » to 551, the levels open, the proof at step 1),
 //         naive-running (the same 3 s in; stopped after the shots), midrun-both (the run bar's » on the shifter: the
-//         proof and both panels running 3 s in; ■ after the shots). The states run by » wait for both naive
-//         verdicts before the shots; tab-verdict opens the naive certificate.
+//         proof and the naive saturation running 3 s in; ■ after the shots). The states run by » wait for the naive
+//         verdict before the shots; tab-verdict opens the naive details (the levels and the certificate).
 // Themes: data-theme none / light / dark, each under prefers-color-scheme light and dark (six settings, named
 //         <attr>-<media>, e.g. none-dark; --themes picks some of them). With --contact, one contact sheet per state and width (the six shots side by side). Per shot: no sideways scroll, no exception or console error, the expected
 //         run state (data-state of #runPanel) and tree labels. Per width: the hot-state round trip. Writes {state}-{width}-{theme}.png
@@ -58,8 +58,8 @@ try {
       else await p.eval(`(() => { document.getElementById('b-clear').click(); const t = document.getElementById('dsl'); t.value = Examples.find(e => e.id === ${JSON.stringify(id)}).dsl + '# fixture-speed ${speed}\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('b-next').click(); return 1; })()`);
       await p.waitFor(IDLE1, 30000);
     };
-    // » runs the proof and, on the engine build, the naive panels: wait for both naive verdicts too
-    const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v) && !['idle', 'run'].includes(document.getElementById('tlChip').dataset.v)`;
+    // » runs the proof and, on the engine build, the naive saturation: wait for its verdict too
+    const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v)`;
     const runToEnd = async () => { await p.click('#verdict'); await p.waitFor(`document.getElementById('runPanel').dataset.state === 'done'`, RUN_MS); if (!fixture) await p.waitFor(NV_ANSWERED, RUN_MS); };
     const selectKind = async re => p.eval(`(() => { const s = [...document.querySelectorAll('#tree .sp[data-p]')].find(x => ${re}.test(x.getAttribute('aria-label'))); if (!s) return -1; s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return +s.dataset.p; })()`);
     const expandAll = () => p.eval(`(async () => { for (let i = 0; i < 50; i++) { const t = [...document.querySelectorAll('#tree [data-tog]')].find(x => x.textContent === '▸'); if (!t) break; t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(r => setTimeout(r, 30)); } return 1; })()`);
@@ -79,8 +79,8 @@ try {
           region = '#runPanel'; expectState = 'run'; expectProg = /^step \d+ · (.* · )?\d+\.\d s/; labels = ['Σ', 'Σtop', 'Σ~'];
         } else if (state === 'tab-verdict') {
           await loadEx('tab'); await runToEnd();
-          if (!fixture) await p.eval(`document.getElementById('tlMore').open = true; 1`);
-          region = fixture || w >= 980 ? '#runPanel' : '#satPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Verdict']; expectNaive = 'inf';
+          if (!fixture) await p.eval(`document.getElementById('satMore').open = true; 1`);
+          region = fixture || w >= 980 ? '#runPanel' : '#satPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Verdict']; expectNaive = ['trap', 'leak'];
         } else if (state === 'se-verdict') {
           await loadEx('se'); await runToEnd();
           region = fixture || w >= 980 ? '#runPanel' : '#satPanel'; labels = ['Σ', 'Σtop', 'Σ~', 'ΔX†', 'Δ\'', 'Γ\'', 'Verdict']; expectNaive = 'closed';
@@ -158,10 +158,11 @@ try {
         }
       } catch (e) { fail(state + ' ' + w + ': ' + e.message.split('\n')[0]); }
       await sleep(250);
-      const st = await p.eval(`({ state: document.getElementById('runPanel').dataset.state, prog: document.getElementById('progress').textContent, naive: document.getElementById('satPanel').dataset.state, naiveHidden: document.getElementById('satPanel').hidden })`);
+      const st = await p.eval(`({ state: document.getElementById('runPanel').dataset.state, prog: document.getElementById('progress').textContent, naive: document.getElementById('satPanel').dataset.state, naiveHidden: document.getElementById('satPanel').hidden, naivePanels: document.querySelectorAll('.panel.naive').length })`);
       if (expectState && st.state !== expectState) fail(state + ' ' + w + ': run state ' + st.state + ', expected ' + expectState, st);
-      if (fixture && !st.naiveHidden) fail(state + ' ' + w + ': the naive panels show on a fixture build');
-      if (!fixture && expectNaive && st.naive !== expectNaive) fail(state + ' ' + w + ': Saturation in state ' + st.naive + ', expected ' + expectNaive, st);
+      if (fixture && !st.naiveHidden) fail(state + ' ' + w + ': the naive panel shows on a fixture build');
+      if (!fixture && expectNaive && ![].concat(expectNaive).includes(st.naive)) fail(state + ' ' + w + ': the naive panel in state ' + st.naive + ', expected ' + expectNaive, st);
+      if (!fixture && st.naivePanels !== 1) fail(state + ' ' + w + ': ' + st.naivePanels + ' naive panels, expected 1', st);
       if (expectProg && !expectProg.test(st.prog)) fail(state + ' ' + w + ': progress line', st);
       const tree = await p.eval(`document.getElementById('tree').textContent`);
       for (const l of labels) if (!tree.includes(l)) fail(state + ' ' + w + ': tracker lacks ' + l);

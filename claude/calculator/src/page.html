@@ -110,16 +110,10 @@ gen [a b c] g : A(a, b) -> A(b, c)
     </details>
   </section>
   <section class="panel naive" id="satPanel" data-state="idle" aria-labelledby="satTitle">
-    <div class="head"><h2 id="satTitle" title="Naive, not the proof's method: ⟨Σ⟩ listed by words of length 0, 1, 2, …, one record per orbit, until a level adds nothing.">Saturation <span class="amb">of ⟨Σ⟩</span></h2>
-      <button class="vchip" type="button" id="satChip" data-v="idle" aria-label="Run the naive searches"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="head"><h2 id="satTitle" title="Naive, not the proof's method: ⟨Σ⟩ saturated level by level (words of length 0, 1, 2, …, one record per orbit), each new endomorphism tested for a trap or a leak (Definition 5, over supp X ⊆ A ⊆ supp f), as in the remark beside Lemma 6. It ends when a level adds nothing, or at a trap or leak, which makes ⟨Σ⟩ orbit-infinite (Lemma 6); if ⟨Σ⟩ is orbit-infinite, one turns up (Theorem 7).">Naive saturation</h2>
+      <button class="vchip" type="button" id="satChip" data-v="idle" aria-label="Run the naive saturation"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="nstat" id="satStat"></div>
     <details class="nmore" id="satMore" hidden><summary>Levels</summary><div class="body" id="satBody"></div></details>
-  </section>
-  <section class="panel naive" id="tlPanel" data-state="idle" aria-labelledby="tlTitle">
-    <div class="head"><h2 id="tlTitle" title="Naive, not the proof's method: the search of the remark beside Lemma 6. Every new endomorphism of the saturation, one per orbit, is tested by Definition 5 over supp X ⊆ A ⊆ supp f. If ⟨Σ⟩ is orbit-infinite, a trap or a leak turns up (Theorem 7).">Traps and leaks <span class="amb">in ⟨Σ⟩</span></h2>
-      <button class="vchip" type="button" id="tlChip" data-v="idle" aria-label="Run the naive searches"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-    <div class="nstat" id="tlStat"></div>
-    <details class="nmore" id="tlMore" hidden><summary>Certificate</summary><div class="body" id="tlBody"></div></details>
     <div class="sr" id="nvLive" aria-live="polite"></div>
   </section>
   </div>
