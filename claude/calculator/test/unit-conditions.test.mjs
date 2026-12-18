@@ -269,7 +269,9 @@ test('the syntax help in src/page.html parses', () => {
       else if (!m[1] && depth === 0) cur = m.index;
       else if (m[1] && depth === 0) top.push(ul.slice(cur, m.index + m[0].length));
     } }
-  assert.equal(top.length, 8, 'eight bullets');
+  // round 3 (the naive-only page): the max-time bullet went with the per-step pause
+  assert.equal(top.length, 7, 'seven bullets');
+  assert.ok(!/max-time/.test(sx[1]), 'no max-time bullet');
   // fixer round 2 (F3): orbit, object, member, gen and rule say what is needed and what is optional, each in its own
   // sub-bullet; the condition's bullet shows and, or and not each with an example; no sub-bullet runs past 40 words
   // (words as the page's notes check counts them: tokens with a letter or a digit)
@@ -304,9 +306,10 @@ test('the syntax help in src/page.html parses', () => {
   const codes = [...ul.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(m => dec(m[1]));
   for (const c of codes) assert.ok(c.length <= 34, `"${c}" fits the nowrap budget (${c.length} > 34)`);
   const need = ['orbit D 2 sym', 'object A [a b]', 'D(a, x) | x != b', 'gen [a b c] q : A(a, b) -> A(b, c)', 'D(a, x) -> D(b, x) | x != c',
-    'max-time 60', '(x, y) ~ (u, v) mod {a, b}', 'x = a or x = b, y != a', 'x = a', 'x != a'];
+    '(x, y) ~ (u, v) mod {a, b}', 'x = a or x = b, y != a', 'x = a', 'x != a'];
   for (const c of need) assert.ok(codes.includes(c), 'the help shows ' + c);
   const WORDS = new Set(['triv', 'sym', 'gens 1,2,0; …', 'as set', 'as tuple', '*', 'D', '[]', '| condition', '|', 'mod', 'not', 'and', 'or', '≠', '#']);
+  // the parser still reads max-time N (old definitions load; the page ignores it)
   let small = 'max-time 60\norbit D 2 sym\ngen [] g\n  D(x, y) -> D(x, y)\n';
   assert.equal(build(small).opts.stepSeconds, 60);
   assert.doesNotThrow(() => DSL.parse('orbit D 2\nobject A [a b]\n  D(a, x) | x != b\ngen [a b c] q : A(a, b) -> A(b, c)\n  D(a, x) -> D(b, x) | x != c\n'));

@@ -83,6 +83,24 @@ The tests check the same things on the one panel: the verdicts on the light exam
 
 No Chrome or node process was left running.
 
+## Round 3, naive only (spec/round3.md; 2026-12-18)
+
+The user asked for the page to keep only the naive panel. The proof's run is off the page: steps, tree, verdict chip, run bar, details, dock, per-step pause and batch. The panel `Naive saturation` is the page's result: » or Ctrl+Enter runs it, ■ pauses it and » resumes. For an unedited library example, the chip's title compares the answer with examples.js. src/naive.js and the engine modules are unchanged and still bundled. Originals of the changed files: scratch/naive-only/before/.
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 306,095 bytes; 11 worker blocks; lint ok, including a new check that no step-UI id is in the page. index.html is a copy |
+| `NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/*.test.mjs` | **70 tests, 70 pass** (131 s) |
+| `node test/ui-smoke.mjs --out <abs path>` (fixture build) | **50 passed, 0 failed**. The step UI is gone, no worker is made on open, and the panel is hidden |
+| `NODE_OPTIONS=--max-old-space-size=512 node test/ui-engine.mjs` | **59 passed, 0 failed** in 45 s. Every example but the shifter answers as examples.js says, within 1 s (qabc 0.95 s, the rest about 0.16 s as polled). The shifter reaches 551 orbits with 550 tested in 10.4 s, the line changing at least every 309 ms. ■ answers in 158 ms (stopped at level 5), and » resumes to 551 |
+| `node test/ui-screens.mjs --widths 400,1280 --themes none-light,none-dark --states start,se-verdict,tab-verdict,shifter-naive` | **16 screenshots, 0 failures**, with the hot round trip at both widths (scratch/naive-only/screens) |
+
+- **Trap where the library says leak.** For del, delconst and lift1 the naive search reports `trap` (then `Also a leak …`), because it tests for a trap first. examples.js records `leak`, the proof's verdict. The comparison is on orbit-infinite, as round 2's comparison with the proof was, so these read `As expected for this example: orbit-infinite.`
+- **A restore keeps typed text exactly.** A restore no longer adds a final newline to typed text. ui-smoke's "after Clear and typing" check caught this.
+- **Times near 10 s** read `10 s`, not `10.0 s`.
+
+No Chrome or node process was left running.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

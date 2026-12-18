@@ -1,44 +1,33 @@
-// ui-engine.mjs — the engine build (dist/step-by-step.html) in headless Chrome: the joint checks of
-// design-minimal.md §11 and the user's stepping rules.
-//   node test/ui-engine.mjs [--build FILE] [--out DIR] [--sec4 SECONDS] [--sec4-full] [--only a,b,…]
-// Parts (all by default; --only picks some): boot, next, chips, light, kinds, copy, random, dice, open, maxtime, batch,
-// shifter, stop, stale, sec4, hot.
-//   boot    opening the page: the head order; the default example (se) is loaded, its chip selected, exactly its
-//           first step is shown, and nothing more runs (2 s later: one step, ▸ enabled, the verdict chip »; the
-//           naive panel idle, its » enabled, its line empty); no notes on the page (word counts)
-//   next    → adds one step, and 2 s later there are still 2; ←/→ and ◂ move the selection; then ▸, one
-//           click at a time, through se to its verdict (each click adds exactly one step; ▸'s data-act is step at
-//           the last step, select before it; Last step at the end); ▸ never starts the naive saturation
-//   chips   the 15 chips (qabc, sec4, shifter dashed); each of the 12 light chips loads its example with one step and
-//           is the only selected chip; an edit unselects it, marks the run stale and gives ▸ the load role; the undo
-//           restores all three
-//   light   » runs every light example to the end: the verdict and count of examples.js in the
-//           chip, re-check ✓ in its title, concrete check ✓ for traps and leaks; the naive panel answers too
-//           (closed: N orbits; traps and leaks: trap or leak, both checks ✓, the certificate under the levels;
-//           no " !"; the levels table; #nvLive says the chip's label); then every step is selected
-//           and its detail must render (no fallback, no "undefined"/"NaN"), every lazy list opened must load;
-//           binom: the cut step and the checks are marked not in the text; tab: no notes on its verdict
-//   shifter the shifter chip loads step 1 only; the naive chip's » runs the naive saturation alone (the proof stays
-//           at step 1): its line changes at least every 500 ms, then 551 orbits, 550 tested; another chip resets it
-//   stop    the naive chip's », ■ after 2 s: stopped within 1.5 s, the line frozen for 1 s; the dock (400 px, scrolled
-//           to the top) shows the saturation line and ■ while only the naive worker computes; » goes on to 551; then
-//           the run bar's » on the shifter starts the proof and the naive saturation, and ■ stops everything
-//   stale   an edit dims the naive panel and disables an idle naive chip; a verdict stays, dimmed; the undo restores
-//   kinds   the step kinds seen, against the 28 of design §4.3; random monoid seed 43 adds reuse and claim25
-//   copy    every Copy button of tab's Lemma 14 step (Inputs, Computed and every list open): no exception
-//   random  the dice (seed 43): a draw is loaded (first step only), its first line names it; run to the end
-//   batch   a batch of 10 draws: 10 rows, "check failures: 0"; a row click loads the draw
-//   sec4    » on sec4 (the naive panel answers 34 orbits within 2 s): live progress for SECONDS (default 70; the last third at 400 px scrolled to
-//           the top): the line changes at least every 500 ms, the run bar or the dock is always on screen, the
-//           compositions grow, nodes appear; then Stop (#b-halt: answered, no step after it), then the verdict
-//           chip resumes (progress again, new steps); with --sec4-full it runs to the verdict, else Stop again
-//   dice    a draw that fails (every setting 0) says so in the run bar, and in the dock when the run bar is out of
-//           view (400 px, Options open, the dice at the top); the message goes at the next action (Next)
-//   open    test/inputs/minus8.dsl ends open: "not finished" said once in the chip title and the Outcome, numbers grouped;
-//           then ■ stops the naive worker, still in level 1 (so no naive run grinds on in the later parts)
-//   maxtime a definition's max-time N sets the field while it is loaded; the next example puts the user's value back
-//   hot     reload with a window.claude.hot stub: a snapshot at step 3 of se comes back at step 3
-//           (DSL, fields, chip, selection) and nothing more runs, the naive panel idle; a finished del comes back finished
+// ui-engine.mjs — the engine build (dist/step-by-step.html) in headless Chrome: the page of round3.md (the naive
+// saturation only; design-minimal.md §11 for the rest).
+//   node test/ui-engine.mjs [--build FILE] [--out DIR] [--only a,b,…]
+// Parts (all by default; --only picks some): boot, chips, light, shifter, stop, keys, stale, error, expect, dice, open, hot.
+//   boot    opening the page: the head order; the step UI is gone; the default example (se) in the box, its chip
+//           selected; nothing runs (2 s later: no worker made, the panel idle, its » enabled, its line empty); the
+//           panel's title says what it does; no notes on the page (word counts)
+//   chips   the 15 chips (only the shifter dashed); each fills the box, is the only selected chip and leaves the
+//           panel idle (no worker); after the long sec4 the box starts at the top and shrinks; an edit unselects
+//           the chip and marks the panel stale, the undo restores both
+//   light   » on every example but the shifter: the count of examples.js in the chip, or orbit-infinite (a trap
+//           or a leak: the search tests for a trap first) where it records a trap or leak; "As expected
+//           for this example" in its title, no " !"; closed: the first title line, the levels table (levels 0 … L);
+//           traps and leaks: both checks ✓, the certificate under the levels with its f rows, its check line and
+//           Copy (no exception); #nvLive says the chip's label; a click on the answer opens the details; a second
+//           leak witness ("Also a leak …") right after the checks line
+//   shifter its » runs the naive saturation: the line (level · orbits · tested · time) changes at least every
+//           500 ms, ■ shows; 551 orbits, 550 tested, as expected; the status line is not live, #nvLive says
+//           "running" then the label; another chip during a run resets the panel
+//   stop    ■ after 2 s: stopped within 1.5 s, the line frozen for 1 s, ■ hidden; » goes on to 551
+//   keys    Ctrl+Enter in the box runs (del: a leak); on an empty box nothing runs, the chip disabled
+//   stale   an edit dims the answer (status line, chip, details) and the chip's click runs the edited text; the undo
+//           restores; an idle » keeps its look and stays enabled
+//   error   a definition error: "!", a red status line, no "bug" line; an internal error (a stub worker): the bug line
+//   expect  a wrong count or verdict in examples.js gives " !" and a title that says what was expected
+//   dice    a draw (seed 43) fills the box and runs nothing; a failed draw says so in the status line until the next
+//           action
+//   open    test/inputs/minus8.dsl: still in level 1 after the definition is read; ■ stops it there
+//   hot     reload with a window.claude.hot stub: the text, its chip and the fields come back and nothing runs (also
+//           after an answer); an edited box comes back edited (the panel stale)
 // Writes DIR/report.json (default test/out/ui-engine) and a few screenshots. Exit 1 on any failure.
 import { launch, hotStub, serve } from './cdp.mjs';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
@@ -46,28 +35,10 @@ import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const CALC = dirname(dirname(fileURLToPath(import.meta.url)));
-const args = process.argv.slice(2);
-const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
-const BUILD = resolve(opt('--build', join(CALC, 'dist', 'step-by-step.html')));
-const OUT = resolve(opt('--out', join(CALC, 'test', 'out', 'ui-engine')));
-const SEC4_S = +opt('--sec4', '70');
-const SEC4_FULL = args.includes('--sec4-full');
-const ONLY = opt('--only', 'boot,next,chips,light,kinds,copy,random,dice,open,maxtime,batch,shifter,stop,stale,sec4,hot').split(',');
-const Examples = createRequire(import.meta.url)(join(CALC, 'src', 'examples.js'));
-mkdirSync(OUT, { recursive: true });
-if (!existsSync(BUILD)) { console.error('no build at ' + BUILD); process.exit(2); }
-
-const results = [];
-const ok = (name, cond, detail) => { results.push({ name, ok: !!cond, detail }); console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail !== undefined ? '  ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 400) : '')); };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ALL_KINDS = ['input', 'measure', 'base', 'split', 'inclusion', 'gamma', 'gamma-prime', 'claim25', 'claim26', 'assemble', 'nominalise', 'lemma23b', 'forget', 'dagger',
-  'round', 'reuse', 'cut', 'strong-closed', 'subst', 'gc-input', 'quotient', 'claim11', 'claim12', 'saturate', 'lemma14', 'verdict', 'verify', 'error'];
-
-// visible text blocks with more words than allowed (14; the h3 and the Outcome lines 24), outside closed details,
-// the definition box, pre, tables, certificates, the progress line and the dock (the same check as ui-smoke.mjs)
+// visible text blocks of more than 14 words, outside closed details, the definition box, pre, tables, certificates
+// and the Syntax help (the same check as ui-smoke.mjs)
 const NOTES_CHECK = `(() => {
-  const skip = 'textarea, pre, table, .cert, .progress, #dock, #syntax, script, style, svg';
+  const skip = 'textarea, pre, table, .cert, #syntax, script, style, svg';
   const words = s => s.split(/\\s+/).filter(t => /[\\p{L}\\p{N}]/u.test(t)).length;
   const blockOf = el => { while (el && el !== document.body && getComputedStyle(el).display === 'inline') el = el.parentElement; return el; };
   const texts = new Map();
@@ -82,164 +53,89 @@ const NOTES_CHECK = `(() => {
   }
   const bad = [];
   let n = 0;
-  for (const [b, s] of texts) {
-    n++;
-    const lim = b.closest('.dh h3, .out > div, .out li') ? 24 : 14;
-    const k = words(s);
-    if (k > lim) bad.push(k + ' words: ' + s.replace(/\\s+/g, ' ').trim().slice(0, 120));
-  }
+  for (const [b, s] of texts) { n++; const k = words(s); if (k > 14) bad.push(k + ' words: ' + s.replace(/\\s+/g, ' ').trim().slice(0, 120)); }
   return { blocks: n, bad };
 })()`;
+// the proof's run is not on the page (round3.md): none of its elements (the same check as ui-smoke.mjs)
+const STEP_UI = `['runPanel', 'runbar', 'tree', 'detail', 'verdict', 'b-next', 'b-prev', 'b-halt', 'progress', 'where', 'ladder', 'dock', 'dock-next', 'dock-stop', 'o-time', 'b-run', 'b-stop', 'b-count', 'b-time', 'b-table', 'b-msg', 'tlPanel']
+  .filter(id => document.getElementById(id)).concat([...document.querySelectorAll('.runbar, .tree, .sp, .detail, .dock, .progress')].map(e => '.' + e.className))`;
+
+const CALC = dirname(dirname(fileURLToPath(import.meta.url)));
+const args = process.argv.slice(2);
+const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+const BUILD = resolve(opt('--build', join(CALC, 'dist', 'step-by-step.html')));
+const OUT = resolve(opt('--out', join(CALC, 'test', 'out', 'ui-engine')));
+const ONLY = opt('--only', 'boot,chips,light,shifter,stop,keys,stale,error,expect,dice,open,hot').split(',');
+const Examples = createRequire(import.meta.url)(join(CALC, 'src', 'examples.js'));
+mkdirSync(OUT, { recursive: true });
+if (!existsSync(BUILD)) { console.error('no build at ' + BUILD); process.exit(2); }
+
+const results = [];
+const ok = (name, cond, detail) => { results.push({ name, ok: !!cond, detail }); console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail !== undefined ? '  ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 400) : '')); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const timings = {};
+// counts the workers the page makes (nothing may run on open)
+const COUNT_WORKERS = `window.__workers = 0; { const W0 = window.Worker; window.Worker = class extends W0 { constructor(...a) { super(...a); window.__workers++; } }; }`;
 
 const srv = await serve(dirname(BUILD));
 const URL_ = srv.url + basename(BUILD);
 const b = await launch({ dir: join(OUT, 'chrome') });
 let p;
-const state = () => p.eval(`document.getElementById('runPanel').dataset.state`);
-const nSteps = async () => +(await p.eval(`document.getElementById('where').dataset.n`));
-const selPos = async () => +(await p.eval(`document.getElementById('where').dataset.sel`));
-const prog = () => p.eval(`document.getElementById('progress').textContent`);
-const h3 = () => p.eval(`((document.querySelector('#detail .dh h3') || {}).textContent || '').replace(/^\\d+ · /, '')`);
-const vchip = () => p.eval(`(() => { const v = document.getElementById('verdict'); return { v: v.dataset.v, text: v.textContent, title: v.title, dis: v.disabled }; })()`);
-// the naive panel: its chip, state, status line, live region and details (the levels, then a certificate)
+// the panel: its chip, state, status line, live region and details (the levels, then a certificate)
 const nv = (q = p) => q.eval(`(() => { const g = id => document.getElementById(id), c = g('satChip'), d = g('satMore');
-  return { v: c.dataset.v, text: c.textContent, title: c.title, dis: c.disabled, svg: !!c.querySelector('svg'), aria: c.getAttribute('aria-label'), state: g('satPanel').dataset.state,
-    stat: g('satStat').textContent, live: g('nvLive').textContent, stale: g('satPanel').classList.contains('stale'), more: !d.hidden, sum: d.querySelector('summary').textContent,
-    rows: d.querySelectorAll('table.compact tr').length - 1, cert: !!d.querySelector('.cert'), panels: document.querySelectorAll('.panel.naive').length }; })()`);
-const NV_IDLE = n => n.panels === 1 && n.state === 'idle' && n.v === 'idle' && n.svg && !n.stat && !n.more && !n.live;
+  return { v: c.dataset.v, text: c.textContent, title: c.title, dis: c.disabled, act: c.dataset.act, svg: !!c.querySelector('svg'), aria: c.getAttribute('aria-label'), state: g('satPanel').dataset.state,
+    stat: g('satStat').textContent, statCls: g('satStat').className, live: g('nvLive').textContent, stale: g('satPanel').classList.contains('stale'), more: !d.hidden, open: d.open, sum: d.querySelector('summary').textContent,
+    rows: d.querySelectorAll('table.compact tr').length - 1, cert: !!d.querySelector('.cert'), halt: !g('satStop').hidden, panels: document.querySelectorAll('.panel.naive').length }; })()`);
+const NV_IDLE = n => n.panels === 1 && n.state === 'idle' && n.v === 'idle' && n.svg && !n.stat && !n.more && !n.live && !n.halt;
 const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v)`;
 const NV_STATE = st => `document.getElementById('satPanel').dataset.state === '${st}'`;
-// ■ when the naive worker still computes (after a proof's verdict on an input outside the library, round2.md §6.3)
-async function naiveHalt() {
-  if (!(await p.eval(`['start', 'run'].includes(document.getElementById('satPanel').dataset.state)`))) return null;
-  await p.click('#b-halt');
-  await p.waitFor(`['stopped', 'halted', 'idle'].includes(document.getElementById('satPanel').dataset.state)`, 3000).catch(() => {});
-  return p.eval(`document.getElementById('satPanel').dataset.state`);
-}
-const IDLE1 = `document.getElementById('runPanel').dataset.state === 'idle' && document.getElementById('where').dataset.n === '1'`;
-const ENDED = `['done', 'error'].includes(document.getElementById('runPanel').dataset.state)`;
 const selChips = () => p.eval(`[...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join()`);
-async function chip(id) { await p.click(`#examples .chip[data-id="${id}"]`); await p.waitFor(IDLE1, 30000); }
-// a definition typed into the box, then Next (it reads Load: the text differs from the loaded one)
-async function loadDsl(dsl) {
-  await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = ${JSON.stringify(dsl)}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-  await p.click('#b-next');
-  await p.waitFor(IDLE1, 30000);
+async function chip(id) {
+  await p.click(`#examples .chip[data-id="${id}"]`);
+  await p.waitFor(`document.getElementById('dsl').value === Examples.find(e => e.id === ${JSON.stringify(id)}).dsl && ${NV_STATE('idle')}`, 10000);
 }
-const runToEnd = async (ms = 120000) => { await p.click('#verdict'); await p.waitFor(ENDED, ms); };
-const selectPos = i => p.eval(`(() => { const s = document.querySelector('#tree .sp[data-p="${i}"]'); if (!s) return false; s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true; })()`);
-const expandTree = () => p.eval(`(async () => { for (let i = 0; i < 80; i++) { const t = [...document.querySelectorAll('#tree [data-tog]')].find(x => x.textContent === '▸'); if (!t) break; t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(r => setTimeout(r, 20)); } return 1; })()`);
-const kindsSeen = new Map();
-// open every section and list of the detail, and wait for the lazy lists
-const OPEN_ALL = `(async () => {
-  const d = document.getElementById('detail');
-  for (let round = 0; round < 3; round++) d.querySelectorAll('details.sec, details.rep').forEach(x => { if (!x.open) { x.open = true; x.dispatchEvent(new Event('toggle')); } });
-  for (let t = 0; t < 150 && d.querySelector('.loading'); t++) await new Promise(r => setTimeout(r, 20));
-  return !d.querySelector('.loading');
-})()`;
-
-// every step: select it, check the detail; open every section and lazy list and wait for its rows
-async function checkAllSteps(tag) {
-  await expandTree();
-  const n = await nSteps();
-  const bad = [];
-  for (let i = 0; i < n; i++) {
-    if (!(await selectPos(i))) { await expandTree(); if (!(await selectPos(i))) { bad.push(i + 1 + ': no pill'); continue; } }
-    await sleep(15);
-    const loaded = await p.eval(OPEN_ALL);
-    const r = await p.eval(`(() => {
-      const d = document.getElementById('detail');
-      const txt = d.textContent;
-      return { h3: ((d.querySelector('.dh h3') || {}).textContent || '').replace(/^\\d+ · /, ''), fallback: !!d.querySelector('details.generic') || /could not show this step/.test(txt),
-        undef: /\\bundefined\\b|\\bNaN\\b|\\[object Object\\]/.test(txt), notAvail: /not available|worker ended/.test(txt), body: d.querySelectorAll('.out, details.sec').length,
-        sel: document.getElementById('where').dataset.sel };
-    })()`);
-    if (r.fallback || r.undef || !loaded || r.notAvail || !r.h3 || !r.body || r.sel !== String(i + 1)) bad.push((i + 1) + ' ' + r.h3 + ' ' + JSON.stringify({ fb: r.fallback, undef: r.undef, loading: !loaded, na: r.notAvail, body: r.body, sel: r.sel }));
-    if (!kindsSeen.has(r.h3)) kindsSeen.set(r.h3, tag + ' step ' + (i + 1));
-  }
-  return { n, bad };
-}
+const setBox = txt => p.eval(`(() => { const t = document.getElementById('dsl'); t.value = ${JSON.stringify(txt)}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+const edit = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.__v0 = t.value; t.value = t.value + '# edited\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+const undo = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.value = t.__v0; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+const run = async (ms = 30000) => { await p.click('#satChip'); await p.waitFor(NV_ANSWERED, ms); };
+const opac = () => p.eval(`['satStat', 'satChip', 'satMore'].map(id => +getComputedStyle(document.getElementById(id)).opacity)`);
+const ctrlEnter = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); return 1; })()`);
+const plural = n => n + (n === 1 ? ' orbit' : ' orbits');
 
 try {
   p = await b.newPage();
   await p.viewport(1280, 900);
-  await p.init(hotStub({}));
+  await p.init(hotStub({}) + COUNT_WORKERS);
 
   // ------------------------------------------------------------------ boot
   await p.goto(URL_);
   if (ONLY.includes('boot')) {
-    const t0 = Date.now();
-    ok('boot: <title> first in <head>, then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
-    await p.waitFor(IDLE1, 20000);
-    ok('boot: the first step is shown', (await nSteps()) === 1 && (await selPos()) === 1 && (await h3()) === 'Input', (await h3()) + ' · ' + (Date.now() - t0) + ' ms');
-    ok('boot: the default example se is loaded, its chip selected', await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`) && (await selChips()) === 'se');
-    ok('boot: no call reads "running" while nothing runs', await p.eval(`document.querySelectorAll('#tree .meta.running').length === 0`), await p.eval(`document.getElementById('tree').textContent`));
+    ok('boot: <title> first in <head>, then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'Orbit-Finiteness, Step by Step' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
+    const gone = await p.eval(STEP_UI);
+    ok('boot: the proof\'s run is not on the page (no steps, run bar, verdict chip, progress line, dock, per-step pause or batch)', gone.length === 0, gone);
+    ok('boot: the default example se in the box, its chip selected', await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`) && (await selChips()) === 'se');
     await sleep(2000);
-    const st = await p.eval(`({ st: document.getElementById('runPanel').dataset.state, pr: document.getElementById('progress').textContent, next: !document.getElementById('b-next').disabled && document.getElementById('b-next').dataset.act === 'step', halt: !document.getElementById('b-halt').hidden, v: document.getElementById('verdict').dataset.v, vdis: document.getElementById('verdict').disabled, vsvg: !!document.querySelector('#verdict svg') })`);
-    ok('boot: nothing more runs (2 s later)', (await nSteps()) === 1 && st.st === 'idle' && /^step 1 · \d+ ms$/.test(st.pr) && st.next && !st.halt && st.v === '?' && !st.vdis && st.vsvg, st);
     const n0 = await nv();
-    ok('boot: the one naive panel idle (2 s later), its » enabled, its line empty', NV_IDLE(n0) && !n0.dis && /^Run the naive saturation and trap search/.test(n0.title) && n0.aria === 'Run the naive saturation', n0);
+    const w0 = await p.eval(`window.__workers`);
+    ok('boot: nothing runs on open (2 s later: no worker made; the one panel idle, its » enabled, its line empty)', w0 === 0 && NV_IDLE(n0) && !n0.dis && n0.act === 'run' && n0.title === 'Run the naive saturation until a verdict, or ■ (Ctrl+Enter in the box)', { workers: w0, nv: n0 });
+    const h2 = await p.eval(`document.getElementById('satTitle').title`);
+    ok('boot: the panel\'s title says what it does (levels, Definition 5, Lemma 6), not the proof', /level by level/.test(h2) && /Definition 5/.test(h2) && /Lemma 6/.test(h2) && !/proof|step/i.test(h2), h2);
     const notes = await p.eval(NOTES_CHECK);
-    ok('boot: no notes on the page (≤ 14 words a block; h3 and Outcome ≤ 24)', notes.bad.length === 0 && notes.blocks > 20, notes.bad.length ? notes.bad : notes.blocks + ' blocks');
-    await p.screenshot(join(OUT, 'boot.png'));
-  } else await p.waitFor(IDLE1, 20000);
-
-  // ------------------------------------------------------------------ next
-  if (ONLY.includes('next')) {
-    await chip('se');
-    await p.key('ArrowRight');
-    await p.waitFor(`document.getElementById('runPanel').dataset.state === 'idle' && document.getElementById('where').dataset.n === '2'`, 20000);
-    await sleep(2000);
-    ok('Next is the default: one → is one step, still 2 steps 2 s later', (await nSteps()) === 2 && (await state()) === 'idle' && /Morley/.test(await h3()), (await prog()) + ' · ' + (await h3()));
-    await p.key('ArrowLeft');
-    const a = await selPos();
-    await p.key('ArrowRight');
-    const c = await selPos();
-    await p.click('#b-prev');
-    const d = await selPos();
-    ok('←, → and ◂ move the selection', a === 1 && c === 2 && d === 1 && (await nSteps()) === 2, [a, c, d]);
-    await p.key('ArrowRight');
-    let n = 2, oneEach = true, guard = 0;
-    const acts = new Set();
-    while ((await state()) !== 'done' && guard++ < 80) {
-      acts.add(await p.eval(`document.getElementById('b-next').dataset.act + ' · ' + document.getElementById('b-next').title`));
-      await p.click('#b-next');
-      await p.waitFor(`['idle', 'done'].includes(document.getElementById('runPanel').dataset.state) && document.getElementById('where').dataset.n !== '${n}'`, 20000);
-      const m = await nSteps();
-      if (m !== n + 1) oneEach = false;
-      n = m;
-    }
-    const v = await vchip();
-    ok('Next: one step per click through se to its verdict', oneEach && (await state()) === 'done' && /^31 steps · /.test(await prog()) && v.v === 'closed' && v.text === '4 orbits', n + ' steps; ' + (await prog()) + ' · ' + v.text);
-    ok('at the last step ▸ is disabled (Last step), the selection on the last step', await p.eval(`document.getElementById('b-next').disabled && document.getElementById('b-next').dataset.act === 'step' && document.getElementById('b-next').title === 'Last step'`) && (await selPos()) === n);
-    ok('controls: ▸ at the last step computes it (data-act step) on every click through se', [...acts].length === 1 && [...acts][0] === 'step · Next step: compute it (→)', [...acts]);
-    await p.key('ArrowLeft');
-    const sl = await p.eval(`({ act: document.getElementById('b-next').dataset.act, title: document.getElementById('b-next').title, dis: document.getElementById('b-next').disabled })`);
-    await p.key('ArrowRight');
-    ok('controls: before the last step ▸ selects (data-act select); → moves on', sl.act === 'select' && sl.title === 'Next step (→)' && !sl.dis && (await selPos()) === n, sl);
-    const nn = await nv();
-    ok('▸ never starts the naive saturation: idle after stepping se to its verdict', NV_IDLE(nn), nn);
+    ok('boot: no notes on the page (≤ 14 words a block)', notes.bad.length === 0 && notes.blocks > 10, notes.bad.length ? notes.bad : notes.blocks + ' blocks');
+    await p.screenshot(join(OUT, 'boot-1280.png'));
   }
 
   // ------------------------------------------------------------------ chips
-  const light = Examples.filter(e => !e.heavy);
   if (ONLY.includes('chips')) {
     const chips = await p.eval(`[...document.querySelectorAll('#examples .chip')].map(c => ({ id: c.dataset.id, title: c.title, heavy: c.classList.contains('heavy') }))`);
-    ok('15 chips with titles, qabc, sec4 and shifter dashed', chips.length === 15 && chips.every(c => c.title.trim()) && chips.filter(c => c.heavy).map(c => c.id).sort().join() === 'qabc,sec4,shifter', chips.map(c => c.id).join());
+    ok('15 chips with titles, only the shifter dashed', chips.length === 15 && chips.every(c => c.title.trim()) && chips.filter(c => c.heavy).map(c => c.id).join() === 'shifter', chips.filter(c => c.heavy).map(c => c.id).join());
     const bad = [];
-    for (const ex of light) {
+    for (const ex of Examples) {
       await chip(ex.id);
-      const r = await p.eval(`({ dsl: document.getElementById('dsl').value, n: document.getElementById('where').dataset.n })`);
-      const sel = await selChips();
-      if (sel !== ex.id || r.dsl !== ex.dsl || r.n !== '1' || (await h3()) !== 'Input') bad.push(ex.id + ': ' + sel + ', ' + r.n);
+      const n = await nv();
+      if ((await selChips()) !== ex.id || !NV_IDLE(n)) bad.push(ex.id + ': ' + (await selChips()) + ' ' + n.state);
     }
-    ok('each of the ' + light.length + ' light chips loads its example with one step, only that chip selected', light.length === 12 && !bad.length, bad);
-    const edit = await p.eval(`(() => { const t = document.getElementById('dsl'); const v0 = t.value; t.value = v0 + 'orbit q 1\\n'; t.dispatchEvent(new Event('input', { bubbles: true }));
-      const a = { sel: document.querySelectorAll('#examples .chip.sel').length, stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').dataset.act };
-      t.value = v0; t.dispatchEvent(new Event('input', { bubbles: true }));
-      const b = { sel: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), stale: document.getElementById('runPanel').classList.contains('stale'), next: document.getElementById('b-next').dataset.act };
-      return { a, b }; })()`);
-    // the box after the long sec4, scrolled to its end: the next chip's text starts at the top and the box shrinks to it
+    ok('each chip fills the box, is the only one selected and leaves the panel idle; no worker made', !bad.length && (await p.eval(`window.__workers`)) === 0, bad);
     const boxBad = [];
     for (const w of [400, 700, 1280]) {
       await p.viewport(w, 900);
@@ -253,411 +149,269 @@ try {
     }
     await p.viewport(1280, 900);
     ok('after sec4 (box scrolled to its end), a shorter example starts at the top and the box shrinks (400, 700, 1280 px)', !boxBad.length, boxBad);
-    await chip(light[light.length - 1].id);
-    ok('an edit unselects the chip, marks the run stale, ▸ loads; the undo restores all three', edit.a.sel === 0 && edit.a.stale && edit.a.next === 'load' && edit.b.sel === light[light.length - 1].id && !edit.b.stale && edit.b.next === 'step', edit);
+    await chip('lift2');
+    await edit();
+    const a = { sel: (await selChips()), nv: await nv() };
+    await undo();
+    const c = { sel: (await selChips()), nv: await nv() };
+    ok('an edit unselects the chip and marks the panel stale; the undo restores both', a.sel === '' && a.nv.stale && c.sel === 'lift2' && !c.nv.stale, { a: [a.sel, a.nv.stale], c: [c.sel, c.nv.stale] });
   }
 
-  // ------------------------------------------------------------------ light
+  // ------------------------------------------------------------------ light: every example but the shifter
   const alsoSeen = [];
-  if (ONLY.includes('light')) for (const ex of light) {
+  if (ONLY.includes('light')) for (const ex of Examples.filter(e => !e.naiveTime)) {
     await chip(ex.id);
     const t0 = Date.now();
-    await runToEnd();
-    const ms = Date.now() - t0;
-    const v = await vchip();
-    const st = await state(), pr = await prog();
-    const verdictOk = v.v === ex.verdict && (ex.verdict === 'closed' ? v.text === ex.count + (ex.count === 1 ? ' orbit' : ' orbits') && /^⟨Σ⟩ is orbit-finite: /.test(v.title)
-      : v.text === ex.verdict && new RegExp('orbit-infinite \\(Lemma 6\\): a ' + ex.verdict).test(v.title));
-    const checksOk = /re-check ✓/.test(v.title) && !/✗|check failed/.test(v.title) && (ex.verdict === 'closed' || /concrete check ✓/.test(v.title));
-    ok(ex.id + ': the verdict chip as in examples.js (' + (ex.verdict === 'closed' ? 'closed, ' + ex.count : ex.verdict) + '), checks ✓ in its title', st === 'done' && verdictOk && checksOk && /^\d+ steps · /.test(pr), pr + ' · ' + ms + ' ms · ' + v.text + ' · ' + v.title.replace(/\n/g, ' | '));
-    // the naive panel, started by the same »
-    let nvOk = true; await p.waitFor(NV_ANSWERED, 5000).catch(() => { nvOk = false; });
+    let answered = true; await run(30000).catch(() => { answered = false; });
+    timings[ex.id] = Date.now() - t0;
     const nq = await nv();
-    const plural = n => n + (n === 1 ? ' orbit' : ' orbits');
     const lvM = (nq.stat.match(/^(?:closed|found) at level (\d+)/) || [])[1];
     await p.eval(`document.getElementById('satMore').open = true; 1`);
     const certRows = await p.eval(`document.querySelectorAll('#satMore .cert .rules .row').length`);
-    const noBang = !/ !$/.test(nq.text);
-    const agree = /The proof's run: /.test(nq.title) && !/Differs/.test(nq.title);
-    let nvVerdict;
-    if (ex.verdict === 'closed') nvVerdict = nq.text === plural(ex.count) && nq.v === 'closed' && nq.state === 'closed' && nq.rows === +lvM + 1 && !nq.cert && nq.sum === 'Levels' && /^closed at level \d+ · [\d,]+ tested · /.test(nq.stat);
-    else nvVerdict = ['trap', 'leak'].includes(nq.text) && nq.v === nq.text && nq.state === nq.text && /re-check ✓ · concrete check ✓/.test(nq.title) && nq.rows === +lvM && nq.cert && certRows > 0
-      && nq.sum === 'Levels and certificate' && /^found at level \d+ · [\d,]+ orbits? · [\d,]+ tested · /.test(nq.stat) && /^⟨Σ⟩ is orbit-infinite \(Lemma 6\): a (trap|leak), f = /.test(nq.title);
-    // the live region says the chip's label once the verdict is in
-    nvVerdict = nvVerdict && nq.live === nq.aria && /^Naive saturation: /.test(nq.aria);
-    // fixer round 2: the closed title's first line reads well when level 1 adds nothing (F5); a second leak witness is
-    // listed after the checks, which ran on the first witness only (F7)
-    const tl = nq.title.split('\n'), iChk = tl.findIndex(l => /^re-check /.test(l)), iAlso = tl.findIndex(l => /^Also a leak /.test(l));
-    if (ex.verdict === 'closed') nvVerdict = nvVerdict && /^⟨Σ⟩ is orbit-finite: [\d,]+ orbits?, (by words of up to [\d,]+ letters?|by the identities alone) \(level \d+ adds nothing\)\.$/.test(tl[0])
-      && (ex.id !== 'nonstrong' || /^⟨Σ⟩ is orbit-finite: 1 orbit, by the identities alone \(level 1 adds nothing\)\.$/.test(tl[0]));
-    else { nvVerdict = nvVerdict && iChk === 1 && (iAlso < 0 || iAlso === iChk + 1); if (iAlso >= 0) alsoSeen.push(ex.id); }
-    ok(ex.id + ': the naive panel answers (' + nq.text + '), as the proof does; no " !"', nvOk && nvVerdict && noBang && agree, { text: nq.text, stat: nq.stat, rows: nq.rows, sum: nq.sum, cert: nq.cert, certRows, live: nq.live, title: nq.title.replace(/\n/g, ' | ').slice(0, 300) });
-    await p.eval(`document.getElementById('satMore').open = false; 1`);
-    if (ex.id === 'binom') {
-      const nit = await p.eval(`[...document.querySelectorAll('#tree .sp.nit')].map(s => s.getAttribute('aria-label'))`);
-      ok('binom: the cut step and the checks are marked not in the text', nit.some(a => /, cut /.test(a)) && nit.some(a => /, checks,/.test(a)), nit);
-      await p.eval(`document.querySelector('#tree .sp.nit[aria-label*=", cut"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 1`);
-      await sleep(100);
-      ok('binom: the cut step\'s detail has the tag, explained in its title', await p.eval(`(() => { const t = document.querySelector('#detail .dh .tag.nit'); return !!t && t.textContent === 'not in the text' && t.title.length > 20; })()`));
-      ok('binom: the verdict chip title names the early stop', /Lemma 21 stopped at round \d+: not in the text\./.test(v.title), v.title);
+    const certLine = await p.eval(`((document.querySelector('#satBody > p.small') || {}).textContent || '')`);
+    const tl = nq.title.split('\n');
+    let good = answered && !/ !$/.test(nq.text) && nq.live === nq.aria && /^Naive saturation: /.test(nq.aria) && nq.act === 'open' && !nq.halt;
+    if (ex.verdict === 'closed') {
+      good = good && nq.text === plural(ex.count) && nq.v === 'closed' && nq.state === 'closed' && nq.rows === +lvM + 1 && !nq.cert && nq.sum === 'Levels' && /^closed at level \d+ · [\d,]+ tested · /.test(nq.stat)
+        && /^⟨Σ⟩ is orbit-finite: [\d,]+ orbits?, (by words of up to [\d,]+ letters?|by the identities alone) \(level \d+ adds nothing\)\.$/.test(tl[0])
+        && tl[1] === 'As expected for this example: ' + plural(ex.count) + '.' && /, of which .* in Definition 5 tests\.$/.test(tl[2])
+        && (ex.id !== 'nonstrong' || /^⟨Σ⟩ is orbit-finite: 1 orbit, by the identities alone \(level 1 adds nothing\)\.$/.test(tl[0]));
+    } else {
+      const iChk = tl.findIndex(l => /^re-check /.test(l)), iAlso = tl.findIndex(l => /^Also a leak /.test(l)), iExp = tl.findIndex(l => /^As expected for this example: orbit-infinite\.$/.test(l));
+      if (iAlso >= 0) alsoSeen.push(ex.id);
+      good = good && ['trap', 'leak'].includes(nq.text) && nq.v === nq.text && nq.state === nq.text && /^⟨Σ⟩ is orbit-infinite \(Lemma 6\): a (trap|leak), f = /.test(tl[0])
+        && tl[1] === 're-check ✓ · concrete check ✓' && iChk === 1 && (iAlso < 0 || iAlso === 2) && iExp === (iAlso < 0 ? 2 : 3) && /^Definition 5\. /.test(tl[iExp + 1])
+        && nq.rows === +lvM && nq.cert && certRows > 0 && nq.sum === 'Levels and certificate' && /^found at level \d+ · [\d,]+ orbits? · [\d,]+ tested · /.test(nq.stat)
+        && /^level \d+ · re-check ✓ · concrete check ✓$/.test(certLine);
     }
+    ok(ex.id + ': ' + (ex.verdict === 'closed' ? plural(ex.count) : 'orbit-infinite (examples.js: a ' + ex.verdict + '; the naive search may find a trap first)') + ', as examples.js says; checks ✓; no " !"', good, { ms: timings[ex.id], text: nq.text, stat: nq.stat, rows: nq.rows, sum: nq.sum, cert: nq.cert, certRows, certLine, live: nq.live, title: nq.title.replace(/\n/g, ' | ').slice(0, 300) });
     if (ex.id === 'tab') {
-      await p.click('#verdict'); await sleep(100);
+      // Copy on the certificate: no exception
+      const e0 = p.errors.length;
+      const nCopy = await p.eval(`document.querySelectorAll('#satMore .cert button.copy').length`);
+      await p.eval(`document.querySelectorAll('#satMore .cert button.copy').forEach(x => x.click()); 1`);
+      await sleep(300);
+      const after = await p.eval(`[...document.querySelectorAll('#satMore .cert button.copy')].map(x => x.textContent)`);
+      ok('tab: Copy on the certificate, no exception', nCopy >= 1 && p.errors.length === e0 && after.every(t => /^(Copy|Copied|select and copy)$/.test(t)), after);
       const notes = await p.eval(NOTES_CHECK);
-      ok('tab: no notes on the verdict step (≤ 14 words a block; h3 and Outcome ≤ 24)', (await h3()) === 'Verdict' && notes.bad.length === 0, notes.bad.length ? notes.bad : notes.blocks + ' blocks');
-      await p.screenshot(join(OUT, 'tab-end.png'));
+      ok('tab: no notes with the levels and the certificate open (≤ 14 words a block)', notes.bad.length === 0, notes.bad);
+      await p.screenshot(join(OUT, 'tab-verdict.png'));
     }
-    // the checks step, Computed opened by a click (it stays open across steps): short status lines only
-    await p.eval(`(() => { const s = [...document.querySelectorAll('#tree .sp[data-p]')].find(x => /, checks,/.test(x.getAttribute('aria-label'))); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return 1; })()`);
-    await sleep(60);
-    await p.eval(`(() => { const d = document.querySelector('#detail details.sec[data-sec="Computed"]'); if (d && !d.open) d.querySelector('summary').click(); return 1; })()`);
-    await sleep(60);
-    const ckn = await p.eval(NOTES_CHECK);
-    const items = await p.eval(`[...document.querySelectorAll('#detail details.sec[data-sec="Computed"] .clauses li')].map(li => li.textContent)`);
-    ok(ex.id + ': the checks step with Computed open has no notes (' + items.length + ' items)', ckn.bad.length === 0 && items.length >= 4 && items.every(t => t.split(/\s+/).length <= 9), ckn.bad.length ? ckn.bad : items);
-    await p.eval(`(() => { const d = document.querySelector('#detail details.sec[data-sec="Computed"]'); if (d && d.open) d.querySelector('summary').click(); return 1; })()`);
-    const { n, bad } = await checkAllSteps(ex.id);
-    ok(ex.id + ': every step\'s detail renders (' + n + ' steps)', !bad.length, bad.slice(0, 5));
+    // a click on the answer opens the details (nothing runs again)
+    await p.eval(`document.getElementById('satMore').open = false; 1`);
+    const w0 = await p.eval(`window.__workers`);
+    await p.click('#satChip'); await sleep(100);
+    const o = await nv();
+    if (ex.id === 'del' || ex.id === 'se') ok(ex.id + ': a click on the answer opens the details and runs nothing', o.open && o.state === nq.state && (await p.eval(`window.__workers`)) === w0, { open: o.open, state: o.state });
+    await p.eval(`document.getElementById('satMore').open = false; 1`);
   }
-  if (ONLY.includes('light')) ok('light: a second leak witness ("Also a leak …") appears, after the checks line (fixer round 2, F7)', alsoSeen.length >= 3, alsoSeen.join());
+  if (ONLY.includes('light')) ok('light: a second leak witness ("Also a leak …") appears, right after the checks line', alsoSeen.length >= 3, alsoSeen.join());
 
-  // ------------------------------------------------------------------ random (seed 43: reuse and claim25)
-  if (ONLY.includes('random') || ONLY.includes('kinds')) {
-    await p.eval(`document.getElementById('opts').open = true; document.getElementById('r-kind').value = 'monoid'; document.getElementById('r-kind').dispatchEvent(new Event('change')); document.getElementById('r-seed').value = 43; document.getElementById('r-seed').dispatchEvent(new Event('input')); 1`);
-    const diceT = await p.eval(`document.getElementById('r-draw').title`);
-    await p.click('#r-draw');
-    await p.waitFor(IDLE1, 30000);
-    const first = await p.eval(`document.getElementById('dsl').value.split('\\n')[0]`);
-    ok('random: the dice draws and loads (first step only), its first line names it', /^# random monoid, seed 43\b/.test(first) && (await nSteps()) === 1 && (await selChips()) === '' && diceT === 'Random example (seed 43, monoid)', first + ' · ' + diceT + ' → ' + await p.eval(`document.getElementById('r-draw').title`));
-    await runToEnd(60000);
-    const v = await vchip();
-    ok('random: the draw runs to a verdict, re-checked', (await state()) === 'done' && ['closed', 'trap', 'leak'].includes(v.v) && /re-check ✓/.test(v.title), v.text + ' · ' + v.title.replace(/\n/g, ' | '));
-    const halted = await naiveHalt();
-    if (halted) console.log('     (random: the naive worker was still computing; ■ → ' + halted + ')');
-    const { n, bad } = await checkAllSteps('random 43');
-    ok('random seed 43: every step\'s detail renders (' + n + ' steps)', !bad.length, bad.slice(0, 5));
-    await p.eval(`document.getElementById('opts').open = false; 1`);
-  }
-  if (ONLY.includes('kinds')) {
-    const titles = { input: 'Input', measure: 'The Morley\'s of', base: 'Base case', split: 'Top and low', inclusion: 'of ⟨Σtop⟩', gamma: 'Γ = Σlow', 'gamma-prime': 'Γ\': restrictions', claim25: 'Claim 25', claim26: 'Claim 26',
-      assemble: 'Theorem 27: ⟨Σ⟩ assembled', nominalise: 'Σ~: nominalisation', lemma23b: 'Lemma 23(b)', forget: 'Lemma 23(c)', dagger: 'X† and f†', round: 'Lemma 21, round', reuse: 'Same input as an earlier round', cut: '⟨Σ⟩≤',
-      'strong-closed': 'Theorem 22', subst: 'of ⟨ΔX†⟩', 'gc-input': 'Theorem 15\'s input', quotient: 'X/Z and Δ\'', claim11: 'Claim 11', claim12: 'Claim 12: the bound N', saturate: '⟨Δ⟩ within N', lemma14: 'Lemma 14', verdict: 'Verdict', verify: 'Checks', error: 'Internal check' };
-    const seen = ALL_KINDS.filter(k => [...kindsSeen.keys()].some(h => h.includes(titles[k]) && (k !== 'lemma23b' || h === 'Lemma 23(b)')));
-    const missing = ALL_KINDS.filter(k => !seen.includes(k));
-    ok('kinds: every step kind of §4.3 seen and rendered, except error (an internal check never fails)', missing.length === 1 && missing[0] === 'error', { seen: seen.length, missing, titles: [...kindsSeen.keys()] });
-  }
-
-  // ------------------------------------------------------------------ copy
-  if (ONLY.includes('copy')) {
-    await chip('tab');
-    await runToEnd();
-    const lp = await p.eval(`[...document.querySelectorAll('#tree .sp[data-p]')].find(s => / L14,/.test(s.getAttribute('aria-label'))).dataset.p`);
-    await selectPos(lp); await sleep(100);
-    const loaded = await p.eval(OPEN_ALL);
-    const nCopy = await p.eval(`document.querySelectorAll('#detail button.copy').length`);
-    const errs0 = p.errors.length;
-    for (let i = 0; i < nCopy; i++) {
-      await p.eval(`(() => { const b = [...document.querySelectorAll('#detail button.copy')][${i}]; b.scrollIntoView({ block: 'center' }); return 1; })()`);
-      await p.eval(`[...document.querySelectorAll('#detail button.copy')][${i}].click(); 1`);
-      await sleep(60);
-    }
-    await sleep(300);
-    const after = await p.eval(`[...document.querySelectorAll('#detail button.copy')].map(b => b.textContent)`);
-    ok('copy: ' + nCopy + ' Copy buttons on Lemma 14, none throws', loaded && nCopy >= 3 && p.errors.length === errs0 && after.every(t => /Copy|Copied|select and copy/.test(t)), after.join(','));
-    await p.screenshot(join(OUT, 'tab-lemma14.png'), { full: true });
-  }
-
-  // ------------------------------------------------------------------ dice (a failed draw)
-  if (ONLY.includes('dice')) {
-    await chip('se');
-    await p.viewport(400, 700);
-    const keep = await p.eval(`(() => { const o = {}; for (const id of ['r-orbits', 'r-dim', 'r-gens', 'r-supp']) o[id] = document.getElementById(id).value; document.getElementById('opts').open = true;
-      for (const id of ['r-orbits', 'r-dim', 'r-gens', 'r-supp']) document.getElementById(id).value = 0; scrollTo(0, 0); return o; })()`);
-    await sleep(300);
-    await p.eval(`document.getElementById('r-draw').click(); 1`);
-    await sleep(500);
-    const df = await p.eval(`({ prog: document.getElementById('progress').textContent, dock: !document.getElementById('dock').hidden, dockText: document.getElementById('dock-text').textContent, stop: !document.getElementById('dock-stop').hidden, n: document.getElementById('where').dataset.n })`);
-    ok('dice: a failed draw says so in the run bar, and in the dock when the run bar is out of view (400 px)', /no usable draw/.test(df.prog) && df.dock && /no usable draw/.test(df.dockText) && !df.stop && df.n === '1', df);
-    await p.screenshot(join(OUT, 'dice-fail-400.png'));
-    await p.eval(`(() => { const o = ${JSON.stringify(keep)}; for (const k in o) document.getElementById(k).value = o[k]; document.getElementById('opts').open = false; scrollTo(0, 0); return 1; })()`);
-    await p.viewport(1280, 900);
-    await p.click('#b-next');
-    await p.waitFor(`document.getElementById('runPanel').dataset.state === 'idle' && document.getElementById('where').dataset.n === '2'`, 20000);
-    ok('dice: the message goes at the next action (Next)', !/no usable draw/.test(await prog()) && /^step 2 · /.test(await prog()), await prog());
-  }
-
-  // ------------------------------------------------------------------ open (a limit): "not finished" once, numbers grouped
-  if (ONLY.includes('open')) {
-    await loadDsl(readFileSync(join(CALC, 'test', 'inputs', 'minus8.dsl'), 'utf8'));
-    await runToEnd(60000);
-    const v = await vchip();
-    await p.click('#verdict'); await sleep(100);
-    const o = await p.eval(`({ out: document.querySelector('#detail .out').textContent, meta: (document.querySelector('#detail .dh .meta') || {}).textContent || '' })`);
-    const times = t => (t.match(/not finished/gi) || []).length;
-    ok('open: "not finished" once in the chip title and once in the verdict step, the numbers grouped', v.v === 'open' && times(v.title) === 1 && times(o.out + ' ' + o.meta) === 1 && /1,625,702,400/.test(v.title) && /100,000/.test(o.out), { title: v.title, out: o.out, meta: o.meta });
-    await p.screenshot(join(OUT, 'open-verdict.png'));
-    // the proof ends in milliseconds here; the naive worker needs about 0.5 s to read the definition
-    await p.waitFor(`document.getElementById('satPanel').dataset.state !== 'start'`, 10000).catch(() => {});
-    const nb = await nv();
-    const halted = await naiveHalt();
-    const na = await nv();
-    ok('open: the naive worker started with it is still computing; ■ stops only it (stopped at level 1)', nb.state === 'run' && halted === 'stopped' && /^stopped at level 1 · /.test(na.stat) && (await state()) === 'done', { before: nb.stat, after: na.stat, halted });
-  }
-
-  // ------------------------------------------------------------------ maxtime: a definition's max-time is its own
-  if (ONLY.includes('maxtime')) {
-    await chip('se');
-    const before = await p.eval(`document.getElementById('o-time').value`);
-    await loadDsl(Examples.find(e => e.id === 'se').dsl + 'max-time 3\n');
-    const during = await p.eval(`document.getElementById('o-time').value`);
-    await chip('del');
-    const after = await p.eval(`document.getElementById('o-time').value`);
-    ok('maxtime: max-time 3 sets the field while its definition is loaded; the next example puts the user\'s value back', during === '3' && after === before, { before, during, after });
-  }
-
-  // ------------------------------------------------------------------ batch
-  if (ONLY.includes('batch')) {
-    await p.eval(`document.getElementById('opts').open = true; document.getElementById('r-seed').value = 1; document.getElementById('b-count').value = 10; document.getElementById('b-time').value = 8; 1`);
-    const t0 = Date.now();
-    await p.click('#b-run');
-    await p.waitFor(`/ · (done|stopped)$/.test(document.getElementById('b-msg').textContent) || /^error/.test(document.getElementById('b-msg').textContent)`, 300000);
-    const bm = await p.eval(`document.getElementById('b-msg').textContent`);
-    const rows = await p.eval(`document.querySelectorAll('#b-table tr.pick').length`);
-    ok('batch: 10 draws, 10 rows, no check failure', rows === 10 && /^10 of 10/.test(bm) && /check failures: 0 · done$/.test(bm), bm + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
-    await p.eval(`document.getElementById('opts').scrollIntoView(); 1`);
-    await p.screenshot(join(OUT, 'batch.png'));
-    await p.eval(`document.querySelector('#b-table tr.pick').click(); 1`);
-    await p.waitFor(IDLE1, 20000);
-    ok('batch: a row click loads the draw (first step only)', /^# random (monoid|category), seed \d+/.test(await p.eval(`document.getElementById('dsl').value.split('\\n')[0]`)) && (await nSteps()) === 1);
-    await p.eval(`document.getElementById('opts').open = false; 1`);
-  }
-
-  // ------------------------------------------------------------------ shifter: the naive saturation alone, to 551
+  // ------------------------------------------------------------------ shifter: to 551
   if (ONLY.includes('shifter')) {
     await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
     await chip('shifter');
-    await sleep(500);
     const n1 = await nv();
-    ok('shifter: the chip loads step 1 only, the naive panel idle', (await nSteps()) === 1 && (await state()) === 'idle' && (await h3()) === 'Input' && NV_IDLE(n1) && !n1.dis, { n: await nSteps(), nv: n1 });
+    ok('shifter: the chip loads it, the panel idle, the » title gives the time', NV_IDLE(n1) && !n1.dis && n1.title === 'Run the naive saturation until a verdict, or ■ (Ctrl+Enter in the box); about 10 s', n1.title);
     await p.click('#satChip');
     const t0 = Date.now(), smp = [];
     while (Date.now() - t0 < 60000) {
-      const s = await p.eval(`({ stat: document.getElementById('satStat').textContent, live: document.getElementById('nvLive').textContent, v: document.getElementById('satChip').dataset.v, st: document.getElementById('runPanel').dataset.state, n: document.getElementById('where').dataset.n, halt: !document.getElementById('b-halt').hidden, haltT: document.getElementById('b-halt').title })`);
+      const s = await p.eval(`({ stat: document.getElementById('satStat').textContent, live: document.getElementById('nvLive').textContent, v: document.getElementById('satChip').dataset.v, halt: !document.getElementById('satStop').hidden, haltT: document.getElementById('satStop').title })`);
       s.t = Date.now() - t0; smp.push(s);
       if (s.v !== 'run') break;
       await sleep(100);
     }
+    timings.shifter = Date.now() - t0;
     writeFileSync(join(OUT, 'shifter-samples.json'), JSON.stringify(smp, null, 1));
     const live = smp.filter(s => s.v === 'run');
     let gap = 0, last = live[0];
     for (const s of live) if (s.stat !== last.stat) { gap = Math.max(gap, s.t - last.t); last = s; }
     if (live.length) gap = Math.max(gap, smp[smp.length - 1].t - last.t);
-    ok('shifter: the naive chip\'s » runs the naive saturation; its line (level · orbits · tested · time) changes at least every 500 ms', live.length > 10 && gap <= 500 && live.some(s => /^level \d+ · [\d,]+ orbits? · [\d,]+ tested · \d+\.\d s/.test(s.stat)) && live.some(s => /· [1-9][\d,]* tested ·/.test(s.stat)), gap + ' ms over ' + live.length + ' samples (' + Math.round(smp[smp.length - 1].t / 100) / 10 + ' s); ' + (live[Math.floor(live.length / 2)] || {}).stat);
-    ok('shifter: ■ shows while the naive worker runs, titled for the levels', live.filter(s => s.t > 500).every(s => s.halt && s.haltT === 'Stop: the steps and levels so far stay'), live.find(s => s.t > 500 && !s.halt));
-    ok('shifter: the proof stays at step 1 while the naive saturation runs', smp.every(s => s.n === '1' && s.st === 'idle'), smp.filter(s => s.n !== '1' || s.st !== 'idle').slice(0, 2));
+    ok('shifter: » runs it; its line (level · orbits · tested · time) changes at least every 500 ms', live.length > 10 && gap <= 500 && live.some(s => /^level \d+ · [\d,]+ orbits? · [\d,]+ tested · \d+\.\d s/.test(s.stat)) && live.some(s => /· [1-9][\d,]* tested ·/.test(s.stat)), gap + ' ms over ' + live.length + ' samples (' + Math.round(smp[smp.length - 1].t / 100) / 10 + ' s); ' + (live[Math.floor(live.length / 2)] || {}).stat);
+    ok('shifter: ■ shows while it runs, titled for the levels', live.filter(s => s.t > 500).every(s => s.halt && s.haltT === 'Stop: the levels so far stay'), live.find(s => s.t > 500 && !s.halt));
     const n2 = await nv();
-    ok('shifter: the naive saturation reads 551 orbits (the count confirmed by brute force), with 550 endomorphisms tested and no trap or leak', n2.text === '551 orbits' && n2.v === 'closed' && n2.state === 'closed' && n2.rows === 9 && !n2.cert && /^closed at level 8 · 550 tested · /.test(n2.stat) && /by words of up to 7 letters \(level 8 adds nothing\)/.test(n2.title), { text: n2.text, stat: n2.stat, rows: n2.rows, title: n2.title });
-    ok('shifter: no comparison line while the proof has no verdict', !/proof's run/.test(n2.title), n2.title);
-    // fixer round 2 (F6): the ticking status lines are not live regions; one hidden live region says the changes of state only
+    ok('shifter: 551 orbits (the count confirmed by brute force), 550 endomorphisms tested, no trap or leak; as expected', n2.text === '551 orbits' && n2.v === 'closed' && n2.state === 'closed' && n2.rows === 9 && !n2.cert && /^closed at level 8 · 550 tested · /.test(n2.stat) && /by words of up to 7 letters \(level 8 adds nothing\)/.test(n2.title) && /\nAs expected for this example: 551 orbits\.\n/.test(n2.title) && !n2.halt, { text: n2.text, stat: n2.stat, rows: n2.rows, title: n2.title });
     const liveVals = [...new Set(live.map(s => s.live))], liveEnd = await p.eval(`document.getElementById('nvLive').textContent`);
     const ariaStat = await p.eval(`document.getElementById('satStat').getAttribute('aria-live')`);
     ok('shifter: the status line is not live; #nvLive says "running" while the line ticks, then the chip\'s label', ariaStat === null && liveVals.length === 1 && liveVals[0] === 'Running the naive saturation' && liveEnd === 'Naive saturation: 551 orbits' && liveEnd === n2.aria, { ariaStat, liveVals, liveEnd });
     await p.eval(`document.getElementById('satMore').open = true; 1`);
     await p.screenshot(join(OUT, 'shifter-naive.png'));
     await chip('se');
-    const n3 = await nv();
-    ok('shifter: a new definition resets the panel (idle, line empty, details hidden)', NV_IDLE(n3) && !n3.dis, n3);
+    ok('shifter: a new definition resets the panel (idle, line empty, details hidden)', NV_IDLE(await nv()));
+    // another chip during a run ends it
+    await chip('shifter');
+    await p.click('#satChip'); await sleep(1500);
+    const r0 = (await nv()).state;
+    await chip('del');
+    await sleep(1000);
+    const r1 = await nv();
+    ok('shifter: another chip during a run resets the panel, and it stays idle', r0 === 'run' && NV_IDLE(r1), { r0, r1: r1.state, stat: r1.stat });
   }
 
-  // ------------------------------------------------------------------ stop: ■ on the naive worker, then on everything
+  // ------------------------------------------------------------------ stop: ■, then » goes on
   if (ONLY.includes('stop')) {
     await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
     await chip('shifter');
     await p.click('#satChip');
     await sleep(2000);
-    // the dock: only the naive worker computes; at 400 × 500 px, scrolled to the top, the run bar is out of view
-    await p.viewport(400, 500); await p.eval(`scrollTo(0, 0); 1`); await sleep(500);
-    const dk = await p.eval(`({ shown: !document.getElementById('dock').hidden, text: document.getElementById('dock-text').textContent, stop: !document.getElementById('dock-stop').hidden, next: !document.getElementById('dock-next').hidden })`);
-    ok('stop: while only the naive worker computes, the dock (400 px) shows the saturation line and ■', dk.shown && /^saturation · level \d+ · /.test(dk.text) && dk.stop && !dk.next, dk);
-    await p.screenshot(join(OUT, 'naive-dock-400.png'));
-    await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
     const tS = Date.now();
-    await p.click('#b-halt');
+    await p.click('#satStop');
     let stopped = true; await p.waitFor(NV_STATE('stopped'), 1500).catch(() => { stopped = false; });
     const ms = Date.now() - tS;
     const s1 = await nv();
-    ok('stop: ■ stops the naive worker within 1.5 s; its line says where; #nvLive says stopped', stopped && /^stopped at level \d+ · [\d,]+ orbits? · [\d,]+ tested · \d+\.\d s$/.test(s1.stat) && s1.v === 'idle' && /^Go on from level \d+$/.test(s1.title) && s1.aria === 'Go on with the naive saturation' && /^Naive saturation stopped at level \d+$/.test(s1.live), ms + ' ms · ' + s1.stat + ' · ' + s1.live);
+    ok('stop: ■ stops it within 1.5 s; its line says where; #nvLive says stopped', stopped && /^stopped at level \d+ · [\d,]+ orbits? · [\d,]+ tested · \d+\.\d s$/.test(s1.stat) && s1.v === 'idle' && /^Go on from level \d+$/.test(s1.title) && s1.aria === 'Go on with the naive saturation' && s1.act === 'resume' && /^Naive saturation stopped at level \d+$/.test(s1.live), ms + ' ms · ' + s1.stat + ' · ' + s1.live);
+    await p.screenshot(join(OUT, 'stopped.png'));
     await sleep(1000);
     const s2 = await nv();
-    ok('stop: nothing changes in the second after (no level, no report); ■ hidden', s2.stat === s1.stat && s2.state === 'stopped' && await p.eval(`document.getElementById('b-halt').hidden`), s2.stat);
-    ok('stop: the proof untouched (step 1)', (await nSteps()) === 1 && (await state()) === 'idle');
+    ok('stop: nothing changes in the second after (no level, no report); ■ hidden', s2.stat === s1.stat && s2.state === 'stopped' && !s2.halt, s2.stat);
     await p.click('#satChip');
     let fin = true; await p.waitFor(`document.getElementById('satChip').dataset.v === 'closed'`, 60000).catch(() => { fin = false; });
     const s3 = await nv();
     ok('stop: » goes on from there and ends at 551 orbits', fin && s3.text === '551 orbits' && /^closed at level 8 · 550 tested · /.test(s3.stat), s3.stat);
-    // ■ stops everything: the run bar's » starts the proof and the naive saturation
-    await chip('shifter');
-    await p.click('#verdict');
-    await sleep(2000);
-    const r0 = { st: await state(), nv: (await nv()).state, v: (await vchip()).v };
-    await p.screenshot(join(OUT, 'midrun-both.png'));
-    await p.click('#b-halt');
-    let both = true; await p.waitFor(`document.getElementById('runPanel').dataset.state === 'stopped' && ${NV_STATE('stopped')}`, 1500).catch(() => { both = false; });
-    const nA = await nSteps(), pA = await prog(), sA = await nv();
-    await sleep(1000);
-    const sB = await nv();
-    ok('stop: the run bar\'s » starts the proof and the naive saturation; ■ stops everything within 1.5 s', r0.st === 'run' && r0.nv === 'run' && r0.v === 'run' && both && /^stopped in step \d+/.test(pA), { r0, pA, sat: sA.stat });
-    ok('stop: after ■ nothing moves (steps, progress line, the naive line) for 1 s', (await nSteps()) === nA && (await prog()) === pA && sB.stat === sA.stat && await p.eval(`document.getElementById('b-halt').hidden`), { n: nA, pA, sat: sB.stat });
     await chip('se');
-    ok('stop: a new definition resets the panel', NV_IDLE(await nv()));
   }
 
-  // ------------------------------------------------------------------ stale: the naive panel follows the proof's rule
+  // ------------------------------------------------------------------ keys: Ctrl+Enter
+  if (ONLY.includes('keys')) {
+    await chip('del');
+    await ctrlEnter();
+    let k = true; await p.waitFor(NV_ANSWERED, 30000).catch(() => { k = false; });
+    const n = await nv();
+    ok('keys: Ctrl+Enter in the box runs it (del: orbit-infinite)', k && ['trap', 'leak'].includes(n.text), n.text);
+    await p.click('#b-clear');
+    const w0 = await p.eval(`window.__workers`);
+    await ctrlEnter(); await sleep(300);
+    const e = await nv();
+    ok('keys: on an empty box Ctrl+Enter runs nothing; the » disabled with a title', NV_IDLE(e) && e.dis && e.title === 'Pick an example or type a definition first' && (await p.eval(`window.__workers`)) === w0, { dis: e.dis, title: e.title });
+  }
+
+  // ------------------------------------------------------------------ stale
   if (ONLY.includes('stale')) {
     await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
     await chip('del');
-    const edit = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.__v0 = t.value; t.value = t.value + 'orbit q 1\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-    const undo = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.value = t.__v0; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-    await edit(); const a = await nv(); await undo(); const b = await nv();
-    ok('stale: an edit dims the naive panel and disables its idle chip; the undo restores', a.stale && a.dis && a.title === 'Load the definition first (▸)' && !b.stale && !b.dis, { a: { stale: a.stale, dis: a.dis, title: a.title }, b: { stale: b.stale, dis: b.dis } });
-    await runToEnd(); await p.waitFor(NV_ANSWERED, 5000);
-    const opac = () => p.eval(`['satStat', 'satChip', 'satMore'].map(id => +getComputedStyle(document.getElementById(id)).opacity)`);
-    await edit(); const c = await nv();
-    const op = await opac();
+    await edit(); const a = await nv(); const opA = await opac(); await undo(); const a2 = await nv();
+    ok('stale: an edit marks the idle panel stale; its » keeps its look and stays enabled (it runs the box); the undo clears the mark', a.stale && !a.dis && a.act === 'run' && opA[1] === 1 && !a2.stale, { a: [a.stale, a.dis, a.act], opA, a2: a2.stale });
+    await run();
+    await edit(); const c = await nv(); const op = await opac();
+    await p.screenshot(join(OUT, 'stale.png'));
     await undo(); const d = await nv(); const op2 = await opac();
-    // fixer round 2 (F1): the verdict chip dims with its panel, as the status line and the details do
-    ok('stale: the verdict stays through an edit, dimmed (status line, chip, details); the undo clears the mark', c.stale && ['trap', 'leak'].includes(c.text) && op.every(x => x < 0.5) && !d.stale && d.text === c.text && op2.every(x => x === 1), { c: [c.stale, c.text], op, d: [d.stale, d.text], op2 });
-    // the idle » is not dimmed further while stale (it has its own disabled look)
-    await chip('del'); await edit();
-    const idleOp = await p.eval(`+getComputedStyle(document.getElementById('satChip')).opacity`);
-    await undo();
-    ok('stale: an idle naive chip keeps its own disabled look (not dimmed)', idleOp === 1, idleOp);
-    // fixer round 2 (F4): after a definition error the idle chips say to fix it, not to load it; an edit then asks for a load
-    await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'orbit D 2\\ngen [a b] g\\n  D(x, y) -> D(y, x) | x = a | x = b\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-    await p.click('#b-next');
-    await p.waitFor(`document.getElementById('runPanel').dataset.state === 'error'`, 10000).catch(() => {});
-    const e1 = await nv(), e1st = await state();
+    ok('stale: the answer stays through an edit, dimmed (status line, chip, details), its title says a click runs the edit; the undo restores', c.stale && ['trap', 'leak'].includes(c.text) && op.every(x => x < 0.5) && /^The definition was edited since: a click runs it \(Ctrl\+Enter\)\.\n⟨Σ⟩ is orbit-infinite/.test(c.title) && c.act === 'run' && c.aria === 'Run the naive saturation on the edited definition'
+      && !d.stale && d.text === c.text && d.act === 'open' && !/edited since/.test(d.title) && op2.every(x => x === 1), { c: [c.stale, c.text, c.act, c.title.split('\n')[0]], op, d: [d.stale, d.text, d.act], op2 });
+    await edit();
+    await run();
+    const e = await nv();
+    ok('stale: a click on the dimmed answer runs the edited text (no longer stale; no "As expected" line: not a library example)', !e.stale && ['trap', 'leak'].includes(e.text) && !/xpected/.test(e.title) && (await p.eval(`document.getElementById('dsl').value.endsWith('# edited\\n')`)), { stale: e.stale, text: e.text, title: e.title.replace(/\n/g, ' | ').slice(0, 200) });
+  }
+
+  // ------------------------------------------------------------------ error
+  if (ONLY.includes('error')) {
+    await setBox('gen [a] f\n  p(a) -> p(a)\n');
+    await run();
+    const e = await nv();
+    ok('error: a definition error: "!", a red status line, no "bug" line', e.v === 'error' && e.text === '!' && e.state === 'error' && /\berr\b/.test(e.statCls) && e.stat.length > 3 && e.title === e.stat && !/bug in the page/.test(e.title) && e.aria === 'Naive saturation: the definition has an error' && e.live === e.aria && !e.more, { stat: e.stat, title: e.title, aria: e.aria });
+    await p.screenshot(join(OUT, 'error.png'));
     await p.eval(`(() => { const t = document.getElementById('dsl'); t.value += '# edited\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
     const e2 = await nv();
-    ok('error: after a definition error the idle naive chip reads "Fix the definition first" (disabled); after an edit, "Load the definition first (▸)"', e1st === 'error' && NV_IDLE(e1) && e1.dis && e1.title === 'Fix the definition first' && e2.title === 'Load the definition first (▸)' && e2.dis, { st: e1st, t1: e1.title, t2: e2.title });
+    ok('error: after an edit the "!" dims and a click runs the edit', e2.stale && e2.act === 'run' && /^The definition was edited since/.test(e2.title), e2.title);
+    // an internal error: a worker that fails at once
+    await chip('del');
+    await p.eval(`window.__W = window.Worker; window.Worker = class { constructor() { setTimeout(() => this.onerror && this.onerror({ message: 'boom' }), 50); } postMessage() {} terminate() {} }; 1`);
+    await run();
+    await p.eval(`window.Worker = window.__W; 1`);
+    const f = await nv();
+    ok('error: an internal error says it is a bug in the page, not a verdict', f.text === '!' && /^internal: boom \(out of memory\?\)\na bug in the page, not a verdict$/.test(f.title) && f.aria === 'Naive saturation: error' && /\berr\b/.test(f.statCls), { title: f.title, aria: f.aria });
+    await chip('se');
+    const g = await nv();
+    ok('error: the next example resets the panel', NV_IDLE(g));
+  }
+
+  // ------------------------------------------------------------------ expect: a disagreement with examples.js
+  if (ONLY.includes('expect')) {
+    await p.eval(`Examples.find(e => e.id === 'const').count = 3; 1`);
+    await chip('const'); await run();
+    const a = await nv();
+    await p.eval(`Examples.find(e => e.id === 'const').count = 2; Object.assign(Examples.find(e => e.id === 'swap'), { verdict: 'closed', count: 5 }); 1`);
+    await chip('swap'); await run();
+    const c = await nv();
+    await p.eval(`Object.assign(Examples.find(e => e.id === 'swap'), { verdict: 'trap' }); delete Examples.find(e => e.id === 'swap').count; 1`);
+    ok('expect: a count that differs from examples.js gives " !" and says what was expected', a.text === '2 orbits !' && a.title.split('\n')[1] === 'Expected for this example: 3 orbits; a bug in the page, not a verdict.', { text: a.text, title: a.title });
+    ok('expect: a verdict that differs gives " !" and says what was expected', c.text === 'trap !' && /\nExpected for this example: 5 orbits; a bug in the page, not a verdict\.\n/.test(c.title), { text: c.text, title: c.title.replace(/\n/g, ' | ') });
+    await p.screenshot(join(OUT, 'expect-mismatch.png'));
     await chip('se');
   }
 
-  // ------------------------------------------------------------------ sec4
-  if (ONLY.includes('sec4')) {
+  // ------------------------------------------------------------------ dice
+  if (ONLY.includes('dice')) {
+    await p.eval(`document.getElementById('opts').open = true; document.getElementById('r-seed').value = 43; document.getElementById('r-kind').value = 'monoid'; 1`);
+    const w0 = await p.eval(`window.__workers`);
+    await p.eval(`document.getElementById('r-draw').click(); 1`);
+    await sleep(500);
+    const first = await p.eval(`document.getElementById('dsl').value.split('\\n')[0]`);
+    const n = await nv();
+    ok('dice: a draw fills the box (its first line names it) and runs nothing', /^# random (monoid|category), seed \d+\b/.test(first) && NV_IDLE(n) && !n.dis && (await selChips()) === '' && (await p.eval(`window.__workers`)) === w0, { first, nv: n.state });
+    let fin = true; await run(30000).catch(() => { fin = false; });
+    let r = await nv();
+    if (!fin) { await p.click('#satStop'); await p.waitFor(NV_STATE('stopped'), 3000).catch(() => {}); r = await nv(); }
+    ok('dice: » on the draw answers (or ■ after 30 s stops it), with no comparison line', (fin ? ['closed', 'trap', 'leak', 'open'].includes(r.v) && !/ !$/.test(r.text) && !/xpected/.test(r.title) && (r.v === 'closed' || r.v === 'open' || /re-check ✓ · concrete check ✓/.test(r.title)) : r.state === 'stopped'), { first, fin, text: r.text, stat: r.stat });
+    // a failed draw (every setting 0) says so in the status line until the next action
+    await chip('se');
+    const keep = await p.eval(`(() => { const o = {}; for (const id of ['r-orbits', 'r-dim', 'r-gens', 'r-supp']) { o[id] = document.getElementById(id).value; document.getElementById(id).value = 0; } return o; })()`);
+    await p.eval(`document.getElementById('r-draw').click(); 1`);
+    await sleep(500);
+    const df = await nv();
+    const box = await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`);
+    ok('dice: a failed draw says so in the status line; the box keeps its text', /no usable draw in 400 seeds/.test(df.stat) && box && df.state === 'idle', df.stat);
+    await p.viewport(400, 900); await p.eval(`document.getElementById('satPanel').scrollIntoView(); 1`); await sleep(200);
+    await p.screenshot(join(OUT, 'dice-fail-400.png'));
     await p.viewport(1280, 900);
-    await p.eval(`scrollTo(0, 0); 1`);
-    await chip('sec4');
-    const vt = await vchip();
-    ok('sec4: » offers the run, with the proof\'s time', vt.v === '?' && !vt.dis && /^Run to the end, with the naive saturation and trap search: until the verdicts, or Stop \(the proof: .+\)$/.test(vt.title), vt.title);
-    await p.click('#verdict');
-    const t0 = Date.now(), samples = [];
-    let nv34 = null;
-    let shot = false, narrow = false;
-    while (Date.now() - t0 < SEC4_S * 1000) {
-      if (!narrow && Date.now() - t0 > SEC4_S * 1000 * 2 / 3) { await p.viewport(400, 900); await p.eval(`scrollTo(0, 0); 1`); narrow = true; await sleep(50); }
-      const s = await p.eval(`(() => { const dock = !document.getElementById('dock').hidden; const vis = e => { const r = e.getBoundingClientRect(); return !e.hidden && r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1; };
-        const pr = document.getElementById('progress');
-        const shown = el => { const box = el.getBoundingClientRect(); let t = ''; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-          for (let n = w.nextNode(); n; n = w.nextNode()) for (let i = 0; i < n.length; i++) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getBoundingClientRect(); if ((q.width || q.height) && q.bottom <= box.bottom + 1 && q.right <= box.right + 1) t += n.data[i]; }
-          return t; };
-        return { st: document.getElementById('runPanel').dataset.state, text: dock ? shown(document.getElementById('dock-text')) : pr.textContent, prog: pr.textContent, title: pr.title, dock, bar: vis(document.getElementById('runbar')), dockIn: dock && vis(document.getElementById('dock')),
-          rows: document.querySelectorAll('#tree .trow[data-node]').length, halt: !document.getElementById('b-halt').hidden, n: +document.getElementById('where').dataset.n, w: innerWidth }; })()`);
-      s.t = Date.now() - t0;
-      if (nv34 === null && (await p.eval(`document.getElementById('satChip').textContent === '34 orbits'`))) nv34 = s.t;
-      const m = s.prog.match(/([\d,]+) compositions?/); s.comp = m ? +m[1].replace(/,/g, '') : null;
-      const nm = s.title.match(/(\d+) nodes?/); s.nodes = nm ? +nm[1] : null;
-      samples.push(s);
-      if (!shot && s.t > 20000) { await p.screenshot(join(OUT, 'sec4-running.png')); shot = true; }
-      if (s.st === 'done') break;
-      await sleep(100);
-    }
-    await p.screenshot(join(OUT, 'sec4-running-400.png'));
-    writeFileSync(join(OUT, 'sec4-samples.json'), JSON.stringify(samples, null, 1));
-    const live = samples.filter(s => s.t >= 300);
-    let maxGap = 0, last = live[0];
-    for (const s of live) if (s.text !== last.text) { maxGap = Math.max(maxGap, s.t - last.t); last = s; }
-    maxGap = Math.max(maxGap, samples[samples.length - 1].t - last.t);
-    const comps = samples.map(s => s.comp).filter(x => x !== null);
-    const nodes = samples.map(s => s.nodes).filter(x => x !== null);
-    ok('sec4: » also starts the naive saturation: 34 orbits within 2 s', nv34 !== null && nv34 <= 2000, nv34 + ' ms');
-    ok('sec4: running for ' + SEC4_S + ' s, the line on screen (in the dock: its visible part) changes at least every 500 ms', maxGap <= 500, maxGap + ' ms over ' + samples.length + ' samples; docked ' + samples.filter(s => s.dock).length);
-    ok('sec4: the run bar or the dock on screen at every sample (the last third at 400 px, scrolled to the top)', samples.every(s => s.bar || s.dockIn) && samples.some(s => s.w === 400), samples.filter(s => !(s.bar || s.dockIn)).slice(0, 3));
-    ok('sec4: the compositions grow', comps.length > 10 && comps[comps.length - 1] > comps[0] && new Set(comps).size > 20, comps[0] + ' → ' + comps[comps.length - 1]);
-    ok('sec4: new nodes appear in the tree while it runs', nodes.length && nodes[nodes.length - 1] > nodes[0] && new Set(samples.map(s => s.rows)).size >= 3, 'nodes ' + nodes[0] + ' → ' + nodes[nodes.length - 1] + '; rows ' + [...new Set(samples.map(s => s.rows))].join(','));
-    ok('sec4: Stop visible throughout (after the first 300 ms)', samples.every(s => s.halt || s.st === 'done' || s.t < 400), samples.filter(s => !s.halt && s.st !== 'done').map(s => s.t).slice(0, 8));
-    ok('sec4: the progress line\'s title names the node path and procedure', samples.some(s => /Σ › Σ_?top › Σ~/.test(s.title) && /§4, Theorem 15|§5, Lemma 21|§3 base case/.test(s.title)), (samples.find(s => /Σ › /.test(s.title)) || {}).title);
-    // Stop
-    const tS = Date.now();
-    await p.click('#b-halt');
-    await p.waitFor(`document.getElementById('runPanel').dataset.state === 'stopped'`, 3000).catch(() => {});
-    const stopMs = Date.now() - tS;
-    const st1 = await prog(), n1 = await nSteps();
-    ok('sec4: Stop answers', (await state()) === 'stopped' && /^stopped in step \d+/.test(st1) && stopMs < 1500 && !/worker ended/.test(st1), stopMs + ' ms · ' + st1);
-    await sleep(2500);
-    ok('sec4: no step after Stop', (await nSteps()) === n1 && (await prog()) === st1, (await nSteps()) + ' steps');
-    await p.screenshot(join(OUT, 'sec4-stopped-400.png'));
-    await p.viewport(1280, 900); await p.eval(`scrollTo(0, 0); 1`);
-    // the verdict chip resumes
-    const v1 = await vchip();
-    await p.click('#verdict');
-    const t1 = Date.now(); const s2 = [];
-    while (Date.now() - t1 < (SEC4_FULL ? 1200000 : 25000)) {
-      const s = { t: Date.now() - t1, st: await state(), pr: await prog(), n: await nSteps() };
-      s2.push(s);
-      if (s.st === 'done' || s.st === 'error') break;
-      await sleep(500);
-    }
-    const comp2 = s2.map(s => (s.pr.match(/([\d,]+) compositions?/) || [])[1]).filter(Boolean);
-    const endS = s2[s2.length - 1];
-    ok('sec4: the verdict chip resumes after Stop', v1.v === '?' && !v1.dis && s2[0].st === 'run' && (comp2.length > 3 || endS.st === 'done') && (endS.n > n1 || endS.st === 'done'), s2[0].pr.slice(0, 120) + ' … ' + endS.pr.slice(0, 120));
-    if (SEC4_FULL) {
-      const v = await vchip();
-      ok('sec4: closed, 34 orbits, re-checked', v.v === 'closed' && v.text === '34 orbits' && /re-check ✓/.test(v.title), v.text + ' · ' + v.title.replace(/\n/g, ' | '));
-      const tm = await p.eval(`document.getElementById('progress').title`);
-      results.push({ name: 'sec4 browser time', ok: true, detail: (await prog()) + ' (' + tm + '); ' + Math.round((Date.now() - t0) / 1000) + ' s wall from the first run' });
-      console.log('sec4 in the browser: ' + (await prog()) + ' · ' + tm);
-      await p.screenshot(join(OUT, 'sec4-end.png'));
-    } else {
-      await p.click('#b-halt');
-      await p.waitFor(`document.getElementById('runPanel').dataset.state === 'stopped'`, 3000).catch(() => {});
-    }
+    await p.eval(`(() => { const o = ${JSON.stringify(keep)}; for (const k in o) document.getElementById(k).value = o[k]; document.getElementById('opts').open = false; scrollTo(0, 0); return 1; })()`);
+    await run();
+    const dn = await nv();
+    ok('dice: the message goes at the next action (»)', !/no usable draw/.test(dn.stat) && dn.text === '4 orbits', dn.stat);
+  }
+
+  // ------------------------------------------------------------------ open: minus8 stays in level 1; ■
+  if (ONLY.includes('open')) {
+    await setBox(readFileSync(join(CALC, 'test', 'inputs', 'minus8.dsl'), 'utf8'));
+    await p.click('#satChip');
+    await p.waitFor(`document.getElementById('satPanel').dataset.state !== 'start'`, 15000).catch(() => {});
+    await sleep(1500);
+    const nb = await nv();
+    await p.click('#satStop');
+    await p.waitFor(`['stopped', 'halted'].includes(document.getElementById('satPanel').dataset.state)`, 3000).catch(() => {});
+    const na = await nv();
+    ok('open: minus8 is still in level 1 after the definition is read; ■ stops it there', nb.state === 'run' && na.state === 'stopped' && /^stopped at level 1 · /.test(na.stat), { before: nb.stat, after: na.stat });
+    await chip('se');
   }
 
   // ------------------------------------------------------------------ hot
   if (ONLY.includes('hot')) {
     await p.viewport(1280, 900);
-    await chip('se');
-    await p.click('#b-next'); await p.waitFor(`document.getElementById('where').dataset.n === '2' && document.getElementById('runPanel').dataset.state === 'idle'`, 20000);
-    await p.click('#b-next'); await p.waitFor(`document.getElementById('where').dataset.n === '3' && document.getElementById('runPanel').dataset.state === 'idle'`, 20000);
-    await p.eval(`document.getElementById('r-seed').value = 9; document.getElementById('o-time').value = 31; 1`);
-    await p.key('ArrowLeft');
+    const restore = async (snap, t = 2000) => {
+      const q = await b.newPage();
+      await q.viewport(1280, 900);
+      await q.init(hotStub(JSON.parse(JSON.stringify(snap))) + COUNT_WORKERS);
+      await q.goto(URL_);
+      await sleep(t);
+      const back = await q.eval(`({ dsl: document.getElementById('dsl').value, seed: document.getElementById('r-seed').value, kind: document.getElementById('r-kind').value, chips: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), workers: window.__workers })`);
+      back.nv = await nv(q); back.errors = q.errors.slice();
+      await q.close();
+      return back;
+    };
+    await chip('tab');
+    await p.eval(`document.getElementById('r-seed').value = 9; document.getElementById('r-kind').value = 'cat'; 1`);
     const snap = await p.eval('window.__snap()');
-    const q = await b.newPage();
-    await q.viewport(1280, 900);
-    await q.init(hotStub(JSON.parse(JSON.stringify(snap))));
-    await q.goto(URL_);
-    await q.waitFor(`document.getElementById('where').dataset.n === '3' && document.getElementById('runPanel').dataset.state === 'idle'`, 30000);
-    await sleep(2000);
-    const back = await q.eval(`({ dsl: document.getElementById('dsl').value, seed: document.getElementById('r-seed').value, otime: document.getElementById('o-time').value, sel: document.getElementById('where').dataset.sel, n: document.getElementById('where').dataset.n, where: document.getElementById('where').textContent, st: document.getElementById('runPanel').dataset.state, prog: document.getElementById('progress').textContent, chips: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join() })`);
-    ok('hot: a snapshot at step 3 of se comes back at step 3 (DSL, fields, chip, selection)', back.dsl === snap.dsl && back.seed === '9' && back.otime === '31' && back.sel === '2' && back.n === '3' && back.where === '2 / 3' && back.chips === 'se', back);
-    ok('hot: nothing more runs after the restore', back.st === 'idle' && /^step 3 · /.test(back.prog), back.prog);
-    const nh = await nv(q);
-    ok('hot: the naive panel is idle after the restore', NV_IDLE(nh), nh);
-    ok('hot: no console errors on the restored page', q.errors.length === 0, q.errors);
-    await q.close();
-    // a finished run
-    await chip('del');
-    await runToEnd();
+    const back = await restore(snap);
+    ok('hot: the text, its chip and the fields come back; nothing runs (2 s later: no worker, the panel idle)', back.dsl === snap.dsl && back.seed === '9' && back.kind === 'cat' && back.chips === 'tab' && back.workers === 0 && NV_IDLE(back.nv) && !back.errors.length, back);
+    await run();
     const snap2 = await p.eval('window.__snap()');
-    const q2 = await b.newPage();
-    await q2.viewport(1280, 900);
-    await q2.init(hotStub(JSON.parse(JSON.stringify(snap2))));
-    await q2.goto(URL_);
-    await q2.waitFor(`document.getElementById('runPanel').dataset.state === 'done'`, 30000);
-    const back2 = await q2.eval(`({ sel: document.getElementById('where').dataset.sel, n: document.getElementById('where').dataset.n, v: document.getElementById('verdict').dataset.v, title: document.getElementById('verdict').title })`);
-    ok('hot: a finished del comes back finished, with its verdict and checks', back2.sel === String(snap2.sel + 1) && back2.n === String(snap2.n) && back2.v === 'leak' && /concrete check ✓/.test(back2.title), back2);
-    await q2.close();
+    const back2 = await restore(snap2);
+    ok('hot: after an answer the text comes back and the panel is idle (the run is not kept)', back2.dsl === snap2.dsl && back2.chips === 'tab' && back2.workers === 0 && NV_IDLE(back2.nv) && !back2.errors.length, { snapKeys: Object.keys(snap2), back2 });
+    await edit();
+    const snap3 = await p.eval('window.__snap()');
+    const back3 = await restore(snap3);
+    ok('hot: an edited box comes back edited, the panel stale and idle', back3.dsl.endsWith('# edited\n') && back3.chips === '' && back3.nv.stale && back3.nv.state === 'idle' && !back3.nv.dis && back3.workers === 0 && !back3.errors.length, { stale: back3.nv.stale, state: back3.nv.state });
+    await undo();
   }
   ok('no console errors or exceptions', p.errors.length === 0, p.errors.slice(0, 5));
 } catch (e) {
@@ -668,6 +422,7 @@ try {
   await b.close(); srv.close();
 }
 const failed = results.filter(r => !r.ok);
-writeFileSync(join(OUT, 'report.json'), JSON.stringify({ build: BUILD, when: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, kindsSeen: Object.fromEntries(kindsSeen), results }, null, 1));
+writeFileSync(join(OUT, 'report.json'), JSON.stringify({ build: BUILD, when: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, timings, results }, null, 1));
+console.log('timings (ms): ' + JSON.stringify(timings));
 console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed; ' + OUT);
 process.exit(failed.length ? 1 : 0);

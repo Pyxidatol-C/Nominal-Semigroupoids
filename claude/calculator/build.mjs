@@ -1,13 +1,12 @@
-// build.mjs — assembles calc/dist/step-by-step.html from calc/src (design §7).
+// build.mjs — assembles calc/dist/step-by-step.html from calc/src (design §7; the naive-only page of round3.md).
 //   node build.mjs                 real engine scripts if all are present in src/, else the fixture build
-//   node build.mjs --fixtures      the fixture build (fake worker replaying the recorded streams test/fixtures/*.json)
+//   node build.mjs --fixtures      the fixture build: the page without the engine modules (nothing is computed)
 //   node build.mjs --out FILE      write elsewhere (default dist/step-by-step.html)
-// The fixture build inlines src-fixtures (FIXTURES + FixtureWorker) instead of the engine modules,
-// and src/examples.js if present, else test/fixtures/examples.js. Lint checks of design §6.11 run last.
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+// The fixture build inlines a marker block src-fixtures instead of the engine modules, and src/examples.js if
+// present, else test/fixtures/examples.js. Lint checks of design §6.11 run last.
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src'), FIX = join(ROOT, 'test', 'fixtures');
@@ -16,7 +15,8 @@ const flag = f => args.includes(f);
 const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const OUT = resolve(opt('--out', join(ROOT, 'dist', 'step-by-step.html')));
 
-// naive.js (the naive panel's worker, round2.md §5.1) reads Serial, Verify and Conc: it comes last
+// the page's worker is naive.js's (round2.md §5.1): it reads Engine (the context and the memory estimate), Serial,
+// Verify and Conc, so it comes last; random.js is the dice's, in the page
 const WORKER = ['core', 'canon2', 'dsl', 'random', 'objects', 'nominal', 'engine', 'concrete', 'verify', 'serial', 'naive'];
 const ALL = [...WORKER, 'examples', 'ui'];
 const fail = msg => { console.error('build: ' + msg); process.exit(1); };
@@ -47,16 +47,7 @@ let examplesFrom;
 if (fixtures) {
   const exPath = existsSync(join(SRC, 'examples.js')) ? join(SRC, 'examples.js') : join(FIX, 'examples.js');
   examplesFrom = exPath;
-  const Examples = createRequire(import.meta.url)(exPath);
-  const fx = {};
-  for (const f of readdirSync(FIX).filter(f => f.endsWith('.json')).sort()) {
-    const j = JSON.parse(read(join(FIX, f)));
-    const ex = Array.isArray(Examples) ? Examples.find(e => e.id === j.id) : null;
-    if (ex) j.dsl = ex.dsl;
-    fx[j.id] = j;
-  }
-  if (!Object.keys(fx).length) fail('no fixtures in test/fixtures (run node test/fixtures/record-fixtures.mjs)');
-  add('src-fixtures', '// fixture build: recorded engine streams (test/fixtures/record-fixtures.mjs) replayed by a fake worker\nconst FIXTURES = ' + JSON.stringify(fx) + ';\n' + read(join(FIX, 'fixture-worker.js')), 'test/fixtures');
+  add('src-fixtures', '// fixture build: no engine modules, so nothing is computed (the naive saturation is hidden)', 'build.mjs');
   add('src-examples', read(exPath), exPath);
   add('src-ui', ui, 'src/ui.js');
 } else {
@@ -79,6 +70,9 @@ if (count(/<!DOCTYPE html>/gi) !== 1 || count(/<html[\s>]/gi) !== 1 || count(/<\
 if (!/<head>\s*<title>Orbit-Finiteness, Step by Step<\/title>\s*<meta name="claude:search" content="[^"]+">/.test(page)) problems.push('<title> is not first in <head>, immediately followed by <meta name="claude:search">');
 // design-minimal §10: no notes on the page (the old verdict panel, docs section and help lines)
 for (const bad of ['id="vpanel"', 'class="docs', 'class="help"']) if (page.includes(bad)) problems.push('contains ' + bad + ' (no notes on the page)');
+// round3.md: the naive saturation only; the proof's run (steps, run bar, verdict chip, dock) is not on the page
+for (const bad of ['runPanel', 'runbar', 'id="tree"', 'id="detail"', 'id="verdict"', 'id="b-next"', 'id="b-prev"', 'id="b-halt"', 'id="dock', 'id="o-time"', 'id="b-run"'])
+  if (page.includes(bad)) problems.push('contains ' + bad + ' (the proof\'s run is not on this page)');
 for (const bad of ['alert(', 'confirm(', 'prompt(', 'download', 'localStorage']) {
   let i = page.indexOf(bad);
   if (i >= 0) { const line = page.slice(0, i).split('\n').length; problems.push('contains "' + bad + '" (line ' + line + ': ' + page.split('\n')[line - 1].trim().slice(0, 100) + ')'); }

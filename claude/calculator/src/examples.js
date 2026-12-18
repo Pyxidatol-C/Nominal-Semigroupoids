@@ -2,13 +2,14 @@
 //  examples.js — the library: every example of design Appendix A and §5.
 //  Texts: design Appendix A (same rules). No header comment: the selected chip names the example, its title says where.
 //  Fields: id, label (the chip's text), hover (the chip's title: where in the notes and the
-//  expected answer), group (chips are grouped by it, without a heading), title, expect, verdict, count?,
-//  where (place in the notes), note (remarks), path (expected path, one line): data only,
-//  the page shows none of title, expect, where, note, path, measured;
-//  heavy (sec4, qabc, shifter: long runs, D2; a dashed chip), time (heavy ones: the measured run
-//  time in words, which the verdict chip's title adds; light ones: the measured run time
-//  in ms, which the page does not show), measured (what the E-4 runs in
-//  test/heavy-timings.txt found, heavy ones), dsl,
+//  expected answer), group (chips are grouped by it, without a heading), verdict and count? (the
+//  expected answer, which the page compares with its own), naiveTime (only where the naive
+//  saturation takes more than about 2 s: the time in words; the chip is dashed and the run chip's
+//  title adds it), dsl. The page reads only these.
+//  Data for the tests and the record of the proof's runs: title, expect, where (place in the notes),
+//  note (remarks), path (the proof's expected path, one line), heavy (sec4, qabc, shifter: long runs
+//  of the proof, D2; the engine's tests skip them), time (heavy ones: the proof's measured run time
+//  in words; light ones: in ms), measured (what the E-4 runs in test/heavy-timings.txt found, heavy ones),
 //  and for the engine's tests:
 //    strong  the expected end of Lemma 21's rounds, where the notes or the
 //            design give one: {K, stop: 'K' | 'D1', k?}
@@ -53,7 +54,7 @@ gen [a b] t
   p(b) -> p(a)
   p(x) -> p(x)
 ` },
-  { id: 'gabc', label: "g_abc", hover: "§3 margin, g_abc : {a, b} → {b, c}: orbit-finite, 5 orbits (base case only).", needs: 'E-2', group: '§3: the base case', title: 'g_abc : {a, b} → {b, c}', expect: 'closed, 5 orbits', verdict: 'closed', count: 5, where: '§3 margin', note: '',
+  { id: 'gabc', label: "g_abc", hover: "§3 margin, g_abc : {a, b} → {b, c}: orbit-finite, 5 orbits.", needs: 'E-2', group: '§3: the base case', title: 'g_abc : {a, b} → {b, c}', expect: 'closed, 5 orbits', verdict: 'closed', count: 5, where: '§3 margin', note: '',
     path: 'Σ (0,2): §3 base case only', heavy: false, time: 3,
     dsl: `orbit p 1
 object P [a b]
@@ -73,7 +74,7 @@ gen [a b] t : A(a) -> A(b)
   p(b) -> p(a)
   p(x) -> p(x)
 ` },
-  { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits; the proof's run takes about 3–4 min.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
+  { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
     note: 'Restrictions L_abc → L_a\'b\'c\' of q_a\'b\'c\', a\' = b (7 generator orbits). ⟨Σ~⟩ has 34·36 = 1224 orbits (derived, not brute-forced).',
     path: '§7 → §6: 6 object orbits → §5: K = 36 → round 0: 6 calls of Theorem 15, the first with M\' = 5398, N = 205,115 → E_1: 1224 orbits → round 1: 6 calls, N = 226,707 → E_2 = E_1 at k = 1: stop (D1, not in the text) → Lemma 23(c): 34', heavy: true, time: 'about 3–4 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): closed, 34 orbits in 169 s, re-check ✓. Engine E-4 (Node 24, one core): closed, 34 orbits in 217 s (28 nodes, 12 calls of Theorem 15, 6.5 M compositions, 87,530 records, peak heap 1.7 GB); stop E_2 = E_1 at k = 1 (D1); first GC call of round 0: M\' = 5398, N\' = 9, N_Δ = 5, N = 205,115 in about 4 s; re-check ✓ (44 ms)',
     dsl: `orbit D 2
@@ -152,25 +153,23 @@ object N [a b]
 gen [a b] id : N(a, b) -> N(a, b)
   p(x) -> p(x)
 ` },
-  { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): 100 orbits by brute force; the proof's run stops open at a limit after about 3 min.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
+  { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): orbit-finite, 100 orbits.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
     path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1) → §7 again (contains sec4\'s computation) → Γ\'\' at dimension 0 → §3; Claim 26 twice', heavy: true, time: 'stops at a limit after about 3 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): not finished within the limit after 170 s, "more than 250000 orbit records in one store (Γ\')", 28 nodes, 13 IH calls. Engine E-4 (test/heavy-timings.txt): not finished. Default limits: SOLVE(Γ\') → ALL → TOP (sec4\'s computation, 1224 → 34 orbits, stop at k = 1) → Γ = 530 orbits at 211 s; then Γ\'\' (the Γ\' of that level) passes the limit of 250,000 records in one store: open after 225 s, peak heap 1.9 GB. Limits ×40: Γ\'\' = 2,527,062 generator orbits, μ (0, 2), at 413 s; the base case\'s saturation of ⟨Γ\'\'⟩ had 3.4 M orbits when the 30 min budget ran out (peak heap 31 GB)',
-    dsl: `max-time 120
-orbit D 2
+    dsl: `orbit D 2
 gen [a b c] q
   D(a, b) -> D(a, c)
   D(a, x) -> D(b, x)
   D(x, y) -> D(b, a)
 ` },
   { id: 'shifter', label: 'shifter',
-    hover: '§7 margin, q_abc on (𝔸 choose 2), the shifter: {a, b} ↦ {a, c}, {a, x} ↦ {b, x} for x ≠ b, the rest ↦ {a, b}: 551 orbits by brute force; the proof\'s run stops open at a limit after about 3–4 min.',
+    hover: '§7 margin, q_abc on (𝔸 choose 2), the shifter: {a, b} ↦ {a, c}, {a, x} ↦ {b, x} for x ≠ b, the rest ↦ {a, b}: orbit-finite, 551 orbits.',
     needs: 'E-2', group: '§7: low generators', title: 'the shifter: q_abc on (𝔸 choose 2)', expect: 'closed, 551 orbits', verdict: 'closed', count: 551,
     where: 'the (𝔸 choose 2) variant of the §7 margin\'s q_abc (called the shifter elsewhere)',
     note: 'The count is by brute force (Sym(n)-orbits of the concrete maps on pools of n = 8, 9, 10 atoms: 551 each; 549 on 7) and by test/slow.mjs (551); the notes give none. The proof\'s run does not reach it: one level down, Γ\'\' passes 250,000 orbit records in one store.',
     path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1), 34 generators → §7 again: 7 top (sec4\'s computation, 1224 → 34 orbits), 27 low → Γ of Γ\' 637 orbits → its Γ\' passes the store limit: open',
-    heavy: true, time: 'stops at a limit after about 3–4 min',
+    heavy: true, time: 'stops at a limit after about 3–4 min', naiveTime: 'about 10 s',
     measured: 'Engine (Node 24, one core, memory limit lowered to 1000 MB for machine load; scratch/designer/shifter-engine.mjs): open after 233 s, "more than 250000 orbit records in one store (Γ\')" at Σ › Γ\', 28 nodes, peak heap 1.5 GB; the estimate was 601 MB there, so the default 2000 MB limit would not have stopped it first. Naive saturation (scratch/designer/naive-proto.mjs, the current modules): closed, 551 orbits, levels 1, 1, 16, 75, 191, 178, 77, 12, 0, in 11.9 s, of which 1.6 s in 550 Definition 5 tests; heap 32 MB.',
-    dsl: `max-time 120
-orbit D 2 sym     # (𝔸 choose 2)
+    dsl: `orbit D 2 sym     # (𝔸 choose 2)
 gen [a b c] q
   D(a, b) -> D(a, c)
   D(a, x) -> D(b, x)
