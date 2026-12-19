@@ -6,6 +6,7 @@
   --accent: #2d55c8; --accent-soft: #e6ecfb;
   --yes: #17794a; --yes-soft: #e2f4ea; --no: #b3261e; --no-soft: #fbe6e4; --unk: #8a5a00; --unk-soft: #fbf0d9;
   --hl1: #fff0a3; --hl2: #dbe5ff; --hl3: #ecdcff;
+  --f-name: #a43b38; --f-orbit: #8d5406; --f-cond: #6d6603; --f-dim: #1e7729; --f-rule: #0d736a; --f-comment: #0e6f81; --f-member: #2063b0; --f-a: #6a4fa9; --f-t: #913f82;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   color-scheme: light;
@@ -16,6 +17,7 @@
     --accent: #8aa8ff; --accent-soft: #232d44;
     --yes: #5fd39a; --yes-soft: #173327; --no: #ff8a80; --no-soft: #3a1d1b; --unk: #f0c062; --unk-soft: #3a2f17;
     --hl1: #4b4219; --hl2: #263559; --hl3: #3a2a55;
+    --f-name: #fda19a; --f-orbit: #f3ad66; --f-cond: #c9c261; --f-dim: #8bd28d; --f-rule: #4cd7c8; --f-comment: #4cd1ee; --f-member: #92c1fd; --f-a: #c3b0fd; --f-t: #eea0dc;
     color-scheme: dark;
   }
 }
@@ -24,6 +26,7 @@
   --accent: #8aa8ff; --accent-soft: #232d44;
   --yes: #5fd39a; --yes-soft: #173327; --no: #ff8a80; --no-soft: #3a1d1b; --unk: #f0c062; --unk-soft: #3a2f17;
   --hl1: #4b4219; --hl2: #263559; --hl3: #3a2a55;
+  --f-name: #fda19a; --f-orbit: #f3ad66; --f-cond: #c9c261; --f-dim: #8bd28d; --f-rule: #4cd7c8; --f-comment: #4cd1ee; --f-member: #92c1fd; --f-a: #c3b0fd; --f-t: #eea0dc;
   color-scheme: dark;
 }
 
@@ -168,7 +171,11 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 #syntax > .body { container: syn / inline-size; }
 #syntax code { font-size: 12.5px; background: var(--bg); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
 #syntax var { font-family: var(--font-mono); font-style: italic; }
-#syntax .opt { color: var(--muted); }
+/* one colour per field, the same in a production and its remark; gray only for the optional ones */
+#syntax .v-name { color: var(--f-name); } #syntax .v-orbit { color: var(--f-orbit); } #syntax .v-cond { color: var(--f-cond); }
+#syntax .v-dim { color: var(--f-dim); } #syntax .v-rule { color: var(--f-rule); } #syntax .v-comment { color: var(--f-comment); }
+#syntax .v-member { color: var(--f-member); } #syntax .v-a { color: var(--f-a); } #syntax .v-t { color: var(--f-t); }
+#syntax .opt, #syntax .opt var, #syntax var.v-opt { color: var(--muted); }
 #syntax .nw { white-space: nowrap; }
 #syntax .key { font-size: 12.5px; }
 #syntax dl.bnf { margin: 0; }

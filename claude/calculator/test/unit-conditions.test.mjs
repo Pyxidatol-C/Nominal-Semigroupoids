@@ -295,7 +295,7 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
   assert.ok(sx.indexOf('</dl>') < sx.indexOf('<pre class="syntax">'), 'the example block comes after the grammar');
   const lines = dts.map(d => spansOf(d, 'ln').map(x => decH(noSr(x.inner)).trim()));
   assert.deepEqual(lines, [
-    ['orbit name dim group as style'],
+    ['orbit name dim group'],
     ['object name [a b …]', 'member', '…'],
     ['gen [a b …] label : object(a, …) -> object(b, …)', 'rule', '…'],
     ['member:', 'orbit(t, …) | cond', 'orbit', '*'],
@@ -303,12 +303,12 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
     ['cond:', 't = t', 't != t', '(t, …) ~ (t, …) mod {a, …}', 'not cond', 'cond and cond', 'cond or cond', '(cond)', 'cond, cond'],
     ['# comment']]);
   // the placeholders are <var>: the literal text of the productions, placeholders left out
-  const lit = dts.map(d => decH(noSr(d).replace(/<var>[\s\S]*?<\/var>/g, ' '))).join('\n');
-  const vars = new Set(dts.flatMap(d => [...d.matchAll(/<var>([\s\S]*?)<\/var>/g)].map(m => m[1])));
-  assert.deepEqual([...vars].sort(), ['a', 'b', 'comment', 'cond', 'dim', 'group', 'label', 'member', 'name', 'object', 'orbit', 'rule', 'style', 't'].sort());
+  const lit = dts.map(d => decH(noSr(d).replace(/<var\b[^>]*>[\s\S]*?<\/var>/g, ' '))).join('\n');
+  const vars = new Set(dts.flatMap(d => [...d.matchAll(/<var\b[^>]*>([\s\S]*?)<\/var>/g)].map(m => m[1])));
+  assert.deepEqual([...vars].sort(), ['a', 'b', 'comment', 'cond', 'dim', 'group', 'label', 'member', 'name', 'object', 'orbit', 'rule', 't'].sort());
   // every keyword is in the grammar, as literal text (a production, or code in a remark)
   const literal = lit + '\n' + dds.flatMap(d => [...d.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(m => decH(m[1]))).join('\n');
-  for (const k of ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'as', 'triv', 'sym', 'gens'])
+  for (const k of ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'])
     assert.match(literal, new RegExp('(^|[^\\w])' + k + '($|[^\\w])'), 'the keyword ' + k + ' is in the grammar');
   // the optional parts: gray, titled, with "(optional)" for screen readers
   const opts = dts.flatMap(d => spansOf(d, 'opt'));
@@ -316,11 +316,16 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
     assert.match(o.attrs, /title="optional"/, 'titled optional: ' + o.inner);
     assert.ok(o.inner.startsWith('<span class="sr">(optional) </span>'), '"(optional)" for screen readers: ' + o.inner);
   }
-  assert.deepEqual(opts.map(o => decH(noSr(o.inner))), ['group', 'as style', '[a b …]', 'label', ': object(a, …) -> object(b, …)', '| cond', '| cond', 'mod {a, …}']);
+  assert.deepEqual(opts.map(o => decH(noSr(o.inner))), ['group', '[a b …]', 'label', ': object(a, …) -> object(b, …)', '| cond', '| cond', 'mod {a, …}']);
   // no meta [ ] or |: the brackets of object and gen and the two "| cond" are literal, and every | is in an optional part
   assert.equal((lit.match(/\|/g) || []).length, 2);
   assert.equal(opts.filter(o => /\|/.test(decH(noSr(o.inner)))).length, 2);
   assert.equal((lit.match(/\[/g) || []).length, 2);
+  // one colour per field (2026-12-19): every placeholder of the grammar has the class of its field (a and b share
+  // one); in a remark, the optional fields of the production are gray (v-opt)
+  for (const [w, c] of [...dl.matchAll(/<var class="([^"]+)">([^<]+)<\/var>/g)].map(m => [m[2], m[1]]))
+    assert.ok(c === 'v-' + (w === 'b' ? 'a' : w) || c === 'v-opt', 'the class of ' + w + ': ' + c);
+  assert.ok(!/<var>/.test(dl), 'no placeholder without its field');
   // the remarks are short (words as the page's notes check counts them)
   for (const d of dds) assert.ok(decH(d).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length <= 70, 'a remark of at most 70 words: ' + decH(d).slice(0, 60));
 });
@@ -328,10 +333,11 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
 test('the syntax help: every form of the grammar parses, with and without its optional parts', () => {
   const ok = t => assert.doesNotThrow(() => build(t), t);
   const no = (t, re) => assert.throws(() => build(t), re, t);
-  // orbit name dim group as style: either part, both or neither; gens with ";"; the styles' defaults
+  // orbit name dim group: with or without the group; gens with ";"; points shown as sets on sym orbits, else tuples;
+  // no "as set" or "as tuple" (removed 2026-12-19)
   const idRule = d => d === 0 ? 'p -> p' : 'D(' + 'xyz'.slice(0, d).split('').join(', ') + ') -> D(' + 'xyz'.slice(0, d).split('').join(', ') + ')';
-  for (const [o, style] of [['orbit D 2', 'tuple'], ['orbit D 2 triv', 'tuple'], ['orbit D 2 sym', 'set'], ['orbit D 2 sym as tuple', 'tuple'], ['orbit D 2 as set', 'set'],
-    ['orbit D 2 as set sym', 'set'], ['orbit D 3 gens 1,2,0', 'tuple'], ['orbit D 3 gens 1,2,0; 1,0,2 as set', 'set']]) {
+  for (const t of ['orbit D 2 as set', 'orbit D 2 sym as tuple']) no(t + '\ngen [] g\n  D(x, y) -> D(x, y)\n', /unknown group/);
+  for (const [o, style] of [['orbit D 2', 'tuple'], ['orbit D 2 triv', 'tuple'], ['orbit D 2 sym', 'set'], ['orbit D 3 gens 1,2,0', 'tuple'], ['orbit D 3 gens 1,2,0; 1,0,2', 'tuple']]) {
     assert.equal(DSL.parse(o).orbits[0].style, style, o);
     ok(o + '\ngen [] g\n  ' + idRule(+o.split(' ')[2]) + '\n');
   }

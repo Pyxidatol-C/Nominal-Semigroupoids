@@ -113,15 +113,15 @@ try {
       const opts = [...dl.querySelectorAll('.opt')];
       return { key: (s.querySelector('.body > p.key') || {}).textContent, keyFirst: s.querySelector('.body').firstElementChild.className === 'key', dts: dl.querySelectorAll('dt').length, dds: dl.querySelectorAll('dd').length,
         vis: !!dl.offsetParent, bullets: s.querySelectorAll('ul.syn').length, maxtime: /max-time|per step/.test(s.textContent),
-        missing: ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'as', 'triv', 'sym', 'gens'].filter(k => !new RegExp('(^|[^\\\\w])' + k + '($|[^\\\\w])').test(lit)),
+        missing: ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'].filter(k => !new RegExp('(^|[^\\\\w])' + k + '($|[^\\\\w])').test(lit)),
         opts: opts.length, unmarked: opts.filter(o => o.title !== 'optional' || !o.querySelector('.sr') || o.querySelector('.sr').textContent.trim() !== '(optional)').length,
         varsItalic: [...dl.querySelectorAll('dt var')].every(v => getComputedStyle(v).fontStyle === 'italic'), litUpright: getComputedStyle(dl.querySelector('dt .ln')).fontStyle === 'normal',
         remarkColor: getComputedStyle(dl.querySelector('dd')).color === getComputedStyle(document.body).color, preAfter: !!dl.nextElementSibling && dl.nextElementSibling.matches('pre.syntax') }; })()`);
     const o = await p.overflow();
     const notesS = await p.eval(NOTES_CHECK);
     ok('Syntax: closed by default; open: the legend first, then 7 productions with remarks and the example; no bullets, no max-time; no notes outside it', closed && syn.key === 'gray = optional, italic = fill in, … = more of the same' && syn.keyFirst && syn.dts === 7 && syn.dds === 7 && syn.vis && !syn.bullets && !syn.maxtime && syn.preAfter && notesS.bad.length === 0, { closed, syn, notes: notesS.bad });
-    ok('Syntax: every keyword (orbit, object, gen, mod, not, and, or, as, triv, sym, gens) is in the grammar as literal text', !syn.missing.length, syn.missing);
-    ok('Syntax: 8 optional parts, each titled "optional" with "(optional)" for screen readers; placeholders italic, literal text upright; remarks in the text colour', syn.opts === 8 && !syn.unmarked && syn.varsItalic && syn.litUpright && syn.remarkColor, syn);
+    ok('Syntax: every keyword (orbit, object, gen, mod, not, and, or, triv, sym, gens) is in the grammar as literal text', !syn.missing.length, syn.missing);
+    ok('Syntax: 7 optional parts, each titled "optional" with "(optional)" for screen readers; placeholders italic, literal text upright; remarks in the text colour', syn.opts === 7 && !syn.unmarked && syn.varsItalic && syn.litUpright && syn.remarkColor, syn);
     await p.screenshot(join(SHOTS, 'syntax-400.png'));
     // gray: the optional parts against the literal text and the page, legible in both themes (contrast ≥ 4.5 on the panel)
     const contrast = await p.eval(`(() => {
@@ -136,6 +136,36 @@ try {
       document.documentElement.removeAttribute('data-theme');
       return out; })()`);
     ok('Syntax: the gray of the optional parts is legible in light and dark (≥ 4.5 : 1 on the panel) and differs from the literal text', ['light', 'dark'].every(t => contrast[t].onPanel >= 4.5 && contrast[t].grayer && contrast[t].vsLiteral >= 1.8), contrast);
+    // the field colours (2026-12-19): a placeholder outside the optional parts has its field's colour, the same in the
+    // production and the remark, not gray and not the text colour; distinct fields differ within one entry; optional
+    // ones gray; legible in both themes (≥ 4.5 : 1 on the panel)
+    const fc = await p.eval(`(() => {
+      const rgb = c => c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number), lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const out = {};
+      for (const t of ['light', 'dark']) {
+        document.documentElement.setAttribute('data-theme', t);
+        const bg = getComputedStyle(document.getElementById('inPanel')).backgroundColor, ink = getComputedStyle(document.body).color;
+        const gray = getComputedStyle(document.querySelector('#syntax dt .opt')).color, bad = [];
+        const dts = [...document.querySelectorAll('#syntax dl.bnf dt')];
+        dts.forEach(dt => {
+          const field = new Map();
+          for (const v of [...dt.querySelectorAll('var'), ...dt.nextElementSibling.querySelectorAll('var')]) {
+            const c = getComputedStyle(v).color, w = v.textContent === 'b' ? 'a' : v.textContent;
+            if (v.closest('.opt') || v.classList.contains('v-opt')) { if (c !== gray) bad.push(t + ': optional ' + w + ' not gray'); continue; }
+            if (c === gray || c === ink) bad.push(t + ': ' + w + ' uncoloured');
+            if (ratio(c, bg) < 4.5) bad.push(t + ': ' + w + ' contrast ' + ratio(c, bg).toFixed(2));
+            if (field.has(w) && field.get(w) !== c) bad.push(t + ': ' + w + ' in two colours');
+            field.set(w, c);
+          }
+          const cs = [...field.values()];
+          if (new Set(cs).size !== cs.length) bad.push(t + ': two fields share a colour in ' + dt.textContent.trim().slice(0, 20));
+        });
+        out[t] = bad;
+      }
+      document.documentElement.removeAttribute('data-theme');
+      return out; })()`);
+    ok('Syntax: one colour per field (production and remark alike), distinct within an entry, legible in both themes; optional ones gray', !fc.light.length && !fc.dark.length, fc);
     // nothing scrolls sideways at 400, 700 and 1280 px (the page, the grammar, its lines, the example); the remarks below
     // their productions in a narrow box (400 and 1280 px: the left column) and beside them in a wide one (700 px)
     const lay = [];

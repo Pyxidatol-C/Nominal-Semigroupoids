@@ -3,7 +3,7 @@
 //  subsets of Q, given by a representative with parameters), and generators
 //  between objects, given by rules.
 //
-//    orbit NAME DIM [triv|sym|gens 1,0,2;...] [as set|tuple]
+//    orbit NAME DIM [triv|sym|gens 1,0,2;...]      points of a sym orbit are shown as sets, others as tuples
 //    object NAME [p q]          members follow, one pattern per line:
 //      r(x) | x != p            x is a variable: any atom, unless excluded
 //      r(p)   s(*, x)   r       * is any atom; an orbit name alone is the whole orbit
@@ -196,9 +196,8 @@ const DSL = (() => {
       if ((m = line.match(/^orbit\s+(\S+)\s+(\d+)(.*)$/))) {
         const name = m[1], dim = +m[2]; let rest = m[3].trim();
         let group = null, style = 'tuple';
-        const asM = rest.match(/\bas\s+(set|tuple)\b/); if (asM) { style = asM[1]; rest = rest.replace(asM[0], '').trim(); }
         if (!rest || rest === 'triv') group = C.trivGroup(dim);
-        else if (rest === 'sym') { group = C.symGroup(dim); if (!asM) style = 'set'; }
+        else if (rest === 'sym') { group = C.symGroup(dim); style = 'set'; }
         else if ((m = rest.match(/^gens\s+(.*)$/))) {
           const gs = m[1].split(';').map(s => s.trim().split(',').map(Number));
           for (const g of gs) if (g.length !== dim || new Set(g).size !== dim || g.some(x => !(x >= 0 && x < dim))) throw new Error(`line ${lineNo}: "${g.join(',')}" is not a permutation of 0…${dim - 1}`);
