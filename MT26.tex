@@ -1186,7 +1186,8 @@ Now we make strenuous progress by studying this $\Delta'$ with lower Morley's:
     and the additional condition holds by the dichotomy.
 
     \paragraph{The remaining case.}            
-    So suppose that $\ulcorner x \urcorner h = \ulcorner \bot \urcorner$.
+    So suppose that $\ulcorner x \urcorner h = \ulcorner \bot \urcorner$
+    (which implies that $h$ is both a trap and a leak).
     By the dichotomy, some $i \geqslant 1$ satisfies
     \[
         {\color{black} x f_1 \cdots f_i} \in \Gen{\supp(Z)} X_i.
@@ -1302,9 +1303,9 @@ Now we make strenuous progress by studying this $\Delta'$ with lower Morley's:
             \node[anchor=south west,inner sep=0.5pt] at (1.05,-1.05) {$x^\pi (f_1 \cdots f_i)^\pi$};
             \end{scope}
             \end{tikzpicture}}%
-    Recall that $h$ is a trap or a leak witnessed by $(\ulcorner x \urcorner, A)$, where $\ulcorner x \urcorner \in (X_0/Z) \smallsetminus \{\ulcorner\bot\urcorner\}$.
-    So $h$ generically fixes $\Orbit_A(\ulcorner x \urcorner) \subseteq (X_0/Z) \smallsetminus \{\ulcorner\bot\urcorner\}$,
-    and in particular \[
+    Recall that $\ulcorner x \urcorner \in (X_0/Z) \smallsetminus \{\ulcorner\bot\urcorner\}$
+    and that $h$ generically fixes $\Orbit_A(\ulcorner x \urcorner) \subseteq (X_0/Z) \smallsetminus \{\ulcorner\bot\urcorner\}$.
+    In particular \[
         \ulcorner x^\pi \urcorner h = \ulcorner x^\pi \urcorner \neq \ulcorner \bot \urcorner.
     \]
     It follows from the dichotomy that
@@ -1325,7 +1326,7 @@ Now we make strenuous progress by studying this $\Delta'$ with lower Morley's:
     \[
         g = (f_{i+1} \cdots f_n) f^\pi (f_1 \cdots f_i) \quad \text{of $X_i$}
     \]
-    in $\gen{\Delta}$ is a trap (even if $h$ is a leak!) as witnessed by ${\color{sketchpoint} x^\pi f_1 \cdots f_i} \in X_i$ 
+    in $\gen{\Delta}$ is a trap as witnessed by ${\color{sketchpoint} x^\pi f_1 \cdots f_i} \in X_i$ 
     and $A_+ \supseteq \supp(X_i)$.
     
     \begin{enumerate}
@@ -1727,17 +1728,15 @@ Altogether, under the inductive hypothesis, we have proved:
     Let $\Delta$ be generically canonical, with $\mu(\Delta) = (r, d)$ and $\gen{\Delta}$ trapless and leakless.
     Then $\gen{\Delta}$ is orbit-finite.
 \end{theorem}
-\begin{proof}
-    By Lemma~\ref{lem:canonical}, every morphism of $\gen{\Delta}$ acts canonically;
-    by Lemma~\ref{lem:quotient}, $\gen{\Delta}$ is orbit-finite.
-\end{proof}
+In the next section we shall see that in fact, 
+in 2) it is enough to require only the generators $\Delta$ to act semi-canonically.
 
 
 %==========================================================================
 \section{Top generators on strong objects}\label{sec:strong}
 Let $\Sigma \neq \varnothing$.
 We call 
-        \marginnote[-2\baselineskip]{\emph{Example.}
+        \marginnote[-5\baselineskip]{\emph{Example.}
         Consider $\{\del_a, \const_a : a \in \A\}$ from the running example. 
         Then $\del_a$ is top:
         its image $(\A \smallsetminus \{a\}) \sqcup \{\bot\}$ still has Morley's $(1, 1)$.
@@ -1776,7 +1775,7 @@ so a top morphism has $\mu(X) = \mu(Xf) = \mu(Y) = \mu(\Sigma)$.
 We call $\Sigma$ itself \emph{top} if all of its generators are top in $\Sigma$.
 
 Throughout this section, $\Sigma$ is top, with $\mu(\Sigma) = (r, d)$,
-        \marginnote[-1\baselineskip]{\emph{RUNNING example.}
+        \marginnote[-4\baselineskip]{\emph{RUNNING example.}
         On $X = \A^{(2)} \sqcup \{\top\}$, consider the endomorphisms $\Sigma$ consisting of 
         \begin{mitems}
             \item $s : (x, y) \mapsto (y, x)$, fixing $\top$; and
@@ -1945,7 +1944,7 @@ which by Claim~\ref{cl:tops-compose} is top, consider the relation
                 % pi maps supp_X(x) onto supp_X(x_1)
                 \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (3.2,1.15) -- node[right] {$\pi$} (3.2,-0.25);
                 \end{tikzpicture}}%
-        and both of these are disjoint from $A$ by the definition of $X^\dagger$, 
+        and both of these are disjoint from $A$ by the definition of $f^\dagger$, 
         there is some $\tau \in \Aut_A(\A)$ that agrees with $\pi$ on $\supp_X(x)$.
         So $\tau$ in fact agrees with $\pi$ on the entire $\supp(x)$,
         and we have:
@@ -2027,7 +2026,7 @@ Those morphisms that $(-)^\dagger$ sends to identities act semi-canonically:
 \end{claim}
 \begin{proof}
     Firstly, $X^\dagger = Z^\dagger$ implies $X \in \Orbit_\varnothing(Z)$:
-    the elements of $X^\dagger$ are orbits of triples with first component $X$, and $X^\dagger \neq \varnothing$.
+    the elements of $X^\dagger$ ($\neq \varnothing$) are orbits of triples with first component $X$.
     Similarly $Y \in \Orbit_\varnothing(Z)$.
     Secondly, for $x \in \Gen{\supp(f) \cup \supp(Y)} X$ and $\vec a$ enumerating $\supp_X(x)$,
     we have $\Orbit_\varnothing((Y, xf, \vec a)) = \Orbit_\varnothing((X, x, \vec a))$.
@@ -2093,9 +2092,9 @@ We can now benefit from (an easy variant of) Simon's Factorisation Theorem:
                     node[midway,below=3pt,align=center,inner sep=1pt] {$\t$\\$\s$};
             \end{tikzpicture}}%
     Let $1 = i_0 < i_1 < \cdots < i_m$ be the indices $i$ with $(f_1 \cdots f_i)^\dagger = f_1^\dagger$.    
-    For $j = 0, \dots, m-1$, by induction and functoriality we see that the block $f_{i_j + 1} \cdots f_{i_{j+1}}$ satisfies
+    For $j = 0, \dots, m-1$, by functoriality we see that the block $f_{i_j + 1} \cdots f_{i_{j+1}}$ satisfies
     \[
-        f_1^\dagger = f_1^\dagger (f_{i_0 + 1} \cdots f_{i_1})^\dagger = \cdots =  f_1^\dagger (f_{i_j + 1} \cdots f_{i_{j+1}})^\dagger.
+        f_1^\dagger (f_{i_j + 1} \cdots f_{i_{j+1}})^\dagger = (f_1^\dagger \cdots f_{i_j}^\dagger) f_{i_j + 1}^\dagger \cdots f_{i_{j+1}}^\dagger = f_1^\dagger.
     \]
     Now $f_1^\dagger$ is surjective, so $(f_{i_j + 1} \cdots f_{i_{j+1}})^\dagger$ is the identity on $X_1^\dagger$.
     Moreover, each decomposition $(f_{i_j + 1}, \dots, f_{i_{j+1} - 1})$ for $j = 0, \dots, m-1$,
@@ -2337,9 +2336,9 @@ The apparent problem is that $\mu(\Gamma)$ need not be smaller than $\mu(\Sigma)
 And the trick here is to consider the set of restricted generators
 \[
     \Gamma' = \left\{
-        X f \times \{Y\}
-        \xrightarrow{\id_{Xf} g \times \{Y \mapsto Z\}}
-        Y g \times \{Z\}
+        \ulcorner Xf \urcorner^{(X, f, Y)}
+        \xrightarrow{\ulcorner \id_{Xf} g \urcorner}
+        \ulcorner Yg \urcorner^{(Y, g, Z)}
         : (X \xrightarrow{f} Y), (Y \xrightarrow{g} Z) \in \Gamma
     \right\},
 \]
@@ -2358,14 +2357,22 @@ And the trick here is to consider the set of restricted generators
         \draw[->,sketchpoint,thick] (2.05,-0.35) -- node[below] {\scriptsize $\id_{Xf} g$} (3.27,-0.35);
         \end{tikzpicture}}%
 which is still equivariant and orbit-finite.
-Here we view $\id_{Xf}$ and $g$ as graphs of total functions,
+Here a point $y$ of the image $Xf$ is tagged with the morphism $(X \xrightarrow{f} Y)$
+as $\ulcorner y \urcorner^{(X, f, Y)} = (y, (X, f, Y))$,
+and $\ulcorner Xf \urcorner^{(X, f, Y)} = \{ \ulcorner y \urcorner^{(X, f, Y)} : y \in Xf \}$;
+the generator $\ulcorner \id_{Xf} g \urcorner$
+sends $\ulcorner y \urcorner^{(X, f, Y)}$ to $\ulcorner y g \urcorner^{(Y, g, Z)}$.
+We view $\id_{Xf}$ and $g$ as graphs of total functions,
 so that their composite $\id_{Xf} g$ is the restriction of $g$ to $Xf \subseteq Y$, which maps into $Yg$.
 Note that one should \emph{not} compose these restrictions $\id_{Xf}g$ as graphs of partial functions:
 doing that may create smaller and smaller domains of unbounded support size.
 
-But importantly $\mu(Xf \times \{Y\}) = \mu(Xf) < \mu(\Sigma)$ for $(X \xrightarrow{f} Y) \in \Gamma$
-(as $y \mapsto (y, Y)$ is an injection on $Xf$ supported by $\supp(Xf) \cup \supp(Y)$).
-The objects of $\gen{\Gamma'}$ are sets of the form $Xf \times \{Y\}$, so $\mu(\Gamma') < \mu(\Sigma)$.
+But importantly $\mu(\ulcorner Xf \urcorner^{(X, f, Y)}) = \mu(Xf) < \mu(\Sigma)$
+for $(X \xrightarrow{f} Y) \in \Gamma$
+(as $y \mapsto \ulcorner y \urcorner^{(X, f, Y)}$ is an injection on $Xf$
+supported by $\supp(f) \cup \supp(Y)$).
+The objects of $\gen{\Gamma'}$ are sets of the form $\ulcorner Xf \urcorner^{(X, f, Y)}$,
+so $\mu(\Gamma') < \mu(\Sigma)$.
 For $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$, $i = 1, \dots, n$,
 the diagram below commutes:
 % https://q.uiver.app/#q=WzAsMTAsWzAsMCwiWF8wIl0sWzMsMSwiWF8xIGZfMiJdLFsxLDAsIlhfMSJdLFsxLDEsIlhfMCBmXzEiXSxbMywwLCJYXzIiXSxbNSwwLCJcXGNkb3RzIl0sWzcsMCwiWF9uIl0sWzUsMSwiXFxjZG90cyJdLFs3LDEsIlhfe24tMX0gZl9uIl0sWzAsMSwiWF8wIl0sWzAsMiwiZl8xIl0sWzIsNCwiZl8yIl0sWzQsNSwiZl8zIl0sWzUsNiwiZl9uIl0sWzMsMSwiXFxpZF97WF8wIGZfMX0gZl8yIl0sWzEsNywiXFxpZF97WF8xIGZfMn0gZl8zIl0sWzcsOCwiXFxpZF97WF97bi0yfSBmX3tuLTF9fSBmX24iXSxbMywyLCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEsNCwiXFxzdWJzZXRlcSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFs4LDYsIlxcc3Vic2V0ZXEiLDMseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJub25lIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbOSwzLCJmXzEiXSxbNyw1LCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzksMCwiPSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dXQ==
@@ -2386,16 +2393,24 @@ the diagram below commutes:
 	\arrow["{\id_{X_{n-2} f_{n-1}} f_n}", from=2-6, to=2-8]
 	\arrow["\subseteq"{marking, allow upside down}, draw=none, from=2-8, to=1-8]
 \end{tikzcd}\]
-Tagging the restricted maps in its bottom row gives morphisms
-$(X_{i-1} f_i \times \{X_i\}
-\xrightarrow{\id_{X_{i-1} f_i} f_{i+1} \times \{X_i \mapsto X_{i+1}\}} X_i f_{i+1} \times \{X_{i+1}\})
-\in \Gamma'$ for $i = 1, \dots, n - 1$, whose composite in $\gen{\Gamma'}$ is
+Tagging the restricted maps in its bottom row gives, for $i = 1, \dots, n - 1$, the generators
 \[
-    X_0 f_1 \times \{X_1\} \xrightarrow{g \times \{X_1 \mapsto X_n\}} X_{n-1} f_n \times \{X_n\},
+    \ulcorner X_{i-1} f_i \urcorner^{(X_{i-1}, f_i, X_i)}
+    \xrightarrow{\ulcorner \id_{X_{i-1} f_i} f_{i+1} \urcorner}
+    \ulcorner X_i f_{i+1} \urcorner^{(X_i, f_{i+1}, X_{i+1})}
 \]
-where $g$ is the restriction of $f_2 \cdots f_n$ to $X_0 f_1$, as the diagram commutes.
-A nonempty object $Xf \times \{Y\}$ of $\gen{\Gamma'}$ determines its tag $Y$;
-so every composite of generators of $\Gamma'$ with nonempty domain arises in this way.
+of $\Gamma'$, whose composite in $\gen{\Gamma'}$ is
+\[
+    \ulcorner X_0 f_1 \urcorner^{(X_0, f_1, X_1)}
+    \xrightarrow{\ulcorner g \urcorner}
+    \ulcorner X_{n-1} f_n \urcorner^{(X_{n-1}, f_n, X_n)},
+\]
+where $g$ is the restriction of $f_2 \cdots f_n$ to $X_0 f_1$, as the diagram commutes,
+and $\ulcorner g \urcorner$
+sends $\ulcorner y \urcorner^{(X_0, f_1, X_1)}$ to $\ulcorner y g \urcorner^{(X_{n-1}, f_n, X_n)}$.
+A nonempty object $\ulcorner Xf \urcorner^{(X, f, Y)}$ of $\gen{\Gamma'}$ determines its tag $(X, f, Y)$;
+so every composite of generators of $\Gamma'$ with nonempty domain arises in this way,
+from the path $f_1, \dots, f_n$ read off its tags.
 
 \begin{claim}\label{cl:restriction-cannot-create-traps}
     As $\gen{\Gamma}$ is trapless and leakless, so is $\gen{\Gamma'}$.
@@ -2403,22 +2418,26 @@ so every composite of generators of $\Gamma'$ with nonempty domain arises in thi
 \begin{proof}
     Let a morphism of $\gen{\Gamma'}$ be a trap or a leak, witnessed by $(z, A)$.
     It is not an identity, and its domain contains $z$;
-    so it is a composite as above, with $X_n = X_1$ and $X_{n-1} f_n = X_0 f_1$, which we call $Y_1$.
-    So $z = (y_0, X_1)$ for some $y_0 \in Y_1$,
-    and $A \supseteq \supp(Y_1 \times \{X_1\}) = \supp(Y_1) \cup \supp(X_1)$.
+    so it is a composite as above, with $(X_{n-1}, f_n, X_n) = (X_0, f_1, X_1)$.
+    In particular $X_n = X_1$ and $X_{n-1} f_n = X_0 f_1$, which we call $Y_1$.
+    So $z = \ulcorner y_0 \urcorner^{(X_0, f_1, X_1)}$ for some $y_0 \in Y_1$,
+    and $A \supseteq \supp(\ulcorner Y_1 \urcorner^{(X_0, f_1, X_1)})
+    = \supp(Y_1) \cup \supp(f_1) \cup \supp(X_1)$.
     Then $(X_1 \xrightarrow{f_2 \cdots f_n} X_1) \in \gen{\Gamma}$ is one too, witnessed by $(y_0, A)$.
     Indeed, the \TransL{} applies to $f = f_2 \cdots f_n$ on $X_1$,
     \marginnote[-1\baselineskip]{The back face of the \TransL{} cube, for $Y = Y_1$ and $\ulcorner Y \urcorner = X'$,
-    with vertical maps $y \mapsto (y, X_1)$;
+    with vertical maps $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$;
     it commutes, as $f_2 \cdots f_n$ agrees on $Y_1 = X_0 f_1$ with $g$,
     which maps into $X_{n-1} f_n = Y_1$.\par\smallskip
 \begin{tikzcd}[ampersand replacement=\&, column sep=large, row sep=2.4em]
   Y_1 \ar[r, "f_2 \cdots f_n"] \ar[d, sketchpoint, thick] \& Y_1 \ar[d] \\
-  Y_1 \times \{X_1\} \ar[r, "f'"', sketchpoint, thick] \& Y_1 \times \{X_1\}
+  X' \ar[r, "f'"', sketchpoint, thick] \& X'
 \end{tikzcd}}%
-to $f' = g \times \{X_1 \mapsto X_1\}$ on $X' = Y_1 \times \{X_1\}$,
-and to the tagging $y \mapsto (y, X_1)$ from $Y_1 \subseteq X_1$ onto $X'$.
-    It is supported by $A$, and $(y, X_1) f' = (y g, X_1) = (y f_2 \cdots f_n, X_1)$ for $y \in Y_1$,
+to $f' = \ulcorner g \urcorner$ on $X' = \ulcorner Y_1 \urcorner^{(X_0, f_1, X_1)}$,
+and to the tagging $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$ from $Y_1 \subseteq X_1$ onto $X'$.
+    It is supported by $A$,
+    and $\ulcorner y \urcorner^{(X_0, f_1, X_1)} f' = \ulcorner y g \urcorner^{(X_0, f_1, X_1)}
+    = \ulcorner y f_2 \cdots f_n \urcorner^{(X_0, f_1, X_1)}$ for $y \in Y_1$,
     where $y f_2 \cdots f_n = y g \in X_{n-1} f_n = Y_1$.
     So, as $\gen{\Gamma}$ is trapless and leakless, so is $\gen{\Gamma'}$.
 \end{proof}
@@ -2431,7 +2450,7 @@ and to the tagging $y \mapsto (y, X_1)$ from $Y_1 \subseteq X_1$ onto $X'$.
     so do those of the identities and of the morphisms in $\Gamma$, as there are orbit-finitely many of each.
     Any other morphism of $\gen{\Gamma}$ is a composite $X_0 \xrightarrow{f_1 f_2 \cdots f_n} X_n$
     with $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$.
-    Let $h = g \times \{X_1 \mapsto X_n\}$ be the composite in $\gen{\Gamma'}$ above.
+    Let $h = \ulcorner g \urcorner$ be the composite in $\gen{\Gamma'}$ above.
     As $g$ is the restriction of $f_2 \cdots f_n$ to $X_0 f_1$,
     the graph of $f_1 f_2 \cdots f_n$ is that of $f_1 g$;
     so its support lies in $\supp(f_1) \cup \supp(g) \subseteq \supp(f_1) \cup \supp(h)$,
