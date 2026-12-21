@@ -88,6 +88,14 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .lined .ed textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .lined .hl { position: absolute; top: 0; left: 0; min-width: 100%; margin: 0; padding: 8px 10px; border: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px;
   white-space: pre; tab-size: 2; color: var(--ink); pointer-events: none; }
+/* the line numbers of a warning (amber) or an error (red), the message as their title; the Tab menu of line starts */
+.gutter .gw, .gutter .ge { font-weight: 600; border-radius: 3px; padding: 0 2px; margin-right: -2px; cursor: help; }
+.gutter .gw { color: var(--unk); background: var(--unk-soft); }
+.gutter .ge { color: var(--no); background: var(--no-soft); }
+.hmenu { position: fixed; z-index: 20; margin: 0; padding: 3px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16); font-family: var(--font-mono); font-size: 14px; line-height: 22px; }
+.hmenu li { padding: 0 12px; cursor: pointer; font-weight: 600; }
+.hmenu li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------------------------------------------------------------- the naive saturation: the verdict chip, ■ */
 /* ■ (the model's button.arrow, red-outlined) */
@@ -122,7 +130,19 @@ button.arrow:disabled { border-color: var(--line); color: var(--muted); backgrou
 /* the changes of state for a screen reader (#nvLive); the ticking status line is not live */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* stale (the box edited since): the status line, the levels and certificate, and a verdict chip dim (the idle » keeps its own look; a running … stays) */
-.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
+.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .calc, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
+
+/* the calculator (round 4): a word, its value and its orbit's word; the orbits, each with its rows */
+.calc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.calc .cin { display: flex; gap: 8px; align-items: center; }
+.calc .cin label { font-size: 13px; color: var(--muted); cursor: help; }
+.calc .cin input { flex: 1; min-width: 0; padding: 5px 8px; font-size: 13.5px; }
+.calc .cout { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.calc .cout:empty { display: none; }
+.calc .cout.err { color: var(--no); font-size: 13px; overflow-wrap: anywhere; }
+.calc .eq { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.calc details.orbits > summary { font-size: 13.5px; font-weight: 500; }
+.calc details.orbits > .body { gap: 0; }
 
 /* ---------------------------------------------------------------- the certificate */
 .tag { font-size: 12px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; cursor: help; }
@@ -233,7 +253,8 @@ html { touch-action: manipulation; }
     </div>
     <p class="refs" id="refs"><span class="ref" tabindex="0" title="Which automata are monoids? — no traps (or leaks)">MT26</span>: <span class="ref" tabindex="0" title="If ⟨Σ⟩ is trapless and leakless, then it is orbit-finite. So the naive saturation ends: at a trap or a leak, or when a level adds nothing.">Theorem 7</span>, <span class="ref" tabindex="0" title="With A ⊇ supp X and x ∈ X, an endomorphism f of X is a trap if it generically fixes Orbit_A(x) and Orbit_A(xf), and xf ≠ x; a leak if it generically fixes Orbit_A(x) and xf misses an atom of supp_A(x).">Definition 5</span>, <span class="ref" tabindex="0" title="A trap or a leak in ⟨Σ⟩ makes it orbit-infinite.">Lemma 6</span></p>
     <div class="examples" id="examples" role="group" aria-label="Examples"></div>
-    <div class="lined"><div class="gutter" id="gutter" aria-hidden="true"></div><div class="ed"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="dsl" spellcheck="false" wrap="off" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="orbit, object and gen lines" aria-label="Definition of Q, the objects and the generators"></textarea></div></div>
+    <div class="lined"><div class="gutter" id="gutter" aria-hidden="true"></div><div class="ed"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="dsl" spellcheck="false" wrap="off" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="orbit, object and generator lines" aria-label="Definition of Q, the objects and the generators" aria-describedby="dslNotes"></textarea><ul class="hmenu" id="hmenu" role="listbox" aria-label="Line starts" hidden></ul></div></div>
+    <div class="sr" id="dslNotes"></div>
     <details id="opts">
       <summary>Options</summary>
       <div class="body">
@@ -257,22 +278,24 @@ html { touch-action: manipulation; }
         <dl class="bnf">
           <dt><span class="ln">orbit <var class="v-name">name</var> <var class="v-dim">dim</var> <span class="opt" title="optional"><span class="sr">(optional) </span><var class="v-group">group</var></span></span></dt>
           <dd><var class="v-dim">dim</var> distinct atoms per point (0: one point). <var class="v-opt">group</var>: <code>triv</code> (the default: ordered tuples), <code>sym</code> (sets) or <code>gens <span class="pl">1</span>,<span class="pl">2</span>,<span class="pl">0</span>; <span class="pl">…</span></code> (generated by these permutations of 0, …, <var class="v-dim">dim</var>&nbsp;−&nbsp;1).</dd>
-          <dt><span class="ln">object <var class="v-name">name</var> <span class="opt nw" title="optional"><span class="sr">(optional) </span>[<var class="v-a">a</var> <var class="v-a">b</var> <span class="pl">…</span>]</span></span>
+          <dt><span class="ln">object <span class="nw"><var class="v-name">name</var><span class="opt" title="optional"><span class="sr">(optional) </span>_{<var class="v-a">a</var>, <span class="pl">…</span>}</span></span> =</span>
             <span class="ln in"><var class="v-member">member</var></span>
+            <span class="ln in">| <var class="v-member">member</var></span>
             <span class="ln in"><span class="pl">…</span></span></dt>
-          <dd><var class="v-opt">a</var>, <var class="v-opt">b</var>, …: its parameters. The object is the union of its members. With no object lines there is one object, Q, and every generator is Q&nbsp;→&nbsp;Q; Q can always be named.</dd>
-          <dt><span class="ln"><span class="nw">gen [<var class="v-a">a</var> <var class="v-a">b</var> <span class="pl">…</span>]</span> <span class="opt" title="optional"><span class="sr">(optional) </span><var class="v-label">label</var></span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>:&nbsp;<var class="v-object">object</var>(<var class="v-a">a</var>, <span class="pl">…</span>) -&gt; <var class="v-object">object</var>(<var class="v-a">b</var>, <span class="pl">…</span>)</span></span>
+          <dd><var class="v-opt">a</var>, …: its parameters. The object is the union of its members (they may meet). With no object lines there is one object, Q, and every generator is Q&nbsp;→&nbsp;Q; Q can always be named.</dd>
+          <dt><span class="ln">generator <span class="nw"><var class="v-name">name</var><span class="opt" title="optional"><span class="sr">(optional) </span>_{<var class="v-a">a</var>, <span class="pl">…</span>}</span></span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>:&nbsp;<var class="v-object">object</var>_{<var class="v-a">a</var>, <span class="pl">…</span>} -&gt; <var class="v-object">object</var>_{<var class="v-a">b</var>, <span class="pl">…</span>}</span> =</span>
             <span class="ln in"><var class="v-rule">rule</var></span>
             <span class="ln in"><span class="pl">…</span></span></dt>
-          <dd><var class="v-a">a</var>, <var class="v-a">b</var>, …: its atoms (<code>[]</code> for none). <var class="v-opt">label</var>: g1, g2, … by default. The type is needed once there are object lines (default Q&nbsp;→&nbsp;Q), with parameters among the atoms.</dd>
+          <dd><span class="rl"><var class="v-opt">a</var>, …: its atoms. The type is needed once there are object lines (default Q&nbsp;→&nbsp;Q), with parameters among the atoms; an object that does not depend on its parameters may be written without them.</span>
+            <span class="rl">A point of the source that no rule covers is fixed; it must lie in the target.</span></dd>
           <dt><span class="ln"><var class="v-member">member</var><span class="pl">:</span></span>
             <span class="ln in"><span class="nw"><var class="v-orbit">orbit</var>(<var class="v-t">t</var>, <span class="pl">…</span>)</span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>| <var class="v-cond">cond</var></span></span>
             <span class="ln in"><var class="v-orbit">orbit</var></span>
             <span class="ln in">*</span></dt>
           <dd><var class="v-t">t</var>: a parameter, a variable (any atom; each variable once) or <code class="v-t">*</code> (any atom). Entries are distinct atoms; on a <code>sym</code> orbit, in any order. <code>{&nbsp;}</code> may replace <code>(&nbsp;)</code>. <var class="v-orbit">orbit</var> alone is the whole orbit and <code>*</code> alone is all of Q; neither takes a condition.</dd>
           <dt><span class="ln"><var class="v-rule">rule</var><span class="pl">:</span></span>
-            <span class="ln in"><span class="nw"><var class="v-orbit">orbit</var>(<var class="v-t">t</var>, <span class="pl">…</span>)</span> <span class="nw">-&gt; <var class="v-orbit">orbit</var>(<var class="v-t">t</var>, <span class="pl">…</span>)</span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>| <var class="v-cond">cond</var></span></span></dt>
-          <dd>Left: the generator's atoms and variables (no <code class="v-t">*</code>, no repeats); right: its atoms and the left's variables. A 0-dimensional orbit is written without parentheses (e.g. <code class="v-orbit">⊥</code>). The first rule that applies wins; the rules must cover the source and land in the target.</dd>
+            <span class="ln in"><span class="nw"><var class="v-orbit">orbit</var>(<var class="v-t">t</var>, <span class="pl">…</span>)</span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>| <var class="v-cond">cond</var></span> <span class="nw">-&gt; <var class="v-orbit">orbit</var>(<var class="v-t">t</var>, <span class="pl">…</span>)</span></span></dt>
+          <dd>Left: the generator's atoms and variables (no <code class="v-t">*</code>, no repeats); right: its atoms and the left's variables. A 0-dimensional orbit is written without parentheses (e.g. <code class="v-orbit">⊥</code>). The first rule that applies wins.</dd>
           <dt><span class="ln"><var class="v-cond">cond</var><span class="pl">:</span></span>
             <span class="ln in"><var class="v-t">t</var> = <var class="v-t">t</var></span>
             <span class="ln in"><var class="v-t">t</var> != <var class="v-t">t</var></span>
@@ -288,24 +311,25 @@ html { touch-action: manipulation; }
             <span class="rl">Also <code>≠</code>, <code>¬</code>, <code>∧</code>, <code>∨</code>.</span>
             <span class="rl">Here <var class="v-t">t</var>: a parameter (or an atom of the generator) or a variable of the line.</span></dd>
           <dt><span class="ln"><span class="v-comment">#</span> <var class="v-comment">comment</var></span></dt>
-          <dd>Indentation is free. Reserved: Q, ⊥₁, ⊥₂, …, —, and the words and, or, not, mod.</dd>
+          <dd><span class="rl">Indentation is free. Names have no <code>_</code> or <code>-</code> (write CamelCase). Reserved: Q, ⊥₁, ⊥₂, …, —, and the words orbit, object, generator, and, or, not, mod.</span>
+            <span class="rl">In the box, <code>_</code> gives <code>_{}</code>, <code>-</code> gives <code>-&gt;</code>, <code>\bot</code> then a space gives ⊥ (also <code>\top</code>, <code>\neq</code>, <code>\neg</code>, <code>\wedge</code>, <code>\vee</code>, Greek letters, …), and Tab at the start of a line offers orbit, object, generator.</span></dd>
         </dl>
-        <pre class="syntax">orbit p 1        # 𝔸
-orbit D 2        # ordered pairs
-object A [a b]
+        <pre class="syntax">orbit Atom 1        # 𝔸
+orbit Pair 2        # ordered pairs
+object A_{a, b} =
   # {a, b}
-  p(x) | x = a or x = b
+  Atom(x) | x = a or x = b
   # the {a}-orbit of (a, b)
-  D(x, y) | (x, y) ~ (a, b) mod {a}
-gen [a b c] g : A(a, b) -> A(b, c)
-  p(a) -> p(b)
-  p(b) -> p(c)
-  D(a, y) -> D(b, c)
+  | Pair(x, y) | (x, y) ~ (a, b) mod {a}
+generator g_{a, b, c} : A_{a, b} -&gt; A_{b, c} =
+  Atom(a) -&gt; Atom(b)
+  Atom(b) -&gt; Atom(c)
+  Pair(a, y) -&gt; Pair(b, c)
 
 # more conditions
-# D(x, y) | x != a, y != a
-# D(x, y) | not (x = a and y = b)
-# D(x, y) -> D(y, x) | x ~ y mod {a, b}</pre>
+# Pair(x, y) | x != a, y != a
+# Pair(x, y) | not (x = a and y = b)
+# Pair(x, y) | x ~ y mod {a, b} -&gt; Pair(y, x)</pre>
       </div>
     </details>
   </section>
@@ -315,6 +339,11 @@ gen [a b c] g : A(a, b) -> A(b, c)
       <button class="vchip" type="button" id="satChip" data-v="idle" aria-label="Run the naive saturation"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="nstat" id="satStat"></div>
     <div class="nmore" id="satMore" hidden></div>
+    <div class="calc" id="satCalc" hidden>
+      <div class="cin"><label for="calcIn" title="A word of generators, composed left to right (the first letter applied first): a generator alone takes its declared atoms, g_{b, c} others. Below: its value, and the word found for its orbit, renamed into these atoms (the two are equal).">word</label><input type="text" id="calcIn" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
+      <div class="cout" id="calcOut" aria-live="polite"></div>
+      <details class="orbits" id="calcList"><summary id="calcSum">the orbits</summary><div class="body" id="calcBody"></div></details>
+    </div>
     <div class="sr" id="nvLive" aria-live="polite"></div>
   </section>
 </main>
@@ -1087,27 +1116,34 @@ if (typeof module !== 'undefined') module.exports = Canon2;
 </script>
 <script id="src-dsl">
 // ============================================================================
-//  dsl.js — the input language: orbits of Q, objects (finitely supported
-//  subsets of Q, given by a representative with parameters), and generators
-//  between objects, given by rules.
+//  dsl.js — the input language (spec/round4.md): orbits of Q, objects (finitely
+//  supported subsets of Q, the union of their members, which may meet), and
+//  generators between objects, given by rules.
 //
-//    orbit NAME DIM [triv|sym|gens 1,0,2;...]      points of a sym orbit are shown as sets, others as tuples
-//    object NAME [p q]          members follow, one pattern per line:
-//      r(x) | x != p            x is a variable: any atom, unless excluded
-//      r(p)   s(*, x)   r       * is any atom; an orbit name alone is the whole orbit
-//    gen [a b c] LABEL : SRC(a) -> TGT(b)
-//      LHS -> RHS [| COND]      first matching rule wins; a variable is any atom
+//    orbit Name dim [triv|sym|gens 1,0,2; …]   points of a sym orbit are shown as sets, others as tuples
+//    object Name_{a, b} =                      the parameters _{…} may be left out
+//      Pair(x, y) | x != a                     a member: x is a variable (any atom), | a condition
+//      | Atom(a)                               further members start with |
+//      | Pair{b, *}   | Atom                   * is any atom; an orbit name alone is the whole orbit
+//    generator g_{a, b} : Name_{a, b} -> Name_{b} =
+//      Pair(x, y) | x != a -> Pair(y, x)       a rule: the condition comes before ->; first match wins
 //
-//  A condition (after the first "|" of a member or rule line; spec/round2.md §1):
+//  The atoms _{…} of a generator may be left out (none). A point of the source
+//  that no rule covers is fixed; it must lie in the target. Without a type a
+//  generator is Q -> Q (then a warning if it fixes something), and without
+//  object lines there is one object, Q. Q may always be named. An object that
+//  does not depend on its parameters may be written without them in a type.
+//  Names have no _ or - (write CamelCase); _ starts the atoms of a name.
+//
+//  A condition (after a pattern's "|"; spec/round2.md §1):
 //    x = y   x != y   x ≠ y   (s1, …, sk) ~ (t1, …, tk) [mod {m1, …, mn}]
 //  combined by not (¬), and (∧), or (∨) and parentheses; a comma is an and that
 //  binds loosest.  "~ mod M": the tuples lie in one M-orbit of the equality atoms.
 //
-//  Without object declarations there is one object, Q itself, and every
-//  generator is Q -> Q (the monoid case).  Q may always be used as an object.
-//
-//  build() reserves the collapse points ⊥₁ … ⊥_D of §4.1, D = max(1, the
-//  largest dimension of an orbit), and stores every generator as a partial
+//  build() returns warnings {lineNo, text}: atoms declared beyond the least
+//  support of an object or a generator, and an untyped generator that fixes
+//  points. It reserves the collapse points ⊥₁ … ⊥_D of §4.1, D = max(1,
+//  the largest dimension of an orbit), and stores every generator as a partial
 //  table on its source (Core's partial tables).
 // ============================================================================
 const DSL = (() => {
@@ -1152,7 +1188,7 @@ const DSL = (() => {
     const fail = msg => { throw new Error(`line ${lineNo}: ${msg}`); };
     const early = () => fail('the condition ends too early');
     const name = () => {
-      if (peek() === 'NAME') { const v = T[i++].v; if (v === '*') fail('* cannot appear in a condition; name the entry'); return v; }
+      if (peek() === 'NAME') { const v = T[i++].v; if (v === '*') fail('* cannot appear in a condition; name the entry'); return checkName(v, lineNo); }
       if (!T[i]) early();
       fail(`expected a name at "${near()}"`);
     };
@@ -1260,29 +1296,64 @@ const DSL = (() => {
     throw new Error('evalCond: unknown op ' + c.op);
   }
   const reserved = (n, lineNo) => { if (KEYWORDS.has(n)) throw new Error(`line ${lineNo}: "${n}" is reserved (and, or, not and mod are words of conditions)`); };
+  // a name: no white space, no _ or - (_ starts the atoms of a name, - starts ->), none of ( ) [ ] { } , : ; | = ! ≠ ~
+  // ¬ ∧ ∨ # * \ < >, and not one of the words that start a line
+  const NAME = /^[^\s()[\]{},:;|=!≠~¬∧∨#*\\<>_-]+$/u;
+  const HEADS = new Set(['orbit', 'object', 'generator']);
+  const camel = n => n.split(/[_-]+/).filter(Boolean).map((w, i) => i ? w[0].toUpperCase() + w.slice(1) : w).join('');
+  function checkName(n, lineNo) {
+    if (NAME.test(n) && !HEADS.has(n)) return n;
+    if (HEADS.has(n)) throw new Error(`line ${lineNo}: "${n}" starts a line and cannot be a name`);
+    if (/[_-]/.test(n) && /^[^\s()[\]{},:;|=!≠~¬∧∨#*\\<>]+$/u.test(n)) throw new Error(`line ${lineNo}: "${n}" is not a name: names have no _ or - (write CamelCase, e.g. ${camel(n)})`);
+    if (/\\/.test(n)) throw new Error(`line ${lineNo}: "${n}": a LaTeX command is typed in the box, where \\bot then a space gives ⊥`);
+    throw new Error(`line ${lineNo}: cannot read the name "${n}"`);
+  }
+  // Name or Name_{a, b, …}: {name, args} (args null without _{…})
+  function parseNamed(s, lineNo, what) {
+    s = s.trim();
+    const m = s.match(/^([^\s_{}]+)\s*(?:_\s*\{([^{}]*)\})?$/);
+    if (!m) {
+      if (!s) throw new Error(`line ${lineNo}: ${what} needs a name`);
+      if (/[[(]/.test(s)) throw new Error(`line ${lineNo}: write the atoms as ${s.replace(/\s*[[(].*$/, '')}_{a, b}, not in [ ] or ( )`);
+      throw new Error(`line ${lineNo}: cannot read "${s}": write Name or Name_{a, b}`);
+    }
+    const args = m[2] === undefined ? null : m[2].split(/[\s,]+/).filter(Boolean);
+    return { name: checkName(m[1], lineNo), args: args && args.map(a => checkName(a, lineNo)) };
+  }
 
   function parse(text) {
     const lines = text.split(/\r?\n/);
-    const orbits = [], objects = [], gens = [], opts = {}, warnings = [];
+    const orbits = [], objects = [], gens = [], warnings = [];
     let cur = null;
+    // a pattern: Name(t, …), Name{t, …}, Name; t a name or *
     const parsePat = (s, lineNo) => {
       s = s.trim();
       const m = s.match(/^([^\s(){}]+)\s*(?:[({]\s*(.*?)\s*[)}])?$/);
-      if (!m) throw new Error(`line ${lineNo}: cannot read the pattern "${s}"`);
-      return { name: m[1], args: m[2] ? m[2].split(',').map(x => x.trim()).filter(Boolean) : null };
+      if (!m) throw new Error(s ? `line ${lineNo}: cannot read the pattern "${s}"` : `line ${lineNo}: a pattern is missing`);
+      const args = m[2] ? m[2].split(',').map(x => x.trim()).filter(Boolean) : null;
+      return { name: checkName(m[1], lineNo), args: args && args.map(a => a === '*' ? a : checkName(a, lineNo)) };
     };
-    // a member or rule line: the part before its first "|", and the condition after it (null: none)
+    // a pattern and its condition after its first "|" (null: none)
     const splitBar = (line, lineNo) => {
       const k = line.indexOf('|');
       return k < 0 ? { head: line, cond: null } : { head: line.slice(0, k), cond: parseCond(line.slice(k + 1), lineNo) };
+    };
+    // the text of a header line before its final "=", or an error saying what to write
+    const beforeEq = (rest, lineNo, kw) => {
+      const r = rest.trim();
+      if (r.endsWith('=')) return r.slice(0, -1).trim();
+      if (r.includes('=')) throw new Error(`line ${lineNo}: end the ${kw} line with =, and put its ${kw === 'object' ? 'members' : 'rules'} on the lines below`);
+      throw new Error(`line ${lineNo}: end the ${kw} line with =`);
     };
     lines.forEach((raw, i) => {
       const lineNo = i + 1;
       const line = raw.replace(/#.*$/, '').trim();
       if (!line) return;
       let m;
-      if ((m = line.match(/^orbit\s+(\S+)\s+(\d+)(.*)$/))) {
-        const name = m[1], dim = +m[2]; let rest = m[3].trim();
+      if ((m = line.match(/^orbit(?=\s|$)\s*(.*)$/))) {
+        const om = m[1].match(/^(\S+)\s+(\d+)(.*)$/);
+        if (!om) throw new Error(`line ${lineNo}: write orbit Name dim, e.g. orbit Pair 2`);
+        const name = checkName(om[1], lineNo), dim = +om[2]; const rest = om[3].trim();
         let group = null, style = 'tuple';
         if (!rest || rest === 'triv') group = C.trivGroup(dim);
         else if (rest === 'sym') { group = C.symGroup(dim); style = 'set'; }
@@ -1292,42 +1363,58 @@ const DSL = (() => {
           group = C.permClosure(dim, gs);
         } else throw new Error(`line ${lineNo}: unknown group "${rest}" (use triv, sym or gens …)`);
         if (orbits.some(o => o.name === name)) throw new Error(`line ${lineNo}: orbit ${name} is declared twice`);
-        orbits.push({ name, dim, group, style });
+        orbits.push({ name, dim, group, style, lineNo });
         cur = null;
-      } else if ((m = line.match(/^object\s+(\S+?)\s*(?:\[([^\]]*)\])?\s*$/))) {
-        cur = { kind: 'object', name: m[1], params: m[2] ? m[2].trim().split(/[\s,]+/).filter(Boolean) : [], members: [], lineNo };
+      } else if ((m = line.match(/^object(?=\s|_|\[|$)\s*(.*)$/))) {
+        const old = m[1].match(/^(\S*?)\s*\[([^\]]*)\]/);
+        if (old) throw new Error(`line ${lineNo}: write the parameters after _: object ${old[1] || 'A'}_{${old[2].trim().split(/[\s,]+/).filter(Boolean).join(', ')}} =`);
+        const h = parseNamed(beforeEq(m[1], lineNo, 'object'), lineNo, 'an object');
+        cur = { kind: 'object', name: h.name, params: h.args || [], members: [], lineNo };
         if (cur.name === 'Q') throw new Error(`line ${lineNo}: Q is the whole ambient set and cannot be redeclared`);
         objects.push(cur);
-      } else if ((m = line.match(/^gen\s*\[([^\]]*)\]\s*(.*)$/))) {
-        let rest = m[2].trim(), label = rest, typing = null;
+      } else if ((m = line.match(/^generator(?=\s|_|\[|:|=|$)\s*(.*)$/))) {
+        if (/^\[/.test(m[1])) throw new Error(`line ${lineNo}: write the atoms after the name: generator Name_{a, b} : … =`);
+        const rest = beforeEq(m[1], lineNo, 'generator');
         const ci = rest.indexOf(':');
-        if (ci >= 0) { label = rest.slice(0, ci).trim(); typing = rest.slice(ci + 1).trim(); }
+        const head = ci >= 0 ? rest.slice(0, ci) : rest, typing = ci >= 0 ? rest.slice(ci + 1).trim() : null;
+        if (!head.trim()) throw new Error(`line ${lineNo}: name the generator, e.g. generator g_{a} : … =`);
+        const h = parseNamed(head, lineNo, 'a generator');
         let src = null, tgt = null;
-        if (typing) {
+        if (typing !== null) {
           const tm = typing.split('->');
-          if (tm.length !== 2) throw new Error(`line ${lineNo}: write the type as ": SRC(a) -> TGT(b)"`);
-          src = parsePat(tm[0], lineNo); tgt = parsePat(tm[1], lineNo);
+          if (tm.length !== 2) throw new Error(`line ${lineNo}: write the type as ": Source_{a} -> Target_{b}"`);
+          src = parseNamed(tm[0], lineNo, 'the source'); tgt = parseNamed(tm[1], lineNo, 'the target');
         }
-        cur = { kind: 'gen', supp: m[1].trim().split(/[\s,]+/).filter(Boolean), label, src, tgt, rules: [], lineNo };
+        cur = { kind: 'gen', supp: h.args || [], label: h.name, src, tgt, rules: [], lineNo };
         gens.push(cur);
-      }
-      else if ((m = line.match(/^max-time\s+(\d+)/))) opts.stepSeconds = +m[1];
-      else if (line.match(/^no-separation/)) warnings.push(`line ${lineNo}: "no-separation" ignored: option of the old procedure`);
-      else if (line.split('|')[0].includes('->')) {
-        if (!cur || cur.kind !== 'gen') throw new Error(`line ${lineNo}: a rule must follow a gen line`);
-        const { head, cond } = splitBar(line, lineNo);
-        const [lhsRaw, rhsRaw] = head.split('->');
-        cur.rules.push({ lhs: parsePat(lhsRaw, lineNo), rhs: parsePat(rhsRaw, lineNo), cond, lineNo, text: line });
-      } else if (cur && cur.kind === 'object') {
-        const { head, cond } = splitBar(line, lineNo);
+      } else if (/^gen(?=\s|\[|$)/.test(line)) {
+        throw new Error(`line ${lineNo}: write generator Name_{a, b} : Source -> Target = (the old "gen [a b] Name" is gone)`);
+      } else if (!cur) {
+        throw new Error(`line ${lineNo}: cannot read "${line}": a member follows an object line, a rule a generator line`);
+      } else if (cur.kind === 'object') {
+        let s = line;
+        if (s.startsWith('|')) s = s.slice(1).trim();
+        else if (cur.members.length) throw new Error(`line ${lineNo}: start a further member with |, e.g. "| ${s}" (the object is the union of its members)`);
+        if (!s) throw new Error(`line ${lineNo}: a member is missing after |`);
+        if (s.includes('->')) throw new Error(`line ${lineNo}: a member has no ->; rules belong to a generator`);
+        const { head, cond } = splitBar(s, lineNo);
         const p = head.trim() === '*' || head.trim() === 'all' ? { name: '*', args: null } : parsePat(head, lineNo);
-        if (cond && p.args === null) throw new Error(`line ${lineNo}: name the entries to add a condition, e.g. "D(x, y) | x != a"`);
+        if (cond && p.args === null) throw new Error(`line ${lineNo}: name the entries to add a condition, e.g. "Pair(x, y) | x != a"`);
         cur.members.push({ pat: p, cond, lineNo, text: line });
-      } else throw new Error(`line ${lineNo}: cannot read "${line}"`);
+      } else {
+        if (line.startsWith('|')) throw new Error(`line ${lineNo}: a rule does not start with | (only further members of an object do)`);
+        const ai = line.indexOf('->');
+        if (ai < 0) throw new Error(`line ${lineNo}: a rule needs ->, e.g. Pair(x, y) | x != a -> Pair(y, x)`);
+        const left = line.slice(0, ai), right = line.slice(ai + 2);
+        if (right.includes('->')) throw new Error(`line ${lineNo}: one -> per rule`);
+        if (right.includes('|')) throw new Error(`line ${lineNo}: put the condition before ->, e.g. "${left.trim()} | ${right.slice(right.indexOf('|') + 1).trim()} -> ${right.slice(0, right.indexOf('|')).trim()}"`);
+        const { head, cond } = splitBar(left, lineNo);
+        cur.rules.push({ lhs: parsePat(head, lineNo), rhs: parsePat(right, lineNo), cond, lineNo, text: line });
+      }
     });
-    if (!orbits.length) throw new Error('no orbit declared: start with a line such as "orbit p 1"');
-    for (const o of orbits) if (C.RESERVED.test(o.name) || o.name === '—') throw new Error('the orbit name ' + o.name + ' is reserved (collapse points ⊥₁, ⊥₂, … and —)');
-    return { orbits, objects, gens, opts, warnings };
+    if (!orbits.length) throw new Error('no orbit declared: start with a line such as "orbit Atom 1"');
+    for (const o of orbits) if (C.RESERVED.test(o.name) || o.name === '—') throw new Error(`line ${o.lineNo}: the orbit name ${o.name} is reserved (collapse points ⊥₁, ⊥₂, … and —)`);
+    return { orbits, objects, gens, opts: {}, warnings };
   }
 
   // match a pattern (names) against a key pattern k (ids/vars), under the orbit's group
@@ -1360,7 +1447,7 @@ const DSL = (() => {
       if (objDecls.has(o.name)) throw new Error(`line ${o.lineNo}: object ${o.name} is declared twice`);
       if (new Set(o.params).size !== o.params.length) throw new Error(`line ${o.lineNo}: repeated parameter`);
       for (const p of o.params) reserved(p, o.lineNo);
-      if (!o.members.length) throw new Error(`object ${o.name} (line ${o.lineNo}) has no members; list its points, e.g. "p(x)"`);
+      if (!o.members.length) throw new Error(`line ${o.lineNo}: object ${o.name} has no members; list them on the lines below, e.g. "Atom(x)"`);
       for (const mb of o.members) {
         if (mb.pat.name === '*') continue;
         const orb = space.byName.get(mb.pat.name);
@@ -1392,34 +1479,46 @@ const DSL = (() => {
         return false;
       });
     };
-    const objects = [];
+    const objects = [], warnings = (parsed.warnings || []).slice();
+    const warn = (lineNo, text) => warnings.push({ lineNo, text });
     for (const [name, decl] of objDecls) {
       if (decl.implicit && parsed.objects.length) continue; // added below if used
       const ids = decl.params.map(atomId);
       const W = instanceSet(decl, ids);
-      if (C.setEmpty(space, W)) throw new Error(`object ${name} is empty`);
+      if (C.setEmpty(space, W)) throw new Error(`line ${decl.lineNo}: object ${name} is empty`);
+      // parameters beyond the least support of the set: allowed, with a warning; with none left the object may be
+      // written without its parameters
+      const unused = decl.params.filter((p, i) => !W.supp.includes(ids[i]));
+      if (unused.length && !decl.implicit) warn(decl.lineNo, `${name} does not depend on ${unused.join(', ')}`);
+      decl.indep = W.supp.length === 0;
       objects.push({ name, params: decl.params, ids, obj: C.mkObj(space, [W]) });
     }
 
     // ---- generators
+    const named = (n, args) => n + (args.length ? '_{' + args.join(',') + '}' : '');
     const gens = parsed.gens.map((g, gi) => {
       const suppIds = g.supp.map(atomId);
-      if (new Set(suppIds).size !== suppIds.length) throw new Error(`line ${g.lineNo}: repeated atom in [${g.supp.join(' ')}]`);
+      const label = g.label || ('g' + (gi + 1));
+      if (new Set(suppIds).size !== suppIds.length) throw new Error(`line ${g.lineNo}: repeated atom in ${label}_{${g.supp.join(', ')}}`);
       for (const a of g.supp) reserved(a, g.lineNo);
       const suppSet = new Set(g.supp);
-      const label = g.label || ('g' + (gi + 1));
+      // {decl, args, shown}: an object with parameters may be written without them when it does not depend on them
       const typ = p => {
         if (!p) {
-          if (parsed.objects.length) throw new Error(`generator ${label} (line ${g.lineNo}): objects are declared, so give its type, e.g. "gen [a] ${label} : A(a) -> A(a)"`);
-          return { decl: objDecls.get('Q'), args: [] };
+          if (parsed.objects.length) throw new Error(`line ${g.lineNo}: objects are declared, so give ${label} a type, e.g. "generator ${label}_{a} : A_{a} -> A_{a} ="`);
+          return { decl: objDecls.get('Q'), args: [], shown: 'Q' };
         }
         const decl = objDecls.get(p.name);
         if (!decl) throw new Error(`line ${g.lineNo}: unknown object "${p.name}"`);
+        if (p.args === null && decl.params.length) {
+          if (!decl.indep) throw new Error(`line ${g.lineNo}: ${p.name} depends on its parameters: write ${p.name}_{…} with atoms of ${label}`);
+          return { decl, args: decl.params, shown: p.name };
+        }
         const args = p.args || [];
         if (args.length !== decl.params.length) throw new Error(`line ${g.lineNo}: object ${p.name} has ${decl.params.length} parameter(s), got ${args.length}`);
-        for (const a of args) if (!suppSet.has(a)) throw new Error(`line ${g.lineNo}: "${a}" must be one of the generator's atoms [${g.supp.join(' ')}]`);
+        for (const a of args) if (!suppSet.has(a)) throw new Error(`line ${g.lineNo}: ${a} is not an atom of ${label}: declare it, as in ${label}_{${[...g.supp, a].join(', ')}}`);
         if (new Set(args).size !== args.length) throw new Error(`line ${g.lineNo}: the parameters of ${p.name} must be distinct atoms`);
-        return { decl, args };
+        return { decl, args, shown: named(p.name, args) };
       };
       const st = typ(g.src), tt = typ(g.tgt);
       const srcW = instanceSet(st.decl, st.args.map(atomId)), tgtW = instanceSet(tt.decl, tt.args.map(atomId));
@@ -1438,11 +1537,12 @@ const DSL = (() => {
         const lvars = r.lhs.args.filter(a => !suppSet.has(a));
         if (new Set(lvars).size !== lvars.length) throw new Error(`line ${r.lineNo}: repeated variable on the left`);
         for (const v of lvars) reserved(v, r.lineNo);
-        for (const a of r.rhs.args) if (!suppSet.has(a) && !lvars.includes(a)) throw new Error(`line ${r.lineNo}: "${a}" on the right is neither an atom of the generator nor a variable of the left`);
+        for (const a of r.rhs.args) if (!suppSet.has(a) && !lvars.includes(a)) throw new Error(`line ${r.lineNo}: "${a}" on the right is neither an atom of ${label} nor a variable of the left`);
         for (const z of condNames(r.cond)) if (!suppSet.has(z) && !lvars.includes(z)) throw new Error(`line ${r.lineNo}: unknown name "${z}" in the condition`);
         return { ...r, lo, ro };
       });
       const table = new Map();
+      let fixed = 0;
       for (const k of C.enumKeys(space, suppIds)) {
         if (k.o === space.UNDEF || !C.setHas(space, srcW, k)) continue;   // outside the source: no row
         const orb = space.orbits[k.o];
@@ -1458,7 +1558,12 @@ const DSL = (() => {
           }
           if (results.length) { chosen = r; break; }
         }
-        if (!chosen) throw new Error(`generator ${label} (line ${g.lineNo}): no rule covers the point ${R(k)} of its source`);
+        // a point no rule covers is fixed; it must lie in the target
+        if (!chosen) {
+          if (!C.setHas(space, tgtW, k)) throw new Error(`line ${g.lineNo}: no rule of ${label} covers ${R(k)}, so it is fixed, but ${R(k)} is not in the target ${tt.shown}`);
+          table.set(k.key, { o: k.o, t: k.t.slice() }); fixed++;
+          continue;
+        }
         const r0 = results[0];
         for (const r of results) if (!C.patEq(space, r, r0)) throw new Error(`line ${chosen.lineNo}: the rule is not well defined on ${R(k)} (gives ${R(r0)} and ${R(r)})`);
         for (const gp of orb.group) {
@@ -1469,16 +1574,19 @@ const DSL = (() => {
           const rt = r0.t.map(e => e < 0 ? sigma.get(e) : e);
           if (!C.patEq(space, { o: r0.o, t: rt }, r0)) throw new Error(`line ${chosen.lineNo}: the value ${R(r0)} is not invariant under the symmetries of ${R(k)}, so this is not a function on the quotient`);
         }
-        if (!C.setHas(space, tgtW, r0)) throw new Error(`generator ${label}: the value ${R(r0)} of ${R(k)} is not a point of the target ${tt.decl.name}(${tt.args.join(',')})`);
+        if (!C.setHas(space, tgtW, r0)) throw new Error(`line ${chosen.lineNo}: the value ${R(r0)} of ${R(k)} is not a point of the target ${tt.shown}`);
         table.set(k.key, r0);
       }
       const f = C.reduceSupport(space, C.mkFun(space, suppIds, table));
       const m = C.mkMorph(space, f, C.mkObj(space, [srcW]), C.mkObj(space, [tgtW]));
       const inU = new Set(m.U);
-      return { m, label, declOrder: suppIds.filter(a => inU.has(a)), declared: g.supp, src: st.decl.name + (st.args.length ? '(' + st.args.join(',') + ')' : ''), tgt: tt.decl.name + (tt.args.length ? '(' + tt.args.join(',') + ')' : ''), text: g.rules.map(r => r.text) };
+      const unused = g.supp.filter(a => !inU.has(atomIds.get(a)));
+      if (unused.length) warn(g.lineNo, `${label} does not depend on ${unused.join(', ')}`);
+      if (fixed && !g.src) warn(g.lineNo, `no type, so ${label} : Q -> Q: everything else in Q is implicitly fixed`);
+      return { m, label, declOrder: suppIds.filter(a => inU.has(a)), declared: g.supp, src: st.shown, tgt: tt.shown, text: g.rules.map(r => r.text), lineNo: g.lineNo };
     });
-    if (!gens.length) throw new Error('no generator: add a block starting with "gen [a] ..."');
-    return { space, atomNames, objects, gens, opts: parsed.opts, warnings: (parsed.warnings || []).slice(), D };
+    if (!gens.length) throw new Error('no generator: add a block starting with "generator g_{a} ="');
+    return { space, atomNames, objects, gens, opts: parsed.opts || {}, warnings, D };
   }
 
   return { parse, build, parseCond, condNames, evalCond, KEYWORDS };
@@ -1627,8 +1735,8 @@ const Random = (() => {
       lines.push({ n: nconst(k), s: '  ' + C.render(space, k, ATOM_NAMES) + ' -> ' + C.render(space, val, ATOM_NAMES) });
     }
     lines.sort((a, b) => b.n - a.n); // the more specific rules first: a variable matches any atom
-    const typ = (o, args) => o.name + (args.length ? '(' + args.map(a => ATOM_NAMES[a - 1]).join(',') + ')' : '');
-    const head = `gen [${ids.map(a => ATOM_NAMES[a - 1]).join(' ')}] ${label}` + (P.category ? ` : ${typ(src, sArgs)} -> ${typ(tgt, tArgs)}` : '');
+    const sub = as => as.length ? '_{' + as.map(a => ATOM_NAMES[a - 1]).join(', ') + '}' : '';
+    const head = `generator ${label}${sub(ids)}` + (P.category ? ` : ${src.name}${sub(sArgs)} -> ${tgt.name}${sub(tArgs)}` : '') + ' =';
     return head + '\n' + lines.map(l => l.s).join('\n');
   }
 
@@ -1654,7 +1762,7 @@ const Random = (() => {
         const ks = new Set(chosen.map(k => k.key));
         const set = C.setFromPred(space, pids, k => ks.has(k.key));
         const pnames = ['a'];
-        objText += `object ${OBJ_NAMES[i]}${np ? ' [a]' : ''}\n` + chosen.map(k => '  ' + patLine(space, k, pnames, pids, true)).join('\n') + '\n';
+        objText += `object ${OBJ_NAMES[i]}${np ? '_{a}' : ''} =\n` + chosen.map((k, j) => '  ' + (j ? '| ' : '') + patLine(space, k, pnames, pids, true)).join('\n') + '\n';
         objs.push({ name: OBJ_NAMES[i], nparams: np, set });
       }
     }
@@ -1823,9 +1931,10 @@ const Obj = (() => {
     const T = ref.T;
     const an = a => C.atomName(a, names);
     if (T.shape === 'base') {
-      // a parameter outside the least support of the set (the set does not depend on it) prints as _
-      if (T.decl) { const ps = T.decl.params.map(i => i === undefined ? '_' : an(ref.args[i - 1])); return T.decl.name + (ps.length ? '(' + ps.join(',') + ')' : ''); }
-      return 'O' + T.id + (ref.args.length ? '(' + ref.args.map(an).join(',') + ')' : '');
+      // as in the input, Name_{a,b}; a parameter outside the least support of the set (the set does not depend on it)
+      // prints as ·, and with none inside it the name stands alone
+      if (T.decl) { const ps = T.decl.params.map(i => i === undefined ? '·' : an(ref.args[i - 1])); return T.decl.name + (ps.some(p => p !== '·') ? '_{' + ps.join(',') + '}' : ''); }
+      return 'O' + T.id + (ref.args.length ? '_{' + ref.args.map(an).join(',') + '}' : '');
     }
     const I = instance(R, ref).parts;
     if (T.shape === 'quot') return objName(R, I.X, names) + '/' + objName(R, I.Z, names);
@@ -2315,7 +2424,7 @@ const Engine = (() => {
     const limits = Object.assign({}, LIMITS, opts.limits || {});
     const space = built.space;
     const R = O.makeRegistry(space, { canonLimit: limits.canon });
-    const warnings = (built.warnings || []).slice();
+    const warnings = (built.warnings || []).map(w => typeof w === 'string' ? w : 'line ' + w.lineNo + ': ' + w.text);
     // declared objects first (their names), then the generators, one per orbit
     for (const o of built.objects) O.typeOf(R, { shape: 'base', W: C.objLast(o.obj), decl: { name: o.name, ids: o.ids, params: o.params } });
     const gens = [], seen = new Map();
@@ -3547,8 +3656,9 @@ const Conc = (() => {
     for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, cond: copyCond(m.cond) })) });
     const gens = parsed.gens.map((g, i) => ({
       i, label: g.label || ('g' + (i + 1)), supp: g.supp.slice(),
-      src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : [] } : { name: 'Q', args: [] },
-      tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : [] } : { name: 'Q', args: [] },
+      // args null: an object written without its parameters, which it does not depend on (DSL.build checks this)
+      src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : null } : { name: 'Q', args: [] },
+      tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : null } : { name: 'Q', args: [] },
       rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, cond: copyCond(r.cond) })),
     }));
     const maxDim = Math.max(0, ...[...orbits.values()].map(o => o.dim));
@@ -3609,9 +3719,11 @@ const Conc = (() => {
   function letterEnds(C, letter) {
     const g = C.gens[letter.gen];
     const asg = new Map(g.supp.map((a, i) => [a, letter.atoms[i]]));
-    return { g, asg, src: { name: g.src.name, args: g.src.args.map(a => asg.get(a)) }, tgt: { name: g.tgt.name, args: g.tgt.args.map(a => asg.get(a)) } };
+    // an object written without its parameters gets atoms -1, -2, … (no point has them: fresh), as it does not depend on them
+    const inst = e => ({ name: e.name, args: e.args === null ? C.objects.get(e.name).params.map((_, i) => -(i + 1)) : e.args.map(a => asg.get(a)) });
+    return { g, asg, src: inst(g.src), tgt: inst(g.tgt) };
   }
-  // the value of a generator instance at p: first matching rule wins (throws outside the source)
+  // the value of a generator instance at p: first matching rule wins, and p is fixed when none does (throws outside the source)
   function evalLetter(C, letter, p) {
     const { g, asg, src } = letterEnds(C, letter);
     if (!has(C, src.name, src.args, p)) throw new Error('concrete: ' + ptKey(p) + ' is not in the source ' + src.name + '(' + src.args.join(',') + ') of ' + g.label);
@@ -3629,7 +3741,7 @@ const Conc = (() => {
         return results[0];
       }
     }
-    throw new Error('concrete: no rule of ' + g.label + ' covers ' + ptKey(p));
+    return p;
   }
   function evalWord(C, word, p) { let q = p; for (const l of word) q = evalLetter(C, l, q); return q; }
 
@@ -4166,10 +4278,10 @@ const Serial = (() => {
   }
   function inputLetterStrs(ctx, w) {
     const L = E.inputLetters(ctx, w, O.wordMax(w) + 1);
-    return L.map((l, i) => { const gen = ctx.input.gens[w[i].g]; return gen.name + (l.atoms.length ? '(' + l.atoms.map(a => an(ctx, a)).join(',') + ')' : ''); });
+    return L.map((l, i) => { const gen = ctx.input.gens[w[i].g]; return gen.name + (l.atoms.length ? '_{' + l.atoms.map(a => an(ctx, a)).join(',') + '}' : ''); });
   }
   function localLetterStrs(ctx, G, w) {
-    return w.map(l => { const gen = G.gens[l.g]; return (gen.name || ('g' + (l.g + 1))) + (l.atoms.length ? '(' + l.atoms.map(a => an(ctx, a)).join(',') + ')' : ''); });
+    return w.map(l => { const gen = G.gens[l.g]; return (gen.name || ('g' + (l.g + 1))) + (l.atoms.length ? '_{' + l.atoms.map(a => an(ctx, a)).join(',') + '}' : ''); });
   }
   // WordInfo of the input word of w over G
   function inputWord(ctx, w, G, fullCap) {
@@ -4475,7 +4587,7 @@ const Serial = (() => {
     };
   }
 
-  return { nodeData, stepData, detail, progressData, objInfo, morphInfo, inputWord, batchRow, workerMain, conv };
+  return { nodeData, stepData, detail, progressData, objInfo, objName, morphInfo, inputWord, rows, batchRow, workerMain, conv };
 })();
 if (typeof module !== 'undefined') module.exports = Serial;
 
@@ -4499,7 +4611,8 @@ if (typeof module !== 'undefined') module.exports = Serial;
 //                        placement and inside each test) and {ev:'level', row} at the
 //                        end of each level.
 //    trapSearch(R, m, tk)   Nom.isTrapSearch as a generator, ticking per (A, x)
-//    workerMain(self)    start / stop / resume (the page's naive worker)
+//    calculator(ctx, store, G)  after a run: a word of the declared generators composed, and its orbit's record
+//    workerMain(self)    start / stop / resume, then orbits / rows / eval (the page's naive worker)
 //
 //  G is any generating set (the page passes ctx.input): words are over G and are
 //  expanded to the input only for the checks and the display.
@@ -4558,6 +4671,7 @@ const Naive = (() => {
     let spent = 0, seg = Date.now(), lastTick = Date.now();
     const computeMs = () => spent + (Date.now() - seg);
     const store = O.mkStore('⟨' + (G.label || 'Σ') + '⟩');
+    if (opts.keep) opts.keep.store = store;   // the calculator's, after the run
     const levels = [];
     let level = 0, levelNew = 0, tests = 0, levelTests = 0, testMs = 0, compositions = 0;
     const prog = () => {
@@ -4630,7 +4744,7 @@ const Naive = (() => {
       for (const X of N.objectsOf(R, G)) {
         const cn = O.normM(R, O.identity(R, X));
         if (store.index.has(cn.key)) continue;
-        const rec = O.addNormalized(R, store, O.identity(R, X), cn, {});
+        const rec = O.addNormalized(R, store, O.identity(R, X), cn, { level: 0 });
         rec.word = [];
         charge(rec);
       }
@@ -4651,7 +4765,7 @@ const Naive = (() => {
             if (store.index.has(cn.key)) continue;
             const word = O.joinWords(rec.word, rec.k, [O.letterOf(gen)], phi);
             if (word.length > L.wordLetters) throw openStop(`not finished within the limit: a word of more than ${L.wordLetters} letters`);
-            const r = O.addNormalized(R, store, h, cn, {});
+            const r = O.addNormalized(R, store, h, cn, { level: n });
             r.word = O.renameWord(word, r.mp, r.k);
             charge(r);
             next.push(r); levelNew = next.length;
@@ -4678,11 +4792,88 @@ const Naive = (() => {
     }
   }
 
+  // ------------------------------------------------------------ the calculator (round 4)
+  // After a run, its store (every orbit found, with its level and word). A word of the declared generators is
+  // composed left to right, the first letter applied first; a letter is a generator's name (g#2 for the second of two
+  // declared under one name), alone (its declared atoms) or with atoms, as in g_{b, c}. The composite is a morphism
+  // in the atoms named; its orbit's record has a word w, renamed into these atoms: the composite equals it, letter
+  // for letter, so every word is one of the words of the store, renamed (saturation).
+  const ATOM = /^[^\s{}_,()#|:;=]+$/u;
+  function calculator(ctx, store, G) {
+    const R = ctx.R, B = ctx.built, S = lazySerial(), ROWS = 200;
+    const an = a => E.atomLabel(ctx, a);
+    const count = new Map(), seen = new Map();
+    for (const g of B.gens) count.set(g.label, (count.get(g.label) || 0) + 1);
+    // the declared generators, as makeCtx names them; their morphisms in the declared atoms (before any merging)
+    const letters = B.gens.map(g => {
+      const nth = (seen.get(g.label) || 0) + 1; seen.set(g.label, nth);
+      const src = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.src) }), tgt = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.tgt) });
+      return { name: count.get(g.label) > 1 ? g.label + '#' + nth : g.label, m: O.mk(R, g.m.f, src, tgt), declared: g.declared.slice(), ids: g.declared.map(n => B.atomNames.indexOf(n) + 1) };
+    });
+    const labels = () => { E.atomLabels(ctx, 1); return ctx.labels; };
+    // an atom by its name: a declared atom, an atom already shown, or a new one
+    function atomOf(name) {
+      const L = labels(), i = L.list.indexOf(name);
+      if (i >= 0) return i + 1;
+      L.list.push(name); L.used.add(name);
+      return L.list.length;
+    }
+    const objName = ref => S.objName(ctx, ref);
+    const wordStr = w => { if (!w.length) return ''; const x = S.inputWord(ctx, w, G); return x.full !== undefined ? x.full : x.head + ' …'; };
+    const recInfo = r => ({ id: r.id, level: r.level, word: wordStr(r.word), src: objName(r.m.src), tgt: objName(r.m.tgt), supp: r.m.gsupp.map(an) });
+    function list(cap) { return { total: store.reps.length, list: store.reps.slice(0, cap || 300).map(recInfo) }; }
+    function rowsOf(id) { const r = store.reps[id]; return r ? S.rows(ctx, r.m, ROWS) : []; }
+    function evalWord(text) {
+      const s = String(text == null ? '' : text).trim();
+      if (!s) throw new Error('type a word, e.g. ' + letters.slice(0, 2).map(l => l.name).join(' '));
+      const re = /([^\s_{}]+)(?:_\{([^}]*)\})?\s*/y;
+      const names = () => letters.map(l => l.name).join(', ');
+      let M = null, at = 0;
+      const shown = [];
+      while (at < s.length) {
+        re.lastIndex = at;
+        const m = re.exec(s);
+        if (!m) throw new Error(s[at] === '_' ? 'write the atoms as ' + (shown.length ? 'g' : s.slice(0, at).trim().split(/\s+/).pop() || 'g') + '_{a, b}' : 'cannot read "' + s.slice(at) + '"');
+        at = re.lastIndex;
+        const L = letters.find(l => l.name === m[1]);
+        if (!L) throw new Error('"' + m[1] + '" is not a generator (' + names() + ')');
+        if (s[at] === '_') throw new Error('write the atoms as ' + L.name + '_{' + L.declared.join(', ') + '}');
+        const args = m[2] === undefined ? L.declared.slice() : m[2].split(',').map(x => x.trim()).filter(Boolean);
+        if (args.length !== L.declared.length)
+          throw new Error(L.declared.length ? L.name + ' has ' + L.declared.length + (L.declared.length === 1 ? ' atom' : ' atoms') + ': write ' + L.name + '_{' + L.declared.join(', ') + '}' : L.name + ' has no atoms: write ' + L.name + ' alone');
+        for (const x of args) if (!ATOM.test(x)) throw new Error('"' + x + '" is not an atom name');
+        if (new Set(args).size !== args.length) throw new Error('the atoms of ' + L.name + '_{' + args.join(', ') + '} must be distinct');
+        const ids = args.map(atomOf);
+        const mp = new Map(L.m.U.map(a => { const j = L.ids.indexOf(a); if (j < 0) throw new Error('internal: an atom of ' + L.name + ' is not declared'); return [a, ids[j]]; }));
+        const Lm = O.renameM(R, L.m, mp);
+        const str = L.name + (args.length ? '_{' + args.join(',') + '}' : '');
+        if (M) {
+          const h = O.composeM(R, M, Lm);
+          if (!h) throw new Error(shown.join(' ') + ' ends in ' + objName(M.tgt) + ', and ' + str + ' starts in ' + objName(Lm.src));
+          M = h;
+        } else M = Lm;
+        shown.push(str);
+      }
+      const out = { word: shown.join(' '), src: objName(M.src), tgt: objName(M.tgt), supp: M.gsupp.map(an), rows: S.rows(ctx, M, ROWS), orbits: store.reps.length, rec: null };
+      const f = O.lookup(R, store, M);
+      if (f) {
+        // the record's word renamed into the atoms of M (its other atoms fresh, after every atom named so far)
+        const inv = new Map([...f.mp].map(([a, c]) => [c, a]));
+        const w = O.renameWord(f.rec.word, inv, Math.max(labels().list.length, O.uniqSorted([...M.U]).pop() || 0));
+        out.rec = { id: f.rec.id, level: f.rec.level, word: wordStr(w) };
+      }
+      return out;
+    }
+    return { list, rowsOf, evalWord, names: letters.map(l => l.name) };
+  }
+
   // ------------------------------------------------------------ the worker
   // {cmd:'start', dsl, limits?} · {cmd:'stop'} · {cmd:'resume'}  →  started, progress, level, paused, done, error
+  //   after a run that ends at its answer (orbit-finite, a trap or a leak): {cmd:'orbits', cap?} → orbits,
+  //   {cmd:'rows', id} → rows, {cmd:'eval', word, seq} → eval (the calculator)
   function workerMain(self) {
     const post = m => self.postMessage(m);
-    let ctx = null, it = null, G = null, running = false, finished = false, timer = null, live = {}, dsl = '';
+    let ctx = null, it = null, G = null, running = false, finished = false, timer = null, live = {}, dsl = '', keep = {}, calc = null;
     const clear = () => { if (timer) clearTimeout(timer); timer = null; };
     function serialise(r) {
       const S = lazySerial();
@@ -4713,7 +4904,9 @@ const Naive = (() => {
           if (r.done) {
             finished = true; running = false;
             post({ type: 'done', r: serialise(r.value) });
-            ctx = null; it = null;
+            // the store stays for the calculator once the run has its answer (not after a limit: free it)
+            if (keep.store && ['closed', 'trap', 'leak'].includes(r.value.kind)) calc = calculator(ctx, keep.store, G);
+            ctx = null; it = null; keep = {};
             return;
           }
           const e = r.value;
@@ -4729,14 +4922,14 @@ const Naive = (() => {
       const m = e.data || {};
       try {
         if (m.cmd === 'start') {
-          clear(); finished = false; running = false; live = {};
+          clear(); finished = false; running = false; live = {}; keep = {}; calc = null;
           dsl = String(m.dsl || '');
           const D = lazyDSL();
           const built = D.build(D.parse(dsl));
           const lim = Object.assign({}, LIMITS, m.limits || {});
           ctx = E.makeCtx(built, { dsl, limits: { memory: lim.memory, storeRecords: lim.storeRecords, wordLetters: lim.wordLetters } });
           G = ctx.input;
-          it = run(ctx, G, { limits: lim, live });
+          it = run(ctx, G, { limits: lim, live, keep });
           post({ type: 'started', info: { gens: G.gens.length, objects: N.objectsOf(ctx.R, G).length } });
           running = true;
           timer = setTimeout(loop, 0);
@@ -4745,12 +4938,23 @@ const Naive = (() => {
           post({ type: 'paused', p: Object.assign({}, live) });
         } else if (m.cmd === 'resume') {
           if (it && !finished && !running) { running = true; timer = setTimeout(loop, 0); }
+        } else if (m.cmd === 'orbits') {
+          if (calc) post(Object.assign({ type: 'orbits', names: calc.names }, calc.list(m.cap)));
+        } else if (m.cmd === 'rows') {
+          if (calc) post({ type: 'rows', id: m.id, rows: calc.rowsOf(m.id) });
+        } else if (m.cmd === 'eval') {
+          if (!calc) post({ type: 'eval', seq: m.seq, error: 'no run to look in' });
+          else {
+            let r = null, error = null;
+            try { r = calc.evalWord(m.word); } catch (err) { error = String((err && err.message) || err); }
+            post({ type: 'eval', seq: m.seq, r, error });
+          }
         }
       } catch (err) { finished = true; running = false; post({ type: 'error', message: String((err && err.message) || err) }); }
     };
   }
 
-  return { run, trapSearch, workerMain, LIMITS };
+  return { run, trapSearch, calculator, workerMain, LIMITS };
 })();
 if (typeof module !== 'undefined') module.exports = Naive;
 
@@ -4780,144 +4984,144 @@ const Examples = [
     where: '§1 running example; margins of Definitions 4 and 5, §4.2',
     note: 'Lemma 14 labels it a leak; Definition 5\'s check finds that both clauses hold.',
     path: 'Σ (1,1) §7 → §6 → §5 (K = 1) → §4 (⊥₁): Δ\' on X/X (0,2) → §3; N = 4 → del_a not canonical at a → Lemma 14 Step 1 → leak', heavy: false, time: 2,
-    dsl: `orbit p 1        # 𝔸
+    dsl: `orbit Atom 1     # 𝔸
 orbit ⊥ 0
-gen [a] del
-  p(a) -> ⊥
-  p(x) -> p(x)
+generator del_{a} =
+  Atom(a) -> ⊥
+  Atom(x) -> Atom(x)
   ⊥ -> ⊥
 ` },
   { id: 'const', label: "const_a", hover: "§1, const_a on 𝔸 ⊔ {⊥}: orbit-finite, 2 orbits.", needs: 'E-2', group: '§1–§2: traps and leaks', title: 'const_a', expect: 'closed, 2 orbits', verdict: 'closed', count: 2, where: '§1', note: '',
     path: '§7: const low, Σ_top = ∅; Γ = Σ; Γ\' at (0,2) → §3: 2 orbits; Claim 26; Theorem 27', heavy: false, time: 3,
-    dsl: `orbit p 1
+    dsl: `orbit Atom 1
 orbit ⊥ 0
-gen [a] const
-  p(x) -> p(a)
+generator const_{a} =
+  Atom(x) -> Atom(a)
   ⊥ -> ⊥
 ` },
   { id: 'h', label: "h_a", hover: "Margin of Definition 4, h_a on 𝔸 ⊔ {⊥}: orbit-finite, 3 orbits.", needs: 'E-2', group: '§1–§2: traps and leaks', title: 'h_a', expect: 'closed, 3 orbits', verdict: 'closed', count: 3, where: 'margin of Definition 4', note: 'The orbits: id, h_a, everything ↦ ⊥.',
     path: 'as const', heavy: false, time: 4,
-    dsl: `orbit p 1
+    dsl: `orbit Atom 1
 orbit ⊥ 0
-gen [a] h
-  p(a) -> p(a)
-  p(x) -> ⊥
+generator h_{a} =
+  Atom(a) -> Atom(a)
+  Atom(x) -> ⊥
   ⊥ -> ⊥
 ` },
   { id: 'swap', label: "(a b)", hover: "Margin of Definition 5, the transpositions of 𝔸: a trap, (a b) at (a, ∅).", strong: { K: 1 }, needs: 'E-3', group: '§1–§2: traps and leaks', title: 'transpositions (a b)', expect: 'trap (a b), (a, ∅)', verdict: 'trap', where: 'margin of Definition 5', note: '',
     path: '§7 → §6 → §5 (K = 1) → §4: X/X = {⌜⊥₁⌝}, N = 8 → (a b) not canonical at a → Lemma 14 Step 1 → trap', heavy: false, time: 1,
-    dsl: `orbit p 1
-gen [a b] t
-  p(a) -> p(b)
-  p(b) -> p(a)
-  p(x) -> p(x)
+    dsl: `orbit Atom 1
+generator t_{a, b} =
+  Atom(a) -> Atom(b)
+  Atom(b) -> Atom(a)
+  Atom(x) -> Atom(x)
 ` },
   { id: 'gabc', label: "g_abc", hover: "§3 margin, g_abc : {a, b} → {b, c}: orbit-finite, 5 orbits.", needs: 'E-2', group: '§3: the base case', title: 'g_abc : {a, b} → {b, c}', expect: 'closed, 5 orbits', verdict: 'closed', count: 5, where: '§3 margin', note: '',
     path: 'Σ (0,2): §3 base case only', heavy: false, time: 3,
-    dsl: `orbit p 1
-object P [a b]
-  p(a)
-  p(b)
-gen [a b c] g : P(a, b) -> P(b, c)
-  p(a) -> p(b)
-  p(b) -> p(c)
+    dsl: `orbit Atom 1
+object P_{a, b} =
+  Atom(a)
+  | Atom(b)
+generator g_{a, b, c} : P_{a, b} -> P_{b, c} =
+  Atom(a) -> Atom(b)
+  Atom(b) -> Atom(c)
 ` },
   { id: 'tab', label: "t_ab", hover: "§4.2 margin, t_ab : 𝔸 ∖ {a} → 𝔸 ∖ {b}: a trap at (b, {a}).", strong: { K: 1 }, needs: 'E-3', group: '§4: generically canonical', title: 't_ab : 𝔸 ∖ {a} → 𝔸 ∖ {b}', expect: 'trap, (b, {a})', verdict: 'trap', where: '§4.2 margin, cautionary remark',
     note: 'The page finds ψ = t(a,d) t(d,c) t(c,b) t(b,a), the 3-cycle b → c → d → b, not the margin\'s t_ab t_bc t_ca.',
     path: '§7 → §6 → §5 (K = 1) → §4 → §3; t canonical; t_cb t_ba not canonical at b → Lemma 14 Step 2, then Step 1 → trap', heavy: false, time: 1,
-    dsl: `orbit p 1
-object A [a]
-  p(x) | x != a
-gen [a b] t : A(a) -> A(b)
-  p(b) -> p(a)
-  p(x) -> p(x)
+    dsl: `orbit Atom 1
+object A_{a} =
+  Atom(x) | x != a
+generator t_{a, b} : A_{a} -> A_{b} =
+  Atom(b) -> Atom(a)
+  Atom(x) -> Atom(x)
 ` },
   { id: 'sec4', label: "§4", hover: "The §4 running example, the restrictions L_abc → L_a'b'c' of q_a'b'c' with a' = b (here b' = d, c' = e; one generator for each way d, e meet a, c): orbit-finite, 34 orbits.", strong: { K: 36, stop: 'D1', k: 1 }, gc0: { Mp: 5398, Np: 9, ND: 5, N: 205115 }, needs: 'E-2', group: '§4: generically canonical', title: 'the §4 running example', expect: 'closed, 34 orbits', verdict: 'closed', count: 34, where: '§4 running example (as input)',
     note: 'Restrictions L_abc → L_a\'b\'c\' of q_a\'b\'c\', a\' = b (7 generator orbits). ⟨Σ~⟩ has 34·36 = 1224 orbits (derived, not brute-forced).',
     path: '§7 → §6: 6 object orbits → §5: K = 36 → round 0: 6 calls of Theorem 15, the first with M\' = 5398, N = 205,115 → E_1: 1224 orbits → round 1: 6 calls, N = 226,707 → E_2 = E_1 at k = 1: stop (D1, not in the text) → Lemma 23(c): 34', heavy: true, time: 'about 3–4 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): closed, 34 orbits in 169 s, re-check ✓. Engine E-4 (Node 24, one core): closed, 34 orbits in 217 s (28 nodes, 12 calls of Theorem 15, 6.5 M compositions, 87,530 records, peak heap 1.7 GB); stop E_2 = E_1 at k = 1 (D1); first GC call of round 0: M\' = 5398, N\' = 9, N_Δ = 5, N = 205,115 in about 4 s; re-check ✓ (44 ms)',
-    dsl: `orbit D 2
-object L [a b c]
-  D(b, x) | x != b
-  D(a, c)
-gen [a b c d e] q : L(a, b, c) -> L(b, d, e)
-  D(b, d) -> D(b, e)
-  D(b, x) -> D(d, x)
-  D(a, c) -> D(d, b)
-gen [a b c e] q : L(a, b, c) -> L(b, a, e)
-  D(b, a) -> D(b, e)
-  D(b, x) -> D(a, x)
-  D(a, c) -> D(a, b)
-gen [a b c e] q : L(a, b, c) -> L(b, c, e)
-  D(b, c) -> D(b, e)
-  D(b, x) -> D(c, x)
-  D(a, c) -> D(c, b)
-gen [a b c d] q : L(a, b, c) -> L(b, d, a)
-  D(b, d) -> D(b, a)
-  D(b, x) -> D(d, x)
-  D(a, c) -> D(d, b)
-gen [a b c d] q : L(a, b, c) -> L(b, d, c)
-  D(b, d) -> D(b, c)
-  D(b, x) -> D(d, x)
-  D(a, c) -> D(d, b)
-gen [a b c] q : L(a, b, c) -> L(b, a, c)
-  D(b, a) -> D(b, c)
-  D(b, x) -> D(a, x)
-  D(a, c) -> D(a, b)
-gen [a b c] q : L(a, b, c) -> L(b, c, a)
-  D(b, c) -> D(b, a)
-  D(b, x) -> D(c, x)
-  D(a, c) -> D(c, b)
+    dsl: `orbit Pair 2
+object L_{a, b, c} =
+  Pair(b, x) | x != b
+  | Pair(a, c)
+generator q_{a, b, c, d, e} : L_{a, b, c} -> L_{b, d, e} =
+  Pair(b, d) -> Pair(b, e)
+  Pair(b, x) -> Pair(d, x)
+  Pair(a, c) -> Pair(d, b)
+generator q_{a, b, c, e} : L_{a, b, c} -> L_{b, a, e} =
+  Pair(b, a) -> Pair(b, e)
+  Pair(b, x) -> Pair(a, x)
+  Pair(a, c) -> Pair(a, b)
+generator q_{a, b, c, e} : L_{a, b, c} -> L_{b, c, e} =
+  Pair(b, c) -> Pair(b, e)
+  Pair(b, x) -> Pair(c, x)
+  Pair(a, c) -> Pair(c, b)
+generator q_{a, b, c, d} : L_{a, b, c} -> L_{b, d, a} =
+  Pair(b, d) -> Pair(b, a)
+  Pair(b, x) -> Pair(d, x)
+  Pair(a, c) -> Pair(d, b)
+generator q_{a, b, c, d} : L_{a, b, c} -> L_{b, d, c} =
+  Pair(b, d) -> Pair(b, c)
+  Pair(b, x) -> Pair(d, x)
+  Pair(a, c) -> Pair(d, b)
+generator q_{a, b, c} : L_{a, b, c} -> L_{b, a, c} =
+  Pair(b, a) -> Pair(b, c)
+  Pair(b, x) -> Pair(a, x)
+  Pair(a, c) -> Pair(a, b)
+generator q_{a, b, c} : L_{a, b, c} -> L_{b, c, a} =
+  Pair(b, c) -> Pair(b, a)
+  Pair(b, x) -> Pair(c, x)
+  Pair(a, c) -> Pair(c, b)
 ` },
   { id: 'delconst', label: "{del_a, const_a}", hover: "§5 margin, del_a top and const_a low: a leak, del_a at (a, ∅).", needs: 'E-3', group: '§5: strong objects', title: '{del_a, const_a}', expect: 'leak del_a, (a, ∅)', verdict: 'leak', where: '§5 margin', note: '',
     path: '§7: del top, const low → TOP raises as in del, before Γ is built', heavy: false, time: 1,
-    dsl: `orbit p 1
+    dsl: `orbit Atom 1
 orbit ⊥ 0
-gen [a] del
-  p(a) -> ⊥
-  p(x) -> p(x)
+generator del_{a} =
+  Atom(a) -> ⊥
+  Atom(x) -> Atom(x)
   ⊥ -> ⊥
-gen [a] const
-  p(x) -> p(a)
+generator const_{a} =
+  Atom(x) -> Atom(a)
   ⊥ -> ⊥
 ` },
   { id: 'se', label: "s, e_bc", hover: "§5 running example, s and e_bc on 𝔸^(2) ⊔ {⊤}: orbit-finite, 4 orbits.", strong: { K: 2, stop: 'K' }, gc0: { N: 16 }, needs: 'E-2', group: '§5: strong objects', title: 's and e_bc on 𝔸^(2) ⊔ {⊤}', expect: 'closed, 4 orbits', verdict: 'closed', count: 4, where: '§5 running example',
     note: 'The orbits: id, s, e_bc, e_bc s.',
     path: '§7 (all top) → §6 → §5: K = 2; round 0: Δ_X† = {e_bc} → §4 → §3, N = 16; round 1: Δ_X† = {id, e} → §4; k + 1 = K: stop', heavy: false, time: 11,
-    dsl: `orbit D 2
+    dsl: `orbit Pair 2
 orbit ⊤ 0
-gen [] s
-  D(x, y) -> D(y, x)
+generator s =
+  Pair(x, y) -> Pair(y, x)
   ⊤ -> ⊤
-gen [b c] e
-  ⊤ -> D(b, c)
-  D(x, y) -> D(x, y)
+generator e_{b, c} =
+  ⊤ -> Pair(b, c)
+  Pair(x, y) -> Pair(x, y)
 ` },
   { id: 'binom', label: "(b,c) ↦ {b,c}", hover: "Margin of Lemma 19, 𝔸^(2) → (𝔸 choose 2): orbit-finite, 3 orbits.", strong: { K: 4, stop: 'D1', k: 1 }, needs: 'E-2', group: '§5: strong objects', title: '𝔸^(2) → (𝔸 choose 2)', expect: 'closed, 3 orbits', verdict: 'closed', count: 3, where: '§5, margin of Lemma 19', note: '',
     path: '§5: |X†| = 2, |Y†| = 1, f† constant, K = 4; every Δ_X† empty; E_2 = E_1 at k = 1: stop (not in the text)', heavy: false, time: 3,
-    dsl: `orbit D 2
-orbit S 2 sym
-object X
-  D(x, y)
-object Y
-  S{x, y}
-gen [] f : X -> Y
-  D(x, y) -> S{x, y}
+    dsl: `orbit Pair 2
+orbit UPair 2 sym
+object X =
+  Pair(x, y)
+object Y =
+  UPair{x, y}
+generator f : X -> Y =
+  Pair(x, y) -> UPair{x, y}
 ` },
   { id: 'nonstrong', label: "𝔸 ∖ {a,b}", hover: "§6 margin, the identities of 𝔸 ∖ {a, b}, which is not strong: orbit-finite, 1 orbit.", strong: { K: 1, stop: 'K' }, needs: 'E-2', group: '§6: nominalisation', title: '𝔸 ∖ {a, b}, not strong', expect: 'closed, 1 orbit', verdict: 'closed', count: 1, where: '§6 margin (the object); its identities as generators (not in the notes)', note: '',
     path: '§6: one object orbit {(a,b)}×X; Σ~ has 2 orbits → §5 (K = 1) → §4 → ⟨Σ~⟩ 2 orbits → Lemma 23(c): 1', heavy: false, time: 9,
-    dsl: `orbit p 1
-object N [a b]
-  p(x) | x != a, x != b
-gen [a b] id : N(a, b) -> N(a, b)
-  p(x) -> p(x)
+    dsl: `orbit Atom 1
+object N_{a, b} =
+  Atom(x) | x != a, x != b
+generator id_{a, b} : N_{a, b} -> N_{a, b} =
+  Atom(x) -> Atom(x)
 ` },
   { id: 'qabc', label: "q_abc", hover: "§7 margin, q_abc on 𝔸^(2): orbit-finite, 100 orbits.", needs: 'E-2', group: '§7: low generators', title: 'q_abc on 𝔸^(2)', expect: 'closed, 100 orbits', verdict: 'closed', count: 100, where: '§7 margin', note: 'The count is by brute force on pools of 6, 7, 8; the notes give none. The page does not reach it: one level down, Γ\'\' has about 2.5 M generator orbits, so the run ends as open at the limit of 250,000 orbit records in one store.',
     path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1) → §7 again (contains sec4\'s computation) → Γ\'\' at dimension 0 → §3; Claim 26 twice', heavy: true, time: 'stops at a limit after about 3 min', measured: 'in the page (headless Chrome 158, Apple silicon, integration run): not finished within the limit after 170 s, "more than 250000 orbit records in one store (Γ\')", 28 nodes, 13 IH calls. Engine E-4 (test/heavy-timings.txt): not finished. Default limits: SOLVE(Γ\') → ALL → TOP (sec4\'s computation, 1224 → 34 orbits, stop at k = 1) → Γ = 530 orbits at 211 s; then Γ\'\' (the Γ\' of that level) passes the limit of 250,000 records in one store: open after 225 s, peak heap 1.9 GB. Limits ×40: Γ\'\' = 2,527,062 generator orbits, μ (0, 2), at 413 s; the base case\'s saturation of ⟨Γ\'\'⟩ had 3.4 M orbits when the 30 min budget ran out (peak heap 31 GB)',
-    dsl: `orbit D 2
-gen [a b c] q
-  D(a, b) -> D(a, c)
-  D(a, x) -> D(b, x)
-  D(x, y) -> D(b, a)
+    dsl: `orbit Pair 2
+generator q_{a, b, c} =
+  Pair(a, b) -> Pair(a, c)
+  Pair(a, x) -> Pair(b, x)
+  Pair(x, y) -> Pair(b, a)
 ` },
   { id: 'shifter', label: 'shifter',
     hover: '§7 margin, q_abc on (𝔸 choose 2), the shifter: {a, b} ↦ {a, c}, {a, x} ↦ {b, x} for x ≠ b, the rest ↦ {a, b}: orbit-finite, 551 orbits.',
@@ -4927,32 +5131,32 @@ gen [a b c] q
     path: 'Σ (2,1) §7: q low, Γ = Σ → Γ\' (1,1), 34 generators → §7 again: 7 top (sec4\'s computation, 1224 → 34 orbits), 27 low → Γ of Γ\' 637 orbits → its Γ\' passes the store limit: open',
     heavy: true, time: 'stops at a limit after about 3–4 min', naiveTime: 'about 10 s',
     measured: 'Engine (Node 24, one core, memory limit lowered to 1000 MB for machine load; scratch/designer/shifter-engine.mjs): open after 233 s, "more than 250000 orbit records in one store (Γ\')" at Σ › Γ\', 28 nodes, peak heap 1.5 GB; the estimate was 601 MB there, so the default 2000 MB limit would not have stopped it first. Naive saturation (scratch/designer/naive-proto.mjs, the current modules): closed, 551 orbits, levels 1, 1, 16, 75, 191, 178, 77, 12, 0, in 11.9 s, of which 1.6 s in 550 Definition 5 tests; heap 32 MB.',
-    dsl: `orbit D 2 sym     # (𝔸 choose 2)
-gen [a b c] q
-  D(a, b) -> D(a, c)
-  D(a, x) -> D(b, x)
-  D(x, y) -> D(a, b)
+    dsl: `orbit UPair 2 sym # (𝔸 choose 2)
+generator q_{a, b, c} =
+  UPair(a, b) -> UPair(a, c)
+  UPair(a, x) -> UPair(b, x)
+  UPair(x, y) -> UPair(a, b)
 ` },
   { id: 'lift1', label: "d_a", hover: "Not in the notes, Claim 11's Transfer case: a leak, d_a at (a, ∅).", needs: 'E-3', group: 'Not in the notes: Claim 11', title: 'd_a: a ↦ ⊥ (Transfer case)', expect: 'leak d_a, (a, ∅)', verdict: 'leak', where: 'not in the notes; tests Claim 11, Transfer case', note: '',
     path: '§4 at (2,1) (⊥₁) → Δ\' (1,1) → nested §7 → §6 → §5 → §4 (⊥₂) → Lemma 14 → leak over Δ\' → Claim 11: Transfer case', heavy: false, time: 1,
-    dsl: `orbit D 2
-orbit p 1
+    dsl: `orbit Pair 2
+orbit Atom 1
 orbit ⊥ 0
-gen [a] d
-  p(a) -> ⊥
-  p(x) -> p(x)
-  D(x, y) -> D(x, y)
+generator d_{a} =
+  Atom(a) -> ⊥
+  Atom(x) -> Atom(x)
+  Pair(x, y) -> Pair(x, y)
   ⊥ -> ⊥
 ` },
   { id: 'lift2', label: "d_ab", hover: "Not in the notes, Claim 11's remaining case: a trap at (a', {a, b}).", needs: 'E-3', group: 'Not in the notes: Claim 11', title: 'd_ab: a ↦ (a, b) (remaining case)', expect: 'trap, (a\', {a, b})', verdict: 'trap', where: 'not in the notes; tests Claim 11, the remaining case', note: '',
     path: 'as lift1, but ⌜a⌝h = ⌜⊥₁⌝ → remaining case: i = n = 1, π = (a a\'); φ_1 and g canonical → trap', heavy: false, time: 2,
-    dsl: `orbit D 2
-orbit p 1
+    dsl: `orbit Pair 2
+orbit Atom 1
 orbit ⊥ 0
-gen [a b] d
-  p(a) -> D(a, b)
-  p(x) -> p(x)
-  D(x, y) -> D(x, y)
+generator d_{a, b} =
+  Atom(a) -> Pair(a, b)
+  Atom(x) -> Atom(x)
+  Pair(x, y) -> Pair(x, y)
   ⊥ -> ⊥
 ` },
 ];
@@ -5028,6 +5232,8 @@ if (typeof module !== 'undefined') module.exports = Examples;
   // the computed span at every pause.
   const S = { dsl: null, drawMsg: null };
   const NV = { w: null, gen: 0, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null };
+  // the calculator's state: the orbits the worker kept (null: none), the last word's answer, its sequence number
+  const CALC = { list: null, total: 0, names: [], kind: '', out: null, seq: 0, timer: null };
   const nvComputing = () => NV_COMPUTING.has(NV.state);
   const textStale = txt => S.dsl !== null && norm(txt) !== norm(S.dsl);
   const EXAMPLES = typeof Examples !== 'undefined' && Array.isArray(Examples) ? Examples : [];
@@ -5039,6 +5245,9 @@ if (typeof module !== 'undefined') module.exports = Examples;
     clearTimeout(NV.stopTimer);
     NV.gen++;
     Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null });
+    clearTimeout(CALC.timer);
+    Object.assign(CALC, { list: null, total: 0, names: [], kind: '', out: null, timer: null });
+    calcShow();
   }
   // a new definition in the box (a chip, the dice, a restore): the panel back to idle; nothing runs
   function loadText(txt) { naiveReset(); S.dsl = txt; S.drawMsg = null; }
@@ -5093,9 +5302,17 @@ if (typeof module !== 'undefined') module.exports = Examples;
         NV.res = m.r || { kind: 'error', reason: 'no result' };
         if (Array.isArray(NV.res.levels)) NV.levels = NV.res.levels;
         NV.state = 'done';
-        if (NV.w) NV.w.terminate();   // the posted result is all the page needs: free the store at once
-        NV.w = null;
+        // with an answer the worker keeps its store for the calculator; after a limit it is freed at once
+        if (NV.w && ['closed', 'trap', 'leak'].includes(NV.res.kind)) { CALC.kind = NV.res.kind; NV.w.postMessage({ cmd: 'orbits' }); }
+        else { if (NV.w) NV.w.terminate(); NV.w = null; }
         break;
+      case 'orbits':
+        Object.assign(CALC, { list: m.list || [], total: m.total || 0, names: m.names || [] });
+        calcShow();
+        if ($('calcIn').value.trim()) calcEval();
+        return;
+      case 'rows': calcRows(m.id, m.rows || []); return;
+      case 'eval': if (m.seq === CALC.seq) { CALC.out = m; calcOut(); } return;
       case 'error':
         clearTimeout(NV.stopTimer);
         // the worker's start (reading and building the definition) says what is wrong with it; anything later is a bug
@@ -5316,6 +5533,48 @@ if (typeof module !== 'undefined') module.exports = Examples;
       more.hidden = !NV.levels.length;
     }
   }
+  // ---------------------------------------------------------------- the calculator (round 4)
+  // After a run with an answer (N orbits, a trap or a leak) the worker keeps its store (Naive.calculator): a word typed
+  // here is composed there, left to right; its value, and the word of its orbit's record renamed into its atoms (the
+  // two are equal), are shown. The orbits are listed, each with its word, type and level; their rows on demand.
+  function calcShow() {
+    const on = !!CALC.list;
+    $('satCalc').hidden = !on;
+    if (!on) { $('calcOut').innerHTML = ''; $('calcOut').className = 'cout'; $('calcBody').innerHTML = ''; $('calcList').open = false; return; }
+    $('calcIn').placeholder = 'e.g. ' + CALC.names.slice(0, 3).join(' ');
+    const found = CALC.kind === 'closed' ? '' : ' found';
+    $('calcSum').textContent = (CALC.total > CALC.list.length ? 'the first ' + N(CALC.list.length) + ' of ' : 'the ') + pl(CALC.total, 'orbit') + found;
+    $('calcBody').innerHTML = CALC.list.map(r => '<details class="rep" data-id="' + r.id + '"><summary><span class="small">#' + (r.id + 1) + '</span><span class="w">' + esc(r.word || 'id') + '</span><span class="ty"> : ' + esc(r.src) + ' → ' + esc(r.tgt) + '</span><span class="small">level ' + N(r.level) + '</span></summary><div class="body"><p class="small">supp ' + esc(setStr(r.supp)) + '</p></div></details>').join('');
+  }
+  function calcRows(id, rows) {
+    const d = $('calcBody').querySelector('details[data-id="' + id + '"]');
+    if (d && !d.dataset.rows) { d.dataset.rows = '1'; d.querySelector('.body').insertAdjacentHTML('beforeend', rulesHTML(rows)); }
+  }
+  $('calcBody').addEventListener('toggle', e => {
+    const d = e.target;
+    if (d.open && d.dataset && d.dataset.id !== undefined && !d.dataset.rows && NV.w) NV.w.postMessage({ cmd: 'rows', id: +d.dataset.id });
+  }, true);
+  function calcEval() {
+    clearTimeout(CALC.timer); CALC.timer = null;
+    const w = $('calcIn').value;
+    if (!w.trim()) { CALC.seq++; CALC.out = null; calcOut(); return; }
+    if (!NV.w || !CALC.list) return;
+    NV.w.postMessage({ cmd: 'eval', word: w, seq: ++CALC.seq });
+  }
+  function calcOut() {
+    const o = CALC.out, el = $('calcOut');
+    if (!o) { el.className = 'cout'; el.innerHTML = ''; return; }
+    if (o.error || !o.r) { el.className = 'cout err'; el.textContent = o.error || 'no answer'; return; }
+    const r = o.r, rec = r.rec;
+    const where = rec ? 'orbit #' + (rec.id + 1) + ' of ' + N(r.orbits) + ', level ' + N(rec.level)
+      : CALC.kind === 'closed' ? 'not among the ' + pl(r.orbits, 'orbit') + ': a bug in the page' : 'not among the ' + pl(r.orbits, 'orbit') + ' found';
+    el.className = 'cout';
+    el.innerHTML = '<div class="eq"><code>' + esc(r.word) + '</code>' + (rec ? ' = <code>' + esc(rec.word || 'id') + '</code>' : '') + '</div>' +
+      '<div class="small">' + esc(r.src) + ' → ' + esc(r.tgt) + ' · supp ' + esc(setStr(r.supp)) + ' · ' + esc(where) + '</div>' + rulesHTML(r.rows);
+  }
+  $('calcIn').addEventListener('input', () => { clearTimeout(CALC.timer); CALC.timer = setTimeout(calcEval, 150); });
+  $('calcIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calcEval(); } });
+
   // the chip, and Ctrl/Cmd+Enter in the box: run (the box's text), go on, or bring the answer's levels into view
   function chipClick() {
     const chip = $('satChip');
@@ -5333,19 +5592,30 @@ if (typeof module !== 'undefined') module.exports = Examples;
 
   // --------------------------------------------------------------- syntax colours (the definition box and the Syntax example)
   // Each token takes the colour of the field of the Syntax help that it fills (the classes v-…, style.css): the name an
-  // orbit or object line declares, the dimension, the atoms in [ ], in a type's ( ) and after mod, the orbit of a member
+  // orbit, object or generator line declares, the dimension, the atoms in _{ } and after mod, the orbit of a member
   // or a rule side, its entries t (also those of a condition), and the comment. Literal text, the keywords and the
-  // punctuation, is semibold (lit); the optional fields (the group's numbers, the label, the objects of a type) stay
+  // punctuation (_ included), is semibold (lit); the optional fields (the group's numbers, the objects of a type) stay
   // plain. Lines are read as DSL.parse reads them; a line being typed is coloured as far as it goes.
-  const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨])+)/y;
-  const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!])$/;
+  const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!_]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨_])+)/y;
+  const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!_])$/;
   const HL_KEYWORDS = new Set(['and', 'or', 'not', 'mod']);
   function hlLine(raw) {
     const k = raw.indexOf('#'), code = k < 0 ? raw : raw.slice(0, k), marks = [];
     const mark = (x, c) => marks.push([x.s, x.e, c]);
     const toks = []; HL_TOK.lastIndex = 0;
     for (let m; (m = HL_TOK.exec(code));) toks.push({ t: m[1], s: HL_TOK.lastIndex - m[1].length, e: HL_TOK.lastIndex, w: !HL_PUNCT.test(m[1]) });
-    const first = toks.length ? toks[0].t : '';
+    // orbit(t, …) or a lone orbit, * alone: all of Q
+    const pattern = ts => {
+      const lone = ts.length === 1 && ts[0].t === '*';
+      let depth = 0;
+      for (const x of ts) {
+        if (!x.w) {
+          mark(x, 'lit');
+          if (x.t === '(' || x.t === '{') depth++;
+          else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
+        } else mark(x, lone ? 'lit' : depth ? 'v-t' : 'v-orbit');
+      }
+    };
     if (/^\s*orbit(\s|$)/.test(code)) {
       // orbit NAME DIM group: words as the parser reads them; in the group, triv, sym, gens and its , and ;
       const ws = [...code.matchAll(/\S+/g)].map(m => ({ s: m.index, e: m.index + m[0].length, t: m[0] }));
@@ -5357,41 +5627,39 @@ if (typeof module !== 'undefined') module.exports = Examples;
         mark({ s: ws[2].s, e: at }, 'v-dim');
         for (const m of code.slice(at).matchAll(/\b(?:triv|sym|gens)\b|[,;]/g)) mark({ s: at + m.index, e: at + m.index + m[0].length }, 'lit');
       }
-    } else if (/^\s*(object(\s|$)|gen(\s|\[|$))/.test(code)) {
-      // object NAME [a b …]; gen [a b …] label : object(a, …) -> object(b, …): the atoms in brackets, and an object's name
-      let depth = 0;
+    } else if (/^\s*(object|generator)(\s|$)/.test(code)) {
+      // object NAME_{a, …} =; generator NAME_{a, …} : object_{a, …} -> object_{b, …} =: the name, the atoms in _{ }
+      let depth = 0, typed = false;
       toks.forEach((x, i) => {
         if (i === 0 || !x.w) {
           mark(x, 'lit');
-          if ('([{'.includes(x.t)) depth++;
-          else if (')]}'.includes(x.t)) depth = Math.max(0, depth - 1);
+          if (x.t === '{') depth++;
+          else if (x.t === '}') depth = Math.max(0, depth - 1);
+          else if (x.t === ':') typed = true;
         } else if (depth) mark(x, 'v-a');
-        else if (first === 'object' && i === 1) mark(x, 'v-name');
+        else if (i === 1 && !typed) mark(x, 'v-name');
       });
-    } else if (first === 'max-time' || first === 'no-separation') mark(toks[0], 'lit');
-    else {
-      // a member or a rule: orbit(t, …) [-> orbit(t, …)] | cond; * or all alone is all of Q
-      const bar = toks.findIndex(x => x.t === '|');
-      const head = bar < 0 ? toks : toks.slice(0, bar), cond = bar < 0 ? [] : toks.slice(bar + 1);
-      const lone = head.length === 1 && (head[0].t === '*' || head[0].t === 'all');
-      let depth = 0;
-      for (const x of head) {
-        if (!x.w) {
-          mark(x, 'lit');
-          if (x.t === '(' || x.t === '{') depth++;
-          else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
-        } else mark(x, lone ? 'lit' : depth ? 'v-t' : 'v-orbit');
+    } else {
+      // a member, | further member, orbit(t, …) | cond; a rule, orbit(t, …) | cond -> orbit(t, …)
+      let i = 0;
+      if (toks.length && toks[0].t === '|') { mark(toks[0], 'lit'); i = 1; }
+      const arrow = toks.findIndex(x => x.t === '->'), end = arrow < 0 ? toks.length : arrow;
+      let bar = -1;
+      for (let j = i; j < end; j++) if (toks[j].t === '|') { bar = j; break; }
+      pattern(toks.slice(i, bar < 0 ? end : bar));
+      if (bar >= 0) {
+        mark(toks[bar], 'lit');
+        let mod = 0;   // 1: after mod, 2: in its braces
+        for (const x of toks.slice(bar + 1, end)) {
+          if (!x.w || HL_KEYWORDS.has(x.t)) {
+            mark(x, 'lit');
+            if (x.t === 'mod') mod = 1;
+            else if (mod === 1 && x.t === '{') mod = 2;
+            else if (mod === 2 && x.t === '}') mod = 0;
+          } else mark(x, mod === 2 ? 'v-a' : 'v-t');
+        }
       }
-      if (bar >= 0) mark(toks[bar], 'lit');
-      let mod = 0;   // 1: after mod, 2: in its braces
-      for (const x of cond) {
-        if (!x.w || HL_KEYWORDS.has(x.t)) {
-          mark(x, 'lit');
-          if (x.t === 'mod') mod = 1;
-          else if (mod === 1 && x.t === '{') mod = 2;
-          else if (mod === 2 && x.t === '}') mod = 0;
-        } else mark(x, mod === 2 ? 'v-a' : 'v-t');
-      }
+      if (arrow >= 0) { mark(toks[arrow], 'lit'); pattern(toks.slice(arrow + 1)); }
     }
     if (k >= 0) mark({ s: k, e: raw.length }, 'v-comment');
     let out = '', at = 0;
@@ -5404,13 +5672,16 @@ if (typeof module !== 'undefined') module.exports = Examples;
   { const ex = document.querySelector('#syntax pre.syntax'); if (ex) ex.innerHTML = hlText(ex.textContent); }
 
   // --------------------------------------------------------------- the definition box (the model's lined textarea)
+  // LINT: the warnings and the error of the box's text by line (DSL.parse and DSL.build, 400 ms after the last edit),
+  // marked on the line numbers with the message as their title
+  const LINT = { marks: new Map(), timer: null, text: null };
   function syncGutter(pad = false) {
     const ta = $('dsl');
     if (pad && ta.value && !ta.value.endsWith('\n')) ta.value += '\n';
     const lines = ta.value.split('\n'); if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
     const n = Math.max(1, lines.length);
     // the gutter first: with the old line count it would stretch the grid row, and the box would keep its old height
-    $('gutter').textContent = [...Array.from({ length: n }, (_, i) => i + 1), '…'].join('\n');
+    gutterHTML(n);
     if (pad) $('gutter').parentElement.scrollTop = 0;   // a new text from the page starts at its first line
     ta.rows = n + 1;
     ta.style.height = '';
@@ -5419,6 +5690,38 @@ if (typeof module !== 'undefined') module.exports = Examples;
     ta.scrollTop = 0;
     $('hl').innerHTML = hlText(ta.value);
     hlScroll();
+    lintLater(pad ? 0 : 400);
+  }
+  function gutterHTML(n) {
+    const g = $('gutter'), M = LINT.marks;
+    g.innerHTML = Array.from({ length: n }, (_, i) => {
+      const m = M.get(i + 1);
+      return m ? '<span class="' + m.cls + '" title="' + esc(m.title) + '">' + (i + 1) + '</span>' : String(i + 1);
+    }).join('\n') + '\n…';
+  }
+  function lintLater(ms) { clearTimeout(LINT.timer); LINT.timer = setTimeout(lint, ms); }
+  function lint() {
+    LINT.timer = null;
+    const ta = $('dsl'), text = ta.value;
+    if (text === LINT.text) return;
+    LINT.text = text;
+    const M = new Map(), add = (line, cls, msg) => {
+      const m = M.get(line);
+      if (m) { m.title += '\n' + msg; if (cls === 'ge') m.cls = 'ge'; } else M.set(line, { cls, title: msg });
+    };
+    if (typeof DSL !== 'undefined' && text.trim()) {
+      try {
+        const built = DSL.build(DSL.parse(text));
+        for (const w of built.warnings || []) if (w && w.lineNo) add(w.lineNo, 'gw', w.text);
+      } catch (e) {
+        const m = /^line (\d+): ([\s\S]*)$/.exec(String((e && e.message) || e));
+        if (m) add(+m[1], 'ge', m[2]);
+      }
+    }
+    LINT.marks = M;
+    const n = Math.max(1, (() => { const l = text.split('\n'); if (l.length > 1 && l[l.length - 1] === '') l.pop(); return l.length; })());
+    gutterHTML(n);
+    $('dslNotes').textContent = [...M].sort((x, y) => x[0] - y[0]).map(([l, m]) => 'line ' + l + ': ' + m.title.replace(/\n/g, '; ')).join('\n');
   }
   // the chip whose example is in the box (the model's syncChips)
   function syncChips() {
@@ -5436,6 +5739,121 @@ if (typeof module !== 'undefined') module.exports = Examples;
     if (chipClick()) $('satPanel').scrollIntoView({ block: 'nearest' });
   });
   window.addEventListener('resize', () => syncGutter());
+
+  // --------------------------------------------------------------- typing aids (round 4)
+  // In the box: _ gives _{} with the caret inside, - gives ->, and } or > typed over its twin; Backspace inside an
+  // empty _{} or just after -> takes both; Enter keeps the indentation (two spaces after a line ending in =); Tab at
+  // the start of a line completes orbit, object or generator (a menu when several fit); a LaTeX command (\bot, \neq,
+  // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.
+  // None of them inside a comment but the LaTeX. Edits go through execCommand('insertText'), so Undo undoes them.
+  const TEX = {
+    top: '⊤', bot: '⊥', neq: '≠', ne: '≠', neg: '¬', lnot: '¬', wedge: '∧', land: '∧', vee: '∨', lor: '∨', sim: '~', mid: '|',
+    to: '->', rightarrow: '->', mapsto: '->', emptyset: '∅', varnothing: '∅', infty: '∞', times: '×', cdot: '·', circ: '∘',
+    star: '⋆', dagger: '†', ell: 'ℓ', aleph: 'ℵ', bullet: '•', square: '□', diamond: '⋄', triangle: '△', perp: '⊥',
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+    iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ',
+    varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'ϕ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+  };
+  const BB_SPECIAL = { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' };
+  const bb = c => /[A-Z]/.test(c) ? BB_SPECIAL[c] || String.fromCodePoint(0x1D538 + c.charCodeAt(0) - 65) : /[a-z]/.test(c) ? String.fromCodePoint(0x1D552 + c.charCodeAt(0) - 97) : c;
+  const texAll = t => t.replace(/\\mathbb\{([A-Za-z])\}/g, (_, c) => bb(c)).replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, c) => TEX[c] !== undefined ? TEX[c] : m);
+  const HEADS = ['orbit', 'object', 'generator'];
+  // replace [from, to) by text, as typing does (one undo step; the input event follows)
+  function put(el, text, from, to, caret) {
+    el.focus();
+    el.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, text)) {
+      el.setRangeText(text, from, to, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (caret !== undefined) el.setSelectionRange(caret, caret);
+  }
+  // opts: {arrow: - gives ->, heads: Tab completes the line's first word, tex, indent, comments: # starts a comment}
+  function typingAids(el, opts) {
+    let auto = null;   // the caret just after an automatic _{ or ->: {kind, at}
+    let menu = null;   // the Tab menu: {items, i, from, to}
+    const box = opts.heads ? $('hmenu') : null;
+    const closeMenu = () => { if (!menu) return; menu = null; box.hidden = true; box.innerHTML = ''; };
+    const accept = () => { const m = menu; closeMenu(); put(el, m.items[m.i] + ' ', m.from, m.to); };
+    function showMenu() {
+      box.innerHTML = menu.items.map((w, i) => '<li role="option" id="hm' + i + '" aria-selected="' + (i === menu.i) + '" data-i="' + i + '">' + esc(w) + '</li>').join('');
+      // below the caret's line (the menu is fixed: viewport coordinates)
+      const line = el.value.slice(0, menu.from).split('\n').length, cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      const lh = parseFloat(cs.lineHeight) || 22;
+      box.style.top = (r.top + (parseFloat(cs.paddingTop) || 0) + line * lh - el.scrollTop) + 'px';
+      box.style.left = (r.left + (parseFloat(cs.paddingLeft) || 0) - el.scrollLeft) + 'px';
+      box.hidden = false;
+    }
+    if (box) {
+      box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); e.preventDefault(); if (li && menu) { menu.i = +li.dataset.i; accept(); } });
+      el.addEventListener('blur', closeMenu);
+      el.addEventListener('scroll', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('resize', closeMenu);
+    }
+    el.addEventListener('mousedown', () => { auto = null; closeMenu(); });
+    el.addEventListener('keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (menu) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          menu.i = (menu.i + (e.key === 'ArrowDown' ? 1 : menu.items.length - 1)) % menu.items.length;
+          showMenu(); return;
+        }
+        if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); accept(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+        closeMenu();
+      }
+      const a = auto; auto = null;
+      let v = el.value, s = el.selectionStart;
+      const t = el.selectionEnd, one = s === t;
+      const lineStart = () => v.lastIndexOf('\n', s - 1) + 1;
+      // a LaTeX command just before the caret, at a key that is not a letter
+      if (opts.tex && one && (e.key === 'Tab' || e.key === 'Enter' || (e.key.length === 1 && !/[A-Za-z]/.test(e.key)))) {
+        const before = v.slice(lineStart(), s);
+        const mb = e.key === '}' && before.match(/\\mathbb\{([A-Za-z])$/);
+        if (mb) { e.preventDefault(); put(el, bb(mb[1]), s - mb[0].length, v[s] === '}' ? s + 1 : s); return; }
+        const m = before.match(/\\([A-Za-z]+)$/);
+        if (m && TEX[m[1]] !== undefined) {
+          put(el, TEX[m[1]], s - m[0].length, s);
+          if (e.key === 'Tab') { e.preventDefault(); return; }
+          v = el.value; s = el.selectionStart;
+        }
+      }
+      if (!one) return;
+      const ls = lineStart(), before = v.slice(ls, s), rest = v.slice(s, v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s));
+      const code = !(opts.comments && before.includes('#'));
+      if (e.key === '_' && code && rest[0] !== '{') { e.preventDefault(); put(el, '_{}', s, s, s + 2); auto = { kind: '_', at: s + 2 }; return; }
+      if (e.key === '{' && a && a.kind === '_' && a.at === s && rest[0] === '}') { e.preventDefault(); auto = a; return; }
+      if (e.key === '}' && rest[0] === '}') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
+      if (opts.arrow && code && e.key === '-' && rest[0] !== '>') { e.preventDefault(); put(el, '->', s, s); auto = { kind: '->', at: s + 2 }; return; }
+      if (e.key === '>' && a && a.kind === '->' && a.at === s) { e.preventDefault(); return; }
+      if (e.key === 'Backspace') {
+        if (before.endsWith('_{') && rest[0] === '}') { e.preventDefault(); put(el, '', s - 2, s + 1); return; }
+        if (opts.arrow && code && before.endsWith('->')) { e.preventDefault(); put(el, '', s - 2, s); return; }
+      }
+      if (opts.heads && e.key === 'Tab' && !e.shiftKey && /^[a-z]*$/.test(before) && (rest === '' || /^\s/.test(rest))) {
+        const items = HEADS.filter(h => h.startsWith(before) && h !== before);
+        if (items.length === 1) { e.preventDefault(); put(el, items[0] + ' ', ls, s); return; }
+        if (items.length > 1) { e.preventDefault(); menu = { items, i: 0, from: ls, to: s }; showMenu(); return; }
+      }
+      if (opts.indent && e.key === 'Enter' && !e.shiftKey) {
+        const ind = (before.match(/^[ \t]*/) || [''])[0];
+        const head = before.replace(/#.*$/, '').trimEnd();
+        const next = head.endsWith('=') ? '  ' : before.trim() ? ind : '';
+        if (next) { e.preventDefault(); put(el, '\n' + next, s, s); }
+      }
+    });
+    if (opts.tex) el.addEventListener('paste', e => {
+      const t = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!t) return;
+      const c = texAll(t);
+      if (c !== t) { e.preventDefault(); put(el, c, el.selectionStart, el.selectionEnd); }
+    });
+  }
+  typingAids($('dsl'), { arrow: true, heads: true, tex: true, indent: true, comments: true });
+  typingAids($('calcIn'), {});   // the calculator's word: _ gives _{}
 
   // --------------------------------------------------------------- the example chips
   // one even row of chips, as in the model, in the order of the notes; dashed where the naive saturation takes long

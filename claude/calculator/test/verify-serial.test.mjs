@@ -71,14 +71,15 @@ test('Verify keys: the inclusion A(a) → B(a) and the identity of A(a) are diff
   assert.equal(ctx.checks.recheck.ok, true);
 });
 
-test('object names: a declared parameter outside the least support of the set prints as _ (category seed 25: A(a) is equivariant)', () => {
+test('object names: a declared parameter outside the least support of the set is left out (category seed 25: A_{a} is equivariant, so it prints as A)', () => {
   const d = Random.randomExample(25, { category: true, maxOrbits: 3, maxDim: 2, maxGens: 2, maxSupport: 2, tlFreeGens: true });
   const ctx = ctxOf(d.dsl);
   const recs = [];
   runToEnd(ctx, { budgetMs: 1500, onEvent: ev => { if (ev.ev === 'step') recs.push(JSON.stringify(Serial.stepData(ctx, ev.step))); if (ev.ev === 'progress') recs.push(JSON.stringify(Serial.progressData(ev.info))); } });
   assert.ok(recs.length > 5);
   assert.ok(recs.every(r => !/NaN/.test(r)), 'no NaN in a name');
-  assert.ok(recs.some(r => r.includes('A(_)')));
+  assert.ok(recs.some(r => r.includes('"A"') || r.includes('A →') || r.includes('→ A')), 'A by its name alone');
+  assert.ok(recs.every(r => !r.includes('A_{') && !r.includes('A(')), 'never A_{a}, nor the old A(_)');
 });
 
 // ---------------------------------------------------------------- the worker

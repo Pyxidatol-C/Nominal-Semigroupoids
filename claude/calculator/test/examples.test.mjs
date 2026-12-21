@@ -112,11 +112,11 @@ for (const id of ['const', 'h', 'gabc', 'binom', 'se', 'nonstrong']) {
 
 // certificates: [verdict, sections, the producing step 'kind:detail', x, A, word labels, Claim 12's N]
 const TL = {
-  del: ['leak', '§7 §6 §5 §4 §3', 'lemma14:1', 'p(a)', [], 'del', 4],
-  swap: ['trap', '§7 §6 §5 §4 §3', 'lemma14:1', 'p(a)', [], 't', 8],
-  delconst: ['leak', '§7 §6 §5 §4 §3', 'lemma14:1', 'p(a)', [], 'del', 4],
+  del: ['leak', '§7 §6 §5 §4 §3', 'lemma14:1', 'Atom(a)', [], 'del', 4],
+  swap: ['trap', '§7 §6 §5 §4 §3', 'lemma14:1', 'Atom(a)', [], 't', 8],
+  delconst: ['leak', '§7 §6 §5 §4 §3', 'lemma14:1', 'Atom(a)', [], 'del', 4],
   tab: ['trap', '§7 §6 §5 §4 §3', 'lemma14:2', null, null, 't t t t', null],
-  lift1: ['leak', '§7 §6 §5 §4 §7 §6 §5 §4 §3', 'claim11:transfer', 'p(a)', [], 'd', 4],
+  lift1: ['leak', '§7 §6 §5 §4 §7 §6 §5 §4 §3', 'claim11:transfer', 'Atom(a)', [], 'd', 4],
   lift2: ['trap', '§7 §6 §5 §4 §7 §6 §5 §4 §3', 'claim11:remaining', null, null, 'd d', 4],
 };
 for (const id of Object.keys(TL)) {

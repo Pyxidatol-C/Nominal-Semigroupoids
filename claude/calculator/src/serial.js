@@ -96,10 +96,10 @@ const Serial = (() => {
   }
   function inputLetterStrs(ctx, w) {
     const L = E.inputLetters(ctx, w, O.wordMax(w) + 1);
-    return L.map((l, i) => { const gen = ctx.input.gens[w[i].g]; return gen.name + (l.atoms.length ? '(' + l.atoms.map(a => an(ctx, a)).join(',') + ')' : ''); });
+    return L.map((l, i) => { const gen = ctx.input.gens[w[i].g]; return gen.name + (l.atoms.length ? '_{' + l.atoms.map(a => an(ctx, a)).join(',') + '}' : ''); });
   }
   function localLetterStrs(ctx, G, w) {
-    return w.map(l => { const gen = G.gens[l.g]; return (gen.name || ('g' + (l.g + 1))) + (l.atoms.length ? '(' + l.atoms.map(a => an(ctx, a)).join(',') + ')' : ''); });
+    return w.map(l => { const gen = G.gens[l.g]; return (gen.name || ('g' + (l.g + 1))) + (l.atoms.length ? '_{' + l.atoms.map(a => an(ctx, a)).join(',') + '}' : ''); });
   }
   // WordInfo of the input word of w over G
   function inputWord(ctx, w, G, fullCap) {
@@ -405,6 +405,6 @@ const Serial = (() => {
     };
   }
 
-  return { nodeData, stepData, detail, progressData, objInfo, morphInfo, inputWord, batchRow, workerMain, conv };
+  return { nodeData, stepData, detail, progressData, objInfo, objName, morphInfo, inputWord, rows, batchRow, workerMain, conv };
 })();
 if (typeof module !== 'undefined') module.exports = Serial;

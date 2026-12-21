@@ -1,14 +1,14 @@
 orbit p 1
-object P [a b c d e f g h]
+object P_{a, b, c, d, e, f, g, h} =
   p(a)
-  p(b)
-  p(c)
-  p(d)
-  p(e)
-  p(f)
-  p(g)
-  p(h)
-gen [a b c d e f g h] t : P(a, b, c, d, e, f, g, h) -> P(a, b, c, d, e, f, g, h)
+  | p(b)
+  | p(c)
+  | p(d)
+  | p(e)
+  | p(f)
+  | p(g)
+  | p(h)
+generator t_{a, b, c, d, e, f, g, h} : P_{a, b, c, d, e, f, g, h} -> P_{a, b, c, d, e, f, g, h} =
   p(a) -> p(b)
   p(b) -> p(a)
   p(c) -> p(c)

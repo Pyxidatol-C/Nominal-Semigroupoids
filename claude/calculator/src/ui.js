@@ -66,6 +66,8 @@
   // the computed span at every pause.
   const S = { dsl: null, drawMsg: null };
   const NV = { w: null, gen: 0, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null };
+  // the calculator's state: the orbits the worker kept (null: none), the last word's answer, its sequence number
+  const CALC = { list: null, total: 0, names: [], kind: '', out: null, seq: 0, timer: null };
   const nvComputing = () => NV_COMPUTING.has(NV.state);
   const textStale = txt => S.dsl !== null && norm(txt) !== norm(S.dsl);
   const EXAMPLES = typeof Examples !== 'undefined' && Array.isArray(Examples) ? Examples : [];
@@ -77,6 +79,9 @@
     clearTimeout(NV.stopTimer);
     NV.gen++;
     Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null });
+    clearTimeout(CALC.timer);
+    Object.assign(CALC, { list: null, total: 0, names: [], kind: '', out: null, timer: null });
+    calcShow();
   }
   // a new definition in the box (a chip, the dice, a restore): the panel back to idle; nothing runs
   function loadText(txt) { naiveReset(); S.dsl = txt; S.drawMsg = null; }
@@ -131,9 +136,17 @@
         NV.res = m.r || { kind: 'error', reason: 'no result' };
         if (Array.isArray(NV.res.levels)) NV.levels = NV.res.levels;
         NV.state = 'done';
-        if (NV.w) NV.w.terminate();   // the posted result is all the page needs: free the store at once
-        NV.w = null;
+        // with an answer the worker keeps its store for the calculator; after a limit it is freed at once
+        if (NV.w && ['closed', 'trap', 'leak'].includes(NV.res.kind)) { CALC.kind = NV.res.kind; NV.w.postMessage({ cmd: 'orbits' }); }
+        else { if (NV.w) NV.w.terminate(); NV.w = null; }
         break;
+      case 'orbits':
+        Object.assign(CALC, { list: m.list || [], total: m.total || 0, names: m.names || [] });
+        calcShow();
+        if ($('calcIn').value.trim()) calcEval();
+        return;
+      case 'rows': calcRows(m.id, m.rows || []); return;
+      case 'eval': if (m.seq === CALC.seq) { CALC.out = m; calcOut(); } return;
       case 'error':
         clearTimeout(NV.stopTimer);
         // the worker's start (reading and building the definition) says what is wrong with it; anything later is a bug
@@ -354,6 +367,48 @@
       more.hidden = !NV.levels.length;
     }
   }
+  // ---------------------------------------------------------------- the calculator (round 4)
+  // After a run with an answer (N orbits, a trap or a leak) the worker keeps its store (Naive.calculator): a word typed
+  // here is composed there, left to right; its value, and the word of its orbit's record renamed into its atoms (the
+  // two are equal), are shown. The orbits are listed, each with its word, type and level; their rows on demand.
+  function calcShow() {
+    const on = !!CALC.list;
+    $('satCalc').hidden = !on;
+    if (!on) { $('calcOut').innerHTML = ''; $('calcOut').className = 'cout'; $('calcBody').innerHTML = ''; $('calcList').open = false; return; }
+    $('calcIn').placeholder = 'e.g. ' + CALC.names.slice(0, 3).join(' ');
+    const found = CALC.kind === 'closed' ? '' : ' found';
+    $('calcSum').textContent = (CALC.total > CALC.list.length ? 'the first ' + N(CALC.list.length) + ' of ' : 'the ') + pl(CALC.total, 'orbit') + found;
+    $('calcBody').innerHTML = CALC.list.map(r => '<details class="rep" data-id="' + r.id + '"><summary><span class="small">#' + (r.id + 1) + '</span><span class="w">' + esc(r.word || 'id') + '</span><span class="ty"> : ' + esc(r.src) + ' → ' + esc(r.tgt) + '</span><span class="small">level ' + N(r.level) + '</span></summary><div class="body"><p class="small">supp ' + esc(setStr(r.supp)) + '</p></div></details>').join('');
+  }
+  function calcRows(id, rows) {
+    const d = $('calcBody').querySelector('details[data-id="' + id + '"]');
+    if (d && !d.dataset.rows) { d.dataset.rows = '1'; d.querySelector('.body').insertAdjacentHTML('beforeend', rulesHTML(rows)); }
+  }
+  $('calcBody').addEventListener('toggle', e => {
+    const d = e.target;
+    if (d.open && d.dataset && d.dataset.id !== undefined && !d.dataset.rows && NV.w) NV.w.postMessage({ cmd: 'rows', id: +d.dataset.id });
+  }, true);
+  function calcEval() {
+    clearTimeout(CALC.timer); CALC.timer = null;
+    const w = $('calcIn').value;
+    if (!w.trim()) { CALC.seq++; CALC.out = null; calcOut(); return; }
+    if (!NV.w || !CALC.list) return;
+    NV.w.postMessage({ cmd: 'eval', word: w, seq: ++CALC.seq });
+  }
+  function calcOut() {
+    const o = CALC.out, el = $('calcOut');
+    if (!o) { el.className = 'cout'; el.innerHTML = ''; return; }
+    if (o.error || !o.r) { el.className = 'cout err'; el.textContent = o.error || 'no answer'; return; }
+    const r = o.r, rec = r.rec;
+    const where = rec ? 'orbit #' + (rec.id + 1) + ' of ' + N(r.orbits) + ', level ' + N(rec.level)
+      : CALC.kind === 'closed' ? 'not among the ' + pl(r.orbits, 'orbit') + ': a bug in the page' : 'not among the ' + pl(r.orbits, 'orbit') + ' found';
+    el.className = 'cout';
+    el.innerHTML = '<div class="eq"><code>' + esc(r.word) + '</code>' + (rec ? ' = <code>' + esc(rec.word || 'id') + '</code>' : '') + '</div>' +
+      '<div class="small">' + esc(r.src) + ' → ' + esc(r.tgt) + ' · supp ' + esc(setStr(r.supp)) + ' · ' + esc(where) + '</div>' + rulesHTML(r.rows);
+  }
+  $('calcIn').addEventListener('input', () => { clearTimeout(CALC.timer); CALC.timer = setTimeout(calcEval, 150); });
+  $('calcIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calcEval(); } });
+
   // the chip, and Ctrl/Cmd+Enter in the box: run (the box's text), go on, or bring the answer's levels into view
   function chipClick() {
     const chip = $('satChip');
@@ -371,19 +426,30 @@
 
   // --------------------------------------------------------------- syntax colours (the definition box and the Syntax example)
   // Each token takes the colour of the field of the Syntax help that it fills (the classes v-…, style.css): the name an
-  // orbit or object line declares, the dimension, the atoms in [ ], in a type's ( ) and after mod, the orbit of a member
+  // orbit, object or generator line declares, the dimension, the atoms in _{ } and after mod, the orbit of a member
   // or a rule side, its entries t (also those of a condition), and the comment. Literal text, the keywords and the
-  // punctuation, is semibold (lit); the optional fields (the group's numbers, the label, the objects of a type) stay
+  // punctuation (_ included), is semibold (lit); the optional fields (the group's numbers, the objects of a type) stay
   // plain. Lines are read as DSL.parse reads them; a line being typed is coloured as far as it goes.
-  const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨])+)/y;
-  const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!])$/;
+  const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!_]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨_])+)/y;
+  const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!_])$/;
   const HL_KEYWORDS = new Set(['and', 'or', 'not', 'mod']);
   function hlLine(raw) {
     const k = raw.indexOf('#'), code = k < 0 ? raw : raw.slice(0, k), marks = [];
     const mark = (x, c) => marks.push([x.s, x.e, c]);
     const toks = []; HL_TOK.lastIndex = 0;
     for (let m; (m = HL_TOK.exec(code));) toks.push({ t: m[1], s: HL_TOK.lastIndex - m[1].length, e: HL_TOK.lastIndex, w: !HL_PUNCT.test(m[1]) });
-    const first = toks.length ? toks[0].t : '';
+    // orbit(t, …) or a lone orbit, * alone: all of Q
+    const pattern = ts => {
+      const lone = ts.length === 1 && ts[0].t === '*';
+      let depth = 0;
+      for (const x of ts) {
+        if (!x.w) {
+          mark(x, 'lit');
+          if (x.t === '(' || x.t === '{') depth++;
+          else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
+        } else mark(x, lone ? 'lit' : depth ? 'v-t' : 'v-orbit');
+      }
+    };
     if (/^\s*orbit(\s|$)/.test(code)) {
       // orbit NAME DIM group: words as the parser reads them; in the group, triv, sym, gens and its , and ;
       const ws = [...code.matchAll(/\S+/g)].map(m => ({ s: m.index, e: m.index + m[0].length, t: m[0] }));
@@ -395,41 +461,39 @@
         mark({ s: ws[2].s, e: at }, 'v-dim');
         for (const m of code.slice(at).matchAll(/\b(?:triv|sym|gens)\b|[,;]/g)) mark({ s: at + m.index, e: at + m.index + m[0].length }, 'lit');
       }
-    } else if (/^\s*(object(\s|$)|gen(\s|\[|$))/.test(code)) {
-      // object NAME [a b …]; gen [a b …] label : object(a, …) -> object(b, …): the atoms in brackets, and an object's name
-      let depth = 0;
+    } else if (/^\s*(object|generator)(\s|$)/.test(code)) {
+      // object NAME_{a, …} =; generator NAME_{a, …} : object_{a, …} -> object_{b, …} =: the name, the atoms in _{ }
+      let depth = 0, typed = false;
       toks.forEach((x, i) => {
         if (i === 0 || !x.w) {
           mark(x, 'lit');
-          if ('([{'.includes(x.t)) depth++;
-          else if (')]}'.includes(x.t)) depth = Math.max(0, depth - 1);
+          if (x.t === '{') depth++;
+          else if (x.t === '}') depth = Math.max(0, depth - 1);
+          else if (x.t === ':') typed = true;
         } else if (depth) mark(x, 'v-a');
-        else if (first === 'object' && i === 1) mark(x, 'v-name');
+        else if (i === 1 && !typed) mark(x, 'v-name');
       });
-    } else if (first === 'max-time' || first === 'no-separation') mark(toks[0], 'lit');
-    else {
-      // a member or a rule: orbit(t, …) [-> orbit(t, …)] | cond; * or all alone is all of Q
-      const bar = toks.findIndex(x => x.t === '|');
-      const head = bar < 0 ? toks : toks.slice(0, bar), cond = bar < 0 ? [] : toks.slice(bar + 1);
-      const lone = head.length === 1 && (head[0].t === '*' || head[0].t === 'all');
-      let depth = 0;
-      for (const x of head) {
-        if (!x.w) {
-          mark(x, 'lit');
-          if (x.t === '(' || x.t === '{') depth++;
-          else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
-        } else mark(x, lone ? 'lit' : depth ? 'v-t' : 'v-orbit');
+    } else {
+      // a member, | further member, orbit(t, …) | cond; a rule, orbit(t, …) | cond -> orbit(t, …)
+      let i = 0;
+      if (toks.length && toks[0].t === '|') { mark(toks[0], 'lit'); i = 1; }
+      const arrow = toks.findIndex(x => x.t === '->'), end = arrow < 0 ? toks.length : arrow;
+      let bar = -1;
+      for (let j = i; j < end; j++) if (toks[j].t === '|') { bar = j; break; }
+      pattern(toks.slice(i, bar < 0 ? end : bar));
+      if (bar >= 0) {
+        mark(toks[bar], 'lit');
+        let mod = 0;   // 1: after mod, 2: in its braces
+        for (const x of toks.slice(bar + 1, end)) {
+          if (!x.w || HL_KEYWORDS.has(x.t)) {
+            mark(x, 'lit');
+            if (x.t === 'mod') mod = 1;
+            else if (mod === 1 && x.t === '{') mod = 2;
+            else if (mod === 2 && x.t === '}') mod = 0;
+          } else mark(x, mod === 2 ? 'v-a' : 'v-t');
+        }
       }
-      if (bar >= 0) mark(toks[bar], 'lit');
-      let mod = 0;   // 1: after mod, 2: in its braces
-      for (const x of cond) {
-        if (!x.w || HL_KEYWORDS.has(x.t)) {
-          mark(x, 'lit');
-          if (x.t === 'mod') mod = 1;
-          else if (mod === 1 && x.t === '{') mod = 2;
-          else if (mod === 2 && x.t === '}') mod = 0;
-        } else mark(x, mod === 2 ? 'v-a' : 'v-t');
-      }
+      if (arrow >= 0) { mark(toks[arrow], 'lit'); pattern(toks.slice(arrow + 1)); }
     }
     if (k >= 0) mark({ s: k, e: raw.length }, 'v-comment');
     let out = '', at = 0;
@@ -442,13 +506,16 @@
   { const ex = document.querySelector('#syntax pre.syntax'); if (ex) ex.innerHTML = hlText(ex.textContent); }
 
   // --------------------------------------------------------------- the definition box (the model's lined textarea)
+  // LINT: the warnings and the error of the box's text by line (DSL.parse and DSL.build, 400 ms after the last edit),
+  // marked on the line numbers with the message as their title
+  const LINT = { marks: new Map(), timer: null, text: null };
   function syncGutter(pad = false) {
     const ta = $('dsl');
     if (pad && ta.value && !ta.value.endsWith('\n')) ta.value += '\n';
     const lines = ta.value.split('\n'); if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
     const n = Math.max(1, lines.length);
     // the gutter first: with the old line count it would stretch the grid row, and the box would keep its old height
-    $('gutter').textContent = [...Array.from({ length: n }, (_, i) => i + 1), '…'].join('\n');
+    gutterHTML(n);
     if (pad) $('gutter').parentElement.scrollTop = 0;   // a new text from the page starts at its first line
     ta.rows = n + 1;
     ta.style.height = '';
@@ -457,6 +524,38 @@
     ta.scrollTop = 0;
     $('hl').innerHTML = hlText(ta.value);
     hlScroll();
+    lintLater(pad ? 0 : 400);
+  }
+  function gutterHTML(n) {
+    const g = $('gutter'), M = LINT.marks;
+    g.innerHTML = Array.from({ length: n }, (_, i) => {
+      const m = M.get(i + 1);
+      return m ? '<span class="' + m.cls + '" title="' + esc(m.title) + '">' + (i + 1) + '</span>' : String(i + 1);
+    }).join('\n') + '\n…';
+  }
+  function lintLater(ms) { clearTimeout(LINT.timer); LINT.timer = setTimeout(lint, ms); }
+  function lint() {
+    LINT.timer = null;
+    const ta = $('dsl'), text = ta.value;
+    if (text === LINT.text) return;
+    LINT.text = text;
+    const M = new Map(), add = (line, cls, msg) => {
+      const m = M.get(line);
+      if (m) { m.title += '\n' + msg; if (cls === 'ge') m.cls = 'ge'; } else M.set(line, { cls, title: msg });
+    };
+    if (typeof DSL !== 'undefined' && text.trim()) {
+      try {
+        const built = DSL.build(DSL.parse(text));
+        for (const w of built.warnings || []) if (w && w.lineNo) add(w.lineNo, 'gw', w.text);
+      } catch (e) {
+        const m = /^line (\d+): ([\s\S]*)$/.exec(String((e && e.message) || e));
+        if (m) add(+m[1], 'ge', m[2]);
+      }
+    }
+    LINT.marks = M;
+    const n = Math.max(1, (() => { const l = text.split('\n'); if (l.length > 1 && l[l.length - 1] === '') l.pop(); return l.length; })());
+    gutterHTML(n);
+    $('dslNotes').textContent = [...M].sort((x, y) => x[0] - y[0]).map(([l, m]) => 'line ' + l + ': ' + m.title.replace(/\n/g, '; ')).join('\n');
   }
   // the chip whose example is in the box (the model's syncChips)
   function syncChips() {
@@ -474,6 +573,121 @@
     if (chipClick()) $('satPanel').scrollIntoView({ block: 'nearest' });
   });
   window.addEventListener('resize', () => syncGutter());
+
+  // --------------------------------------------------------------- typing aids (round 4)
+  // In the box: _ gives _{} with the caret inside, - gives ->, and } or > typed over its twin; Backspace inside an
+  // empty _{} or just after -> takes both; Enter keeps the indentation (two spaces after a line ending in =); Tab at
+  // the start of a line completes orbit, object or generator (a menu when several fit); a LaTeX command (\bot, \neq,
+  // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.
+  // None of them inside a comment but the LaTeX. Edits go through execCommand('insertText'), so Undo undoes them.
+  const TEX = {
+    top: '⊤', bot: '⊥', neq: '≠', ne: '≠', neg: '¬', lnot: '¬', wedge: '∧', land: '∧', vee: '∨', lor: '∨', sim: '~', mid: '|',
+    to: '->', rightarrow: '->', mapsto: '->', emptyset: '∅', varnothing: '∅', infty: '∞', times: '×', cdot: '·', circ: '∘',
+    star: '⋆', dagger: '†', ell: 'ℓ', aleph: 'ℵ', bullet: '•', square: '□', diamond: '⋄', triangle: '△', perp: '⊥',
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+    iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ',
+    varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'ϕ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+  };
+  const BB_SPECIAL = { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' };
+  const bb = c => /[A-Z]/.test(c) ? BB_SPECIAL[c] || String.fromCodePoint(0x1D538 + c.charCodeAt(0) - 65) : /[a-z]/.test(c) ? String.fromCodePoint(0x1D552 + c.charCodeAt(0) - 97) : c;
+  const texAll = t => t.replace(/\\mathbb\{([A-Za-z])\}/g, (_, c) => bb(c)).replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, c) => TEX[c] !== undefined ? TEX[c] : m);
+  const HEADS = ['orbit', 'object', 'generator'];
+  // replace [from, to) by text, as typing does (one undo step; the input event follows)
+  function put(el, text, from, to, caret) {
+    el.focus();
+    el.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, text)) {
+      el.setRangeText(text, from, to, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (caret !== undefined) el.setSelectionRange(caret, caret);
+  }
+  // opts: {arrow: - gives ->, heads: Tab completes the line's first word, tex, indent, comments: # starts a comment}
+  function typingAids(el, opts) {
+    let auto = null;   // the caret just after an automatic _{ or ->: {kind, at}
+    let menu = null;   // the Tab menu: {items, i, from, to}
+    const box = opts.heads ? $('hmenu') : null;
+    const closeMenu = () => { if (!menu) return; menu = null; box.hidden = true; box.innerHTML = ''; };
+    const accept = () => { const m = menu; closeMenu(); put(el, m.items[m.i] + ' ', m.from, m.to); };
+    function showMenu() {
+      box.innerHTML = menu.items.map((w, i) => '<li role="option" id="hm' + i + '" aria-selected="' + (i === menu.i) + '" data-i="' + i + '">' + esc(w) + '</li>').join('');
+      // below the caret's line (the menu is fixed: viewport coordinates)
+      const line = el.value.slice(0, menu.from).split('\n').length, cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      const lh = parseFloat(cs.lineHeight) || 22;
+      box.style.top = (r.top + (parseFloat(cs.paddingTop) || 0) + line * lh - el.scrollTop) + 'px';
+      box.style.left = (r.left + (parseFloat(cs.paddingLeft) || 0) - el.scrollLeft) + 'px';
+      box.hidden = false;
+    }
+    if (box) {
+      box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); e.preventDefault(); if (li && menu) { menu.i = +li.dataset.i; accept(); } });
+      el.addEventListener('blur', closeMenu);
+      el.addEventListener('scroll', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('resize', closeMenu);
+    }
+    el.addEventListener('mousedown', () => { auto = null; closeMenu(); });
+    el.addEventListener('keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (menu) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          menu.i = (menu.i + (e.key === 'ArrowDown' ? 1 : menu.items.length - 1)) % menu.items.length;
+          showMenu(); return;
+        }
+        if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); accept(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+        closeMenu();
+      }
+      const a = auto; auto = null;
+      let v = el.value, s = el.selectionStart;
+      const t = el.selectionEnd, one = s === t;
+      const lineStart = () => v.lastIndexOf('\n', s - 1) + 1;
+      // a LaTeX command just before the caret, at a key that is not a letter
+      if (opts.tex && one && (e.key === 'Tab' || e.key === 'Enter' || (e.key.length === 1 && !/[A-Za-z]/.test(e.key)))) {
+        const before = v.slice(lineStart(), s);
+        const mb = e.key === '}' && before.match(/\\mathbb\{([A-Za-z])$/);
+        if (mb) { e.preventDefault(); put(el, bb(mb[1]), s - mb[0].length, v[s] === '}' ? s + 1 : s); return; }
+        const m = before.match(/\\([A-Za-z]+)$/);
+        if (m && TEX[m[1]] !== undefined) {
+          put(el, TEX[m[1]], s - m[0].length, s);
+          if (e.key === 'Tab') { e.preventDefault(); return; }
+          v = el.value; s = el.selectionStart;
+        }
+      }
+      if (!one) return;
+      const ls = lineStart(), before = v.slice(ls, s), rest = v.slice(s, v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s));
+      const code = !(opts.comments && before.includes('#'));
+      if (e.key === '_' && code && rest[0] !== '{') { e.preventDefault(); put(el, '_{}', s, s, s + 2); auto = { kind: '_', at: s + 2 }; return; }
+      if (e.key === '{' && a && a.kind === '_' && a.at === s && rest[0] === '}') { e.preventDefault(); auto = a; return; }
+      if (e.key === '}' && rest[0] === '}') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
+      if (opts.arrow && code && e.key === '-' && rest[0] !== '>') { e.preventDefault(); put(el, '->', s, s); auto = { kind: '->', at: s + 2 }; return; }
+      if (e.key === '>' && a && a.kind === '->' && a.at === s) { e.preventDefault(); return; }
+      if (e.key === 'Backspace') {
+        if (before.endsWith('_{') && rest[0] === '}') { e.preventDefault(); put(el, '', s - 2, s + 1); return; }
+        if (opts.arrow && code && before.endsWith('->')) { e.preventDefault(); put(el, '', s - 2, s); return; }
+      }
+      if (opts.heads && e.key === 'Tab' && !e.shiftKey && /^[a-z]*$/.test(before) && (rest === '' || /^\s/.test(rest))) {
+        const items = HEADS.filter(h => h.startsWith(before) && h !== before);
+        if (items.length === 1) { e.preventDefault(); put(el, items[0] + ' ', ls, s); return; }
+        if (items.length > 1) { e.preventDefault(); menu = { items, i: 0, from: ls, to: s }; showMenu(); return; }
+      }
+      if (opts.indent && e.key === 'Enter' && !e.shiftKey) {
+        const ind = (before.match(/^[ \t]*/) || [''])[0];
+        const head = before.replace(/#.*$/, '').trimEnd();
+        const next = head.endsWith('=') ? '  ' : before.trim() ? ind : '';
+        if (next) { e.preventDefault(); put(el, '\n' + next, s, s); }
+      }
+    });
+    if (opts.tex) el.addEventListener('paste', e => {
+      const t = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!t) return;
+      const c = texAll(t);
+      if (c !== t) { e.preventDefault(); put(el, c, el.selectionStart, el.selectionEnd); }
+    });
+  }
+  typingAids($('dsl'), { arrow: true, heads: true, tex: true, indent: true, comments: true });
+  typingAids($('calcIn'), {});   // the calculator's word: _ gives _{}
 
   // --------------------------------------------------------------- the example chips
   // one even row of chips, as in the model, in the order of the notes; dashed where the naive saturation takes long

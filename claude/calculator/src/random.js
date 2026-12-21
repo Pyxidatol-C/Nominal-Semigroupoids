@@ -137,8 +137,8 @@ const Random = (() => {
       lines.push({ n: nconst(k), s: '  ' + C.render(space, k, ATOM_NAMES) + ' -> ' + C.render(space, val, ATOM_NAMES) });
     }
     lines.sort((a, b) => b.n - a.n); // the more specific rules first: a variable matches any atom
-    const typ = (o, args) => o.name + (args.length ? '(' + args.map(a => ATOM_NAMES[a - 1]).join(',') + ')' : '');
-    const head = `gen [${ids.map(a => ATOM_NAMES[a - 1]).join(' ')}] ${label}` + (P.category ? ` : ${typ(src, sArgs)} -> ${typ(tgt, tArgs)}` : '');
+    const sub = as => as.length ? '_{' + as.map(a => ATOM_NAMES[a - 1]).join(', ') + '}' : '';
+    const head = `generator ${label}${sub(ids)}` + (P.category ? ` : ${src.name}${sub(sArgs)} -> ${tgt.name}${sub(tArgs)}` : '') + ' =';
     return head + '\n' + lines.map(l => l.s).join('\n');
   }
 
@@ -164,7 +164,7 @@ const Random = (() => {
         const ks = new Set(chosen.map(k => k.key));
         const set = C.setFromPred(space, pids, k => ks.has(k.key));
         const pnames = ['a'];
-        objText += `object ${OBJ_NAMES[i]}${np ? ' [a]' : ''}\n` + chosen.map(k => '  ' + patLine(space, k, pnames, pids, true)).join('\n') + '\n';
+        objText += `object ${OBJ_NAMES[i]}${np ? '_{a}' : ''} =\n` + chosen.map((k, j) => '  ' + (j ? '| ' : '') + patLine(space, k, pnames, pids, true)).join('\n') + '\n';
         objs.push({ name: OBJ_NAMES[i], nparams: np, set });
       }
     }

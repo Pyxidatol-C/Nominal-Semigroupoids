@@ -49,8 +49,9 @@ const Conc = (() => {
     for (const o of parsed.objects) objects.set(o.name, { name: o.name, params: o.params.slice(), members: o.members.map(m => ({ pat: { name: m.pat.name, args: m.pat.args ? m.pat.args.slice() : null }, cond: copyCond(m.cond) })) });
     const gens = parsed.gens.map((g, i) => ({
       i, label: g.label || ('g' + (i + 1)), supp: g.supp.slice(),
-      src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : [] } : { name: 'Q', args: [] },
-      tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : [] } : { name: 'Q', args: [] },
+      // args null: an object written without its parameters, which it does not depend on (DSL.build checks this)
+      src: g.src ? { name: g.src.name, args: g.src.args ? g.src.args.slice() : null } : { name: 'Q', args: [] },
+      tgt: g.tgt ? { name: g.tgt.name, args: g.tgt.args ? g.tgt.args.slice() : null } : { name: 'Q', args: [] },
       rules: g.rules.map(r => ({ lhs: { name: r.lhs.name, args: r.lhs.args ? r.lhs.args.slice() : [] }, rhs: { name: r.rhs.name, args: r.rhs.args ? r.rhs.args.slice() : [] }, cond: copyCond(r.cond) })),
     }));
     const maxDim = Math.max(0, ...[...orbits.values()].map(o => o.dim));
@@ -111,9 +112,11 @@ const Conc = (() => {
   function letterEnds(C, letter) {
     const g = C.gens[letter.gen];
     const asg = new Map(g.supp.map((a, i) => [a, letter.atoms[i]]));
-    return { g, asg, src: { name: g.src.name, args: g.src.args.map(a => asg.get(a)) }, tgt: { name: g.tgt.name, args: g.tgt.args.map(a => asg.get(a)) } };
+    // an object written without its parameters gets atoms -1, -2, … (no point has them: fresh), as it does not depend on them
+    const inst = e => ({ name: e.name, args: e.args === null ? C.objects.get(e.name).params.map((_, i) => -(i + 1)) : e.args.map(a => asg.get(a)) });
+    return { g, asg, src: inst(g.src), tgt: inst(g.tgt) };
   }
-  // the value of a generator instance at p: first matching rule wins (throws outside the source)
+  // the value of a generator instance at p: first matching rule wins, and p is fixed when none does (throws outside the source)
   function evalLetter(C, letter, p) {
     const { g, asg, src } = letterEnds(C, letter);
     if (!has(C, src.name, src.args, p)) throw new Error('concrete: ' + ptKey(p) + ' is not in the source ' + src.name + '(' + src.args.join(',') + ') of ' + g.label);
@@ -131,7 +134,7 @@ const Conc = (() => {
         return results[0];
       }
     }
-    throw new Error('concrete: no rule of ' + g.label + ' covers ' + ptKey(p));
+    return p;
   }
   function evalWord(C, word, p) { let q = p; for (const l of word) q = evalLetter(C, l, q); return q; }
 

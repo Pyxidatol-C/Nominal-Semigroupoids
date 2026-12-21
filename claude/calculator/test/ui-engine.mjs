@@ -4,7 +4,8 @@
 // Parts (all by default; --only picks some): boot, chips, light, shifter, stop, keys, stale, error, expect, dice, open, hot.
 //   boot    opening the page: the head order; the step UI is gone; the default example (se) in the box, its chip
 //           selected; nothing runs (2 s later: no worker made, the panel idle, its » enabled, its line empty); the
-//           title and heading "How many orbits?"; the panel's title says what it does; no details in the panel; no
+//           title and heading "How many orbits?"; the panel's title says what it does; no details in the panel but
+//           the calculator's (hidden); no
 //           notes on the page (word counts)
 //   chips   the 15 chips (only the shifter dashed); each fills the box, is the only selected chip and leaves the
 //           panel idle (no worker); after the long sec4 the box starts at the top and shrinks; an edit unselects
@@ -17,6 +18,8 @@
 //           "Naive saturation: ∞ orbits (trap)"; a click on the answer runs nothing; a second leak witness ("Also a
 //           leak …") right after the checks line; the chips of se, nonstrong, tab and del read 4 orbits, 1 orbit,
 //           ∞ orbits, ∞ orbits
+//           the calculator (round 4) after every answer: the list of the orbits (found), one record each; on se,
+//           e s e = s e_{c,b} (orbit #4 of 4, level 2) with its rows, and a record's rows on demand
 //   shifter its » runs the naive saturation: the line (level · orbits · tested · time) changes at least every
 //           500 ms, ■ shows, the levels table fills in while it runs; 551 orbits, 550 tested, as expected; the status
 //           line is not live, #nvLive says "running" then the label; another chip during a run resets the panel
@@ -89,7 +92,7 @@ let p;
 const nv = (q = p) => q.eval(`(() => { const g = id => document.getElementById(id), c = g('satChip'), d = g('satMore');
   return { v: c.dataset.v, text: c.textContent, title: c.title, dis: c.disabled, act: c.dataset.act, svg: !!c.querySelector('svg'), aria: c.getAttribute('aria-label'), state: g('satPanel').dataset.state,
     stat: g('satStat').textContent, statCls: g('satStat').className, live: g('nvLive').textContent, stale: g('satPanel').classList.contains('stale'), more: !d.hidden, shown: !d.hidden && !!d.offsetParent && d.getBoundingClientRect().height > 0,
-    details: g('satPanel').querySelectorAll('details:not(.rep)').length, below: d.compareDocumentPosition(g('satStat')) === Node.DOCUMENT_POSITION_PRECEDING,
+    details: g('satPanel').querySelectorAll('details:not(.rep):not(#calcList)').length, below: d.compareDocumentPosition(g('satStat')) === Node.DOCUMENT_POSITION_PRECEDING,
     rows: d.querySelectorAll('table.compact tr').length - 1, partial: (() => { const t = d.querySelectorAll('table.compact tr.partial'); return t.length === 1 && t[0] === d.querySelector('table.compact tr:last-child') ? t[0].title : (t.length ? 'misplaced' : ''); })(), cert: !!d.querySelector('.cert'), halt: !g('satStop').hidden, panels: document.querySelectorAll('.panel.naive').length }; })()`);
 const NV_IDLE = n => n.panels === 1 && n.state === 'idle' && n.v === 'idle' && n.svg && !n.stat && !n.more && !n.live && !n.halt;
 const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v)`;
@@ -117,7 +120,7 @@ try {
   await p.goto(URL_);
   if (ONLY.includes('boot')) {
     ok('boot: <title> first in <head> ("How many orbits?"), then the claude:search meta; the heading says the same', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'How many orbits?' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search' && document.getElementById('inTitle').textContent === 'How many orbits?'`));
-    ok('boot: no details in the panel (the levels are not collapsed)', await p.eval(`!document.querySelector('#satPanel details') && document.getElementById('satMore').hidden`));
+    ok('boot: no details in the panel but the calculator\'s list of orbits, hidden (the levels are not collapsed)', await p.eval(`[...document.querySelectorAll('#satPanel details')].every(d => d.id === 'calcList') && document.getElementById('satMore').hidden && document.getElementById('satCalc').hidden`));
     const gone = await p.eval(STEP_UI);
     ok('boot: the proof\'s run is not on the page (no steps, run bar, verdict chip, progress line, dock, per-step pause or batch)', gone.length === 0, gone);
     ok('boot: the default example se in the box, its chip selected', await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`) && (await selChips()) === 'se');
@@ -166,6 +169,7 @@ try {
 
   // ------------------------------------------------------------------ light: every example but the shifter
   const alsoSeen = [];
+  const calcBad = [];
   if (ONLY.includes('light')) for (const ex of Examples.filter(e => !e.naiveTime)) {
     await chip(ex.id);
     const t0 = Date.now();
@@ -196,6 +200,21 @@ try {
         && /^level \d+ · re-check ✓ · concrete check ✓$/.test(certLine);
     }
     ok(ex.id + ': ' + (ex.verdict === 'closed' ? plural(ex.count) : '∞ orbits (examples.js: a ' + ex.verdict + '; the naive search may find a trap first)') + ', as examples.js says; the levels shown; checks ✓; no " !"', good, { ms: timings[ex.id], text: nq.text, aria: nq.aria, stat: nq.stat, rows: nq.rows, shown: nq.shown, below: nq.below, details: nq.details, cert: nq.cert, certRows, certLine, live: nq.live, title: nq.title.replace(/\n/g, ' | ').slice(0, 300) });
+    // the calculator (round 4): after the answer, the list of the orbits (found); on se, a word and its record
+    const sum = await p.waitFor(`!document.getElementById('satCalc').hidden && document.getElementById('calcSum').textContent`, 5000).catch(() => '');
+    const nOrb = ex.verdict === 'closed' ? ex.count : +((nq.stat.match(/([\d,]+) orbits? ·/) || [])[1] || NaN);
+    const items = await p.eval(`document.querySelectorAll('#calcBody details.rep').length`);
+    if (sum !== 'the ' + plural(nOrb) + (ex.verdict === 'closed' ? '' : ' found') || items !== nOrb) calcBad.push({ id: ex.id, sum, items });
+    if (ex.id === 'se') {
+      await p.eval(`(() => { const t = document.getElementById('calcIn'); t.value = 'e s e'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+      await p.waitFor(`document.getElementById('calcOut').textContent.length > 0`, 5000).catch(() => {});
+      const out = await p.eval(`document.getElementById('calcOut').innerText`);
+      ok('se: the calculator: e s e = s e_{c,b}, orbit #4 of 4, level 2, with its rows', /^e_\{b,c\} s e_\{b,c\} = s e_\{c,b\}\nQ → Q · supp \{b, c\} · orbit #4 of 4, level 2\n/.test(out) && /⊤\n↦ Pair\(c, b\)/.test(out), out);
+      await p.eval(`(() => { const d = document.querySelector('#calcBody details[data-id="3"]'); d.open = true; return 1; })()`);
+      const rws = await p.waitFor(`document.querySelectorAll('#calcBody details[data-id="3"] .rules .row').length`, 5000).catch(() => 0);
+      ok('se: the list of orbits: a record opened shows its rows (on demand)', rws === 8, rws);
+      await p.eval(`(() => { const t = document.getElementById('calcIn'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+    }
     if (ex.id === 'tab') {
       // Copy on the certificate: no exception
       const e0 = p.errors.length;
@@ -216,6 +235,7 @@ try {
   }
   if (ONLY.includes('light')) {
     ok('light: a second leak witness ("Also a leak …") appears, right after the checks line', alsoSeen.length >= 3, alsoSeen.join());
+    ok('light: after every answer the calculator lists the orbits (found), one record each', !calcBad.length, calcBad);
     ok('light: the chips read "∞ orbits" on tab and del, "4 orbits" on se and "1 orbit" on nonstrong', chipTexts.tab === '∞ orbits' && chipTexts.del === '∞ orbits' && chipTexts.se === '4 orbits' && chipTexts.nonstrong === '1 orbit', chipTexts);
   }
 
@@ -320,7 +340,7 @@ try {
 
   // ------------------------------------------------------------------ error
   if (ONLY.includes('error')) {
-    await setBox('gen [a] f\n  p(a) -> p(a)\n');
+    await setBox('generator f_{a} =\n  p(a) -> p(a)\n');
     await run();
     const e = await nv();
     ok('error: a definition error: "!", a red status line, no "bug" line', e.v === 'error' && e.text === '!' && e.state === 'error' && /\berr\b/.test(e.statCls) && e.stat.length > 3 && e.title === e.stat && !/bug in the page/.test(e.title) && e.aria === 'Naive saturation: the definition has an error' && e.live === e.aria && !e.more, { stat: e.stat, title: e.title, aria: e.aria });

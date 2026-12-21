@@ -81,6 +81,14 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .lined .ed textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .lined .hl { position: absolute; top: 0; left: 0; min-width: 100%; margin: 0; padding: 8px 10px; border: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px;
   white-space: pre; tab-size: 2; color: var(--ink); pointer-events: none; }
+/* the line numbers of a warning (amber) or an error (red), the message as their title; the Tab menu of line starts */
+.gutter .gw, .gutter .ge { font-weight: 600; border-radius: 3px; padding: 0 2px; margin-right: -2px; cursor: help; }
+.gutter .gw { color: var(--unk); background: var(--unk-soft); }
+.gutter .ge { color: var(--no); background: var(--no-soft); }
+.hmenu { position: fixed; z-index: 20; margin: 0; padding: 3px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16); font-family: var(--font-mono); font-size: 14px; line-height: 22px; }
+.hmenu li { padding: 0 12px; cursor: pointer; font-weight: 600; }
+.hmenu li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------------------------------------------------------------- the naive saturation: the verdict chip, ■ */
 /* ■ (the model's button.arrow, red-outlined) */
@@ -115,7 +123,19 @@ button.arrow:disabled { border-color: var(--line); color: var(--muted); backgrou
 /* the changes of state for a screen reader (#nvLive); the ticking status line is not live */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* stale (the box edited since): the status line, the levels and certificate, and a verdict chip dim (the idle » keeps its own look; a running … stays) */
-.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
+.panel.naive.stale .nstat, .panel.naive.stale .nmore, .panel.naive.stale .calc, .panel.naive.stale .vchip:not([data-v="idle"]):not([data-v="run"]) { opacity: .45; }
+
+/* the calculator (round 4): a word, its value and its orbit's word; the orbits, each with its rows */
+.calc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.calc .cin { display: flex; gap: 8px; align-items: center; }
+.calc .cin label { font-size: 13px; color: var(--muted); cursor: help; }
+.calc .cin input { flex: 1; min-width: 0; padding: 5px 8px; font-size: 13.5px; }
+.calc .cout { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.calc .cout:empty { display: none; }
+.calc .cout.err { color: var(--no); font-size: 13px; overflow-wrap: anywhere; }
+.calc .eq { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.calc details.orbits > summary { font-size: 13.5px; font-weight: 500; }
+.calc details.orbits > .body { gap: 0; }
 
 /* ---------------------------------------------------------------- the certificate */
 .tag { font-size: 12px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; cursor: help; }

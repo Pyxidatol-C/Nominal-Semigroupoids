@@ -133,24 +133,24 @@ test('grammar: the error messages of §1.6', () => {
   ];
   for (const [s, msg] of errs) assert.throws(() => DSL.parseCond(s, 7), e => e.message === 'line 7: ' + msg, JSON.stringify(s));
   // the same through DSL.parse: the line is split at its first "|" only
-  const mem = cond => `orbit p 1\nobject A [a]\n  p(x) | ${cond}\ngen [a] g : A(a) -> A(a)\n  p(x) -> p(x)\n`;
+  const mem = cond => `orbit p 1\nobject A_{a} =\n  p(x) | ${cond}\ngenerator g_{a} : A_{a} -> A_{a} =\n  p(x) -> p(x)\n`;
   assert.throws(() => DSL.parse(mem('x = a | x = b')), /^Error: line 3: write "or" inside a condition, not a second "\|"$/);
   assert.throws(() => DSL.parse(mem('x = a || x = b')), /^Error: line 3: write "or" inside a condition, not a second "\|"$/);
-  assert.throws(() => DSL.parse('orbit p 1\ngen [a] g\n  p(x) -> p(x) | x = a | x = b\n'), /^Error: line 3: write "or" inside a condition, not a second "\|"$/);
-  assert.throws(() => DSL.parse('orbit p 1\ngen [a] g\n  p(x) -> p(x) |\n'), /^Error: line 3: nothing after "\|"/);
+  assert.throws(() => DSL.parse('orbit p 1\ngenerator g_{a} =\n  p(x) | x = a | x = b -> p(x)\n'), /^Error: line 3: write "or" inside a condition, not a second "\|"$/);
+  assert.throws(() => DSL.parse('orbit p 1\ngenerator g_{a} =\n  p(x) | -> p(x)\n'), /^Error: line 3: nothing after "\|"/);
   // names out of scope, on members (new) and on rules
   err(mem('z != a'), /^Error: line 3: unknown name "z" in the condition$/);
-  err('orbit p 1\ngen [a] g\n  p(x) -> p(x) | x ~ z mod {a}\n', /^Error: line 3: unknown name "z" in the condition$/);
-  err('orbit D 2\nobject A [a]\n  D(x, *) | y != a\ngen [a] g : A(a) -> A(a)\n  D(x, y) -> D(x, y)\n', /unknown name "y" in the condition/);
+  err('orbit p 1\ngenerator g_{a} =\n  p(x) | x ~ z mod {a} -> p(x)\n', /^Error: line 3: unknown name "z" in the condition$/);
+  err('orbit D 2\nobject A_{a} =\n  D(x, *) | y != a\ngenerator g_{a} : A_{a} -> A_{a} =\n  D(x, y) -> D(x, y)\n', /unknown name "y" in the condition/);
   // no condition on * or on an orbit name alone
-  for (const m of ['*', 'all', 'p']) assert.throws(() => DSL.parse(`orbit p 1\nobject A [a]\n  ${m} | a != a\n`), /^Error: line 3: name the entries to add a condition, e\.g\. "D\(x, y\) \| x != a"$/, m);
+  for (const m of ['*', 'all', 'p']) assert.throws(() => DSL.parse(`orbit p 1\nobject A_{a} =\n  ${m} | a != a\n`), /^Error: line 3: name the entries to add a condition, e\.g\. "Pair\(x, y\) \| x != a"$/, m);
   // the reserved words, as parameters, generator atoms and variables
   for (const w of ['and', 'or', 'not', 'mod']) {
     const re = new RegExp(`^Error: line \\d: "${w}" is reserved \\(and, or, not and mod are words of conditions\\)$`);
-    err(`orbit p 1\nobject A [${w}]\n  p(x)\ngen [${w}] g : A(${w}) -> A(${w})\n  p(x) -> p(x)\n`, re);
-    err(`orbit p 1\ngen [${w}] g\n  p(x) -> p(x)\n`, re);
-    err(`orbit p 1\nobject A [a]\n  p(${w})\ngen [a] g : A(a) -> A(a)\n  p(x) -> p(x)\n`, re);
-    err(`orbit p 1\ngen [a] g\n  p(${w}) -> p(${w})\n`, re);
+    err(`orbit p 1\nobject A_{${w}} =\n  p(x)\ngenerator g_{${w}} : A_{${w}} -> A_{${w}} =\n  p(x) -> p(x)\n`, re);
+    err(`orbit p 1\ngenerator g_{${w}} =\n  p(x) -> p(x)\n`, re);
+    err(`orbit p 1\nobject A_{a} =\n  p(${w})\ngenerator g_{a} : A_{a} -> A_{a} =\n  p(x) -> p(x)\n`, re);
+    err(`orbit p 1\ngenerator g_{a} =\n  p(${w}) -> p(${w})\n`, re);
   }
   // a name that only contains a keyword is a name
   assert.equal(P('order = andy'), 'order=andy');
@@ -176,7 +176,7 @@ test('meaning: 300 random conditions on a rule and on a member, against a brute 
       if (want) held++;
     }
     // a rule
-    const ruleText = `orbit D 2\norbit E 2\ngen [a b] g\n  D(x, y) -> E(x, y) | ${text}\n  D(x, y) -> D(x, y)\n  E(x, y) -> E(x, y)\n`;
+    const ruleText = `orbit D 2\norbit E 2\ngenerator g_{a, b} =\n  D(x, y) | ${text} -> E(x, y)\n  D(x, y) -> D(x, y)\n  E(x, y) -> E(x, y)\n`;
     const Rb = build(ruleText), RK = Conc.load(DSL.parse(ruleText));
     assert.deepEqual(Rb.atomNames, ['a', 'b']);
     const sp = Rb.space, oD = sp.byName.get('D').index, oE = sp.byName.get('E').index;
@@ -195,7 +195,7 @@ test('meaning: 300 random conditions on a rule and on a member, against a brute 
       checks++;
     }
     // a member
-    const memText = `orbit D 2\norbit E 2\nobject A [a b]\n  D(x, y) | ${text}\n  E(x, y)\ngen [a b] i : A(a, b) -> A(a, b)\n  D(x, y) -> D(x, y)\n  E(x, y) -> E(x, y)\n`;
+    const memText = `orbit D 2\norbit E 2\nobject A_{a, b} =\n  D(x, y) | ${text}\n  | E(x, y)\ngenerator i_{a, b} : A_{a, b} -> A_{a, b} =\n  D(x, y) -> D(x, y)\n  E(x, y) -> E(x, y)\n`;
     const Mb = build(memText), MK = Conc.load(DSL.parse(memText));
     assert.deepEqual(Mb.atomNames, ['a', 'b']);
     const ms = Mb.space, mD = ms.byName.get('D').index, mE = ms.byName.get('E').index;
@@ -223,19 +223,19 @@ test('meaning: 300 random conditions on a rule and on a member, against a brute 
 
 test('meaning: a condition on a sym orbit, and the help\'s ~ mod {a, b} against its old-syntax equivalent', () => {
   // on (𝔸 choose 2) the entries match in either order: {x, y} | x ~ a mod {} is "some matching": always
-  let K = Conc.load(DSL.parse('orbit S 2 sym\nobject A [a]\n  S(x, y) | x = a\ngen [a] i : A(a) -> A(a)\n  S(x, y) -> S(x, y)\n'));
+  let K = Conc.load(DSL.parse('orbit S 2 sym\nobject A_{a} =\n  S(x, y) | x = a\ngenerator i_{a} : A_{a} -> A_{a} =\n  S(x, y) -> S(x, y)\n'));
   assert.equal(Conc.has(K, 'A', [1], Conc.point(K, 'S', [5, 1])), true);
   assert.equal(Conc.has(K, 'A', [1], Conc.point(K, 'S', [5, 6])), false);
-  const b = build('orbit S 2 sym\nobject A [a]\n  S(x, y) | x = a\ngen [a] i : A(a) -> A(a)\n  S(x, y) -> S(x, y)\n');
+  const b = build('orbit S 2 sym\nobject A_{a} =\n  S(x, y) | x = a\ngenerator i_{a} : A_{a} -> A_{a} =\n  S(x, y) -> S(x, y)\n');
   const ks = C.keysIn(b.space, b.objects[0].obj.chain[0], [1]);
   assert.equal(ks.length, 1, 'one orbit: the sets {a, x}');
   assert.deepEqual(ks[0].t.slice().sort((u, v) => u - v), [-1, 1]);
   // the {a, b}-orbit swap of the help: D(x, y) -> D(y, x) | x ~ y mod {a, b} swaps exactly the pairs off {a, b}
-  const t = 'orbit D 2\ngen [a b] s\n  D(x, y) -> D(y, x) | x ~ y mod {a, b}\n  D(x, y) -> D(x, y)\n';
+  const t = 'orbit D 2\ngenerator s_{a, b} =\n  D(x, y) | x ~ y mod {a, b} -> D(y, x)\n  D(x, y) -> D(x, y)\n';
   K = Conc.load(DSL.parse(t));
   const ev = (x, y) => Conc.ptKey(Conc.evalLetter(K, { gen: 0, atoms: [1, 2] }, Conc.point(K, 'D', [x, y])));
   assert.equal(ev(5, 6), 'D(6,5)'); assert.equal(ev(1, 6), 'D(1,6)'); assert.equal(ev(1, 2), 'D(1,2)'); assert.equal(ev(6, 2), 'D(6,2)');
-  const old = 'orbit D 2\ngen [a b] s\n  D(x, y) -> D(y, x) | x != a, x != b, y != a, y != b\n  D(x, y) -> D(x, y)\n';
+  const old = 'orbit D 2\ngenerator s_{a, b} =\n  D(x, y) | x != a, x != b, y != a, y != b -> D(y, x)\n  D(x, y) -> D(x, y)\n';
   assert.deepEqual(tablesOf(build(t)), tablesOf(build(old)), 'x ~ y mod {a, b} on D is the old x, y ∉ {a, b}');
 });
 
@@ -296,19 +296,19 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
   const lines = dts.map(d => spansOf(d, 'ln').map(x => decH(noSr(x.inner)).trim()));
   assert.deepEqual(lines, [
     ['orbit name dim group'],
-    ['object name [a b …]', 'member', '…'],
-    ['gen [a b …] label : object(a, …) -> object(b, …)', 'rule', '…'],
+    ['object name_{a, …} =', 'member', '| member', '…'],
+    ['generator name_{a, …} : object_{a, …} -> object_{b, …} =', 'rule', '…'],
     ['member:', 'orbit(t, …) | cond', 'orbit', '*'],
-    ['rule:', 'orbit(t, …) -> orbit(t, …) | cond'],
+    ['rule:', 'orbit(t, …) | cond -> orbit(t, …)'],
     ['cond:', 't = t', 't != t', '(t, …) ~ (t, …) mod {a, …}', 'not cond', 'cond and cond', 'cond or cond', '(cond)', 'cond, cond'],
     ['# comment']]);
   // the placeholders are <var>: the literal text of the productions, placeholders left out
   const lit = dts.map(d => decH(noSr(d).replace(/<var\b[^>]*>[\s\S]*?<\/var>/g, ' '))).join('\n');
   const vars = new Set(dts.flatMap(d => [...d.matchAll(/<var\b[^>]*>([\s\S]*?)<\/var>/g)].map(m => m[1])));
-  assert.deepEqual([...vars].sort(), ['a', 'b', 'comment', 'cond', 'dim', 'group', 'label', 'member', 'name', 'object', 'orbit', 'rule', 't'].sort());
+  assert.deepEqual([...vars].sort(), ['a', 'b', 'comment', 'cond', 'dim', 'group', 'member', 'name', 'object', 'orbit', 'rule', 't'].sort());
   // every keyword is in the grammar, as literal text (a production, or code in a remark)
   const literal = lit + '\n' + dds.flatMap(d => [...d.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(m => decH(m[1]))).join('\n');
-  for (const k of ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'])
+  for (const k of ['orbit', 'object', 'generator', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'])
     assert.match(literal, new RegExp('(^|[^\\w])' + k + '($|[^\\w])'), 'the keyword ' + k + ' is in the grammar');
   // the optional parts: gray, titled, with "(optional)" for screen readers
   const opts = dts.flatMap(d => spansOf(d, 'opt'));
@@ -316,11 +316,11 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
     assert.match(o.attrs, /title="optional"/, 'titled optional: ' + o.inner);
     assert.ok(o.inner.startsWith('<span class="sr">(optional) </span>'), '"(optional)" for screen readers: ' + o.inner);
   }
-  assert.deepEqual(opts.map(o => decH(noSr(o.inner))), ['group', '[a b …]', 'label', ': object(a, …) -> object(b, …)', '| cond', '| cond', 'mod {a, …}']);
-  // no meta [ ] or |: the brackets of object and gen and the two "| cond" are literal, and every | is in an optional part
-  assert.equal((lit.match(/\|/g) || []).length, 2);
+  assert.deepEqual(opts.map(o => decH(noSr(o.inner))), ['group', '_{a, …}', '_{a, …}', ': object_{a, …} -> object_{b, …}', '| cond', '| cond', 'mod {a, …}']);
+  // no meta [ ] or |: the | of a further member is literal, the two "| cond" are optional parts (round 4)
+  assert.equal((lit.match(/\|/g) || []).length, 3);
   assert.equal(opts.filter(o => /\|/.test(decH(noSr(o.inner)))).length, 2);
-  assert.equal((lit.match(/\[/g) || []).length, 2);
+  assert.equal((lit.match(/\[/g) || []).length, 0);
   // one colour per field (2026-12-19): every placeholder of the grammar has the class of its field (a and b share
   // one); in a remark, the optional fields of the production are gray (v-opt)
   for (const [w, c] of [...dl.matchAll(/<var class="([^"]+)">([^<]+)<\/var>/g)].map(m => [m[2], m[1]]))
@@ -331,70 +331,105 @@ test('the syntax help: a BNF-like grammar, its optional parts marked, every keyw
 });
 
 test('the syntax help: every form of the grammar parses, with and without its optional parts', () => {
-  const ok = t => assert.doesNotThrow(() => build(t), t);
+  const ok = t => { let r; assert.doesNotThrow(() => { r = build(t); }, t); return r; };
   const no = (t, re) => assert.throws(() => build(t), re, t);
+  const warns = r => r.warnings.map(w => 'line ' + w.lineNo + ': ' + w.text);
   // orbit name dim group: with or without the group; gens with ";"; points shown as sets on sym orbits, else tuples;
   // no "as set" or "as tuple" (removed 2026-12-19)
   const idRule = d => d === 0 ? 'p -> p' : 'D(' + 'xyz'.slice(0, d).split('').join(', ') + ') -> D(' + 'xyz'.slice(0, d).split('').join(', ') + ')';
-  for (const t of ['orbit D 2 as set', 'orbit D 2 sym as tuple']) no(t + '\ngen [] g\n  D(x, y) -> D(x, y)\n', /unknown group/);
+  for (const t of ['orbit D 2 as set', 'orbit D 2 sym as tuple']) no(t + '\ngenerator g =\n  D(x, y) -> D(x, y)\n', /unknown group/);
   for (const [o, style] of [['orbit D 2', 'tuple'], ['orbit D 2 triv', 'tuple'], ['orbit D 2 sym', 'set'], ['orbit D 3 gens 1,2,0', 'tuple'], ['orbit D 3 gens 1,2,0; 1,0,2', 'tuple']]) {
     assert.equal(DSL.parse(o).orbits[0].style, style, o);
-    ok(o + '\ngen [] g\n  ' + idRule(+o.split(' ')[2]) + '\n');
+    ok(o + '\ngenerator g =\n  ' + idRule(+o.split(' ')[2]) + '\n');
   }
   // dim 0: one point, written without parentheses in a rule
-  ok('orbit p 0\ngen []\n  p -> p\n');
-  // object name [a b …] with its members; no object lines: Q, every generator Q → Q, the label g1, g2, … by default
-  const b0 = build('orbit p 1\ngen [a]\n  p(x) -> p(x)\ngen [] f\n  p(x) -> p(x)\n');
+  ok('orbit p 0\ngenerator g1 =\n  p -> p\n');
+  // no object lines: Q, every generator Q → Q
+  const b0 = ok('orbit p 1\ngenerator g1_{a, b} =\n  p(a) -> p(b)\n  p(b) -> p(a)\n  p(x) -> p(x)\ngenerator f =\n  p(x) -> p(x)\n');
   assert.deepEqual(b0.gens.map(g => g.label), ['g1', 'f']); assert.deepEqual(b0.objects.map(o => o.name), ['Q']);
-  ok('orbit p 1\norbit D 2\nobject A\n  D(x, y)\ngen [] g : A -> A\n  D(x, y) -> D(y, x)\n');
-  ok('orbit p 1\norbit D 2\nobject A [a b]\n  p(a)\n  D(a, *)\n  D{b, x} | x != a\ngen [a b] : A(a, b) -> A(a, b)\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
-  ok('orbit p 1\norbit D 2\nobject A [a]\n  D\n  p\ngen [a] g : A(a) -> Q\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
-  ok('orbit p 1\nobject A\n  *\ngen [] g : A -> A\n  p(x) -> p(x)\n');
-  no('orbit p 1\nobject A [a]\n  p(a)\ngen [a] g\n  p(x) -> p(x)\n', /give its type/);
-  no('orbit p 1\nobject A [a]\n  p(a)\ngen [a b] g : A(c) -> A(a)\n  p(x) -> p(x)\n', /must be one of the generator's atoms/);
+  assert.deepEqual(warns(b0), []);
+  // object name_{a, …} = with its members, one per line, the further ones after |; the parameters optional
+  ok('orbit p 1\norbit D 2\nobject A =\n  D(x, y)\ngenerator g : A -> A =\n  D(x, y) -> D(y, x)\n');
+  ok('orbit p 1\norbit D 2\nobject A_{a, b} =\n  p(a)\n  | D(a, *)\n  | D{b, x} | x != a\ngenerator g1_{a, b} : A_{a, b} -> A_{a, b} =\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
+  ok('orbit p 1\norbit D 2\nobject A_{a} =\n  | D(a, x)\n  | p\ngenerator g_{a} : A_{a} -> Q =\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
+  ok('orbit p 1\nobject A =\n  *\ngenerator g : A -> A =\n  p(x) -> p(x)\n');
+  no('orbit p 1\norbit D 2\nobject A =\n  p(x)\n  D(x, y)\n', /start a further member with \|/);
+  no('orbit p 1\nobject A [a]\n  p(a)\n', /write the parameters after _: object A_\{a\} =/);
+  no('orbit p 1\nobject A_{a}\n  p(a)\n', /end the object line with =/);
+  no('orbit p 1\nobject A_{a} =\n  p(a) -> p(a)\n', /a member has no ->/);
+  // the members of an object may meet
+  ok('orbit p 1\nobject A_{a} =\n  p(x)\n  | p(a)\ngenerator g_{a} : A_{a} -> A_{a} =\n  p(x) -> p(x)\n');
+  // parameters beyond the least support: a warning; with none left the object may be named without them
+  const b1 = ok('orbit p 1\nobject A_{a} =\n  p\ngenerator g_{a, b} : A -> A_{b} =\n  p(a) -> p(b)\n');
+  assert.deepEqual(warns(b1), ['line 2: A does not depend on a']);
+  no('orbit p 1\nobject A_{a} =\n  p(a)\ngenerator g_{a} : A -> A_{a} =\n  p(x) -> p(a)\n', /A depends on its parameters: write A_\{…\} with atoms of g/);
+  // generator name_{a, …} : object_{a, …} -> object_{b, …} =: the type needed once there are object lines; the
+  // parameters among the atoms
+  no('orbit p 1\nobject A_{a} =\n  p(a)\ngenerator g_{a} =\n  p(x) -> p(x)\n', /objects are declared, so give g a type/);
+  no('orbit p 1\nobject A_{a} =\n  p(a)\ngenerator g_{a, b} : A_{c} -> A_{a} =\n  p(x) -> p(x)\n', /c is not an atom of g: declare it, as in g_\{a, b, c\}/);
+  no('orbit p 1\ngenerator [a] g =\n  p(x) -> p(x)\n', /write the atoms after the name/);
+  no('orbit p 1\ngen [a] g\n  p(x) -> p(x)\n', /write generator Name_\{a, b\} : Source -> Target =/);
+  no('orbit p 1\ngenerator g_{a}\n  p(x) -> p(x)\n', /end the generator line with =/);
+  no('orbit p 1\ngenerator =\n  p(x) -> p(x)\n', /name the generator/);
+  // atoms beyond the least support of the generator: a warning
+  assert.deepEqual(warns(ok('orbit p 1\ngenerator g_{a, b} =\n  p(a) -> p(a)\n  p(x) -> p(x)\n')), ['line 2: g does not depend on a, b']);
   // member: orbit(t, …) | cond, orbit or *; neither of the last two takes a condition; each variable once
-  no('orbit D 2\nobject A\n  D | x != y\n', /name the entries/);
-  no('orbit D 2\nobject A\n  * | x != y\n', /name the entries/);
-  no('orbit D 2\nobject A\n  D(x, x)\ngen [] g : A -> A\n  D(x, y) -> D(x, y)\n', /repeated variable/);
-  // rule: no * and no variable twice on the left; the right from the atoms and the left's variables
-  no('orbit D 2\ngen [a]\n  D(*, x) -> D(x, a)\n', /instead of \*/);
-  no('orbit D 2\ngen [a]\n  D(x, x) -> D(x, a)\n', /repeated variable/);
-  no('orbit D 2\ngen [a]\n  D(x, y) -> D(x, z)\n', /neither an atom of the generator nor a variable/);
-  ok('orbit D 2\ngen [a]\n  D(a, y) -> D(y, a) | y != a\n  D(x, y) -> D(x, y)\n');
-  // the first rule that applies wins; the rules cover the source and land in the target
-  no('orbit D 2\ngen [a]\n  D(a, y) -> D(y, a)\n', /no rule covers/);
+  no('orbit D 2\nobject A =\n  D | x != y\n', /name the entries/);
+  no('orbit D 2\nobject A =\n  * | x != y\n', /name the entries/);
+  no('orbit D 2\nobject A =\n  D(x, x)\ngenerator g : A -> A =\n  D(x, y) -> D(x, y)\n', /repeated variable/);
+  // rule: orbit(t, …) | cond -> orbit(t, …); no * and no variable twice on the left; the right from the atoms and the
+  // left's variables
+  no('orbit D 2\ngenerator g1_{a} =\n  D(*, x) -> D(x, a)\n', /instead of \*/);
+  no('orbit D 2\ngenerator g1_{a} =\n  D(x, x) -> D(x, a)\n', /repeated variable/);
+  no('orbit D 2\ngenerator g1_{a} =\n  D(x, y) -> D(x, z)\n', /neither an atom of g1 nor a variable/);
+  ok('orbit D 2\ngenerator g1_{a} =\n  D(a, y) | y != a -> D(y, a)\n  D(x, y) -> D(x, y)\n');
+  no('orbit D 2\ngenerator g1_{a} =\n  D(a, y) -> D(y, a) | y != a\n', /put the condition before ->, e.g. "D\(a, y\) \| y != a -> D\(y, a\)"/);
+  no('orbit D 2\ngenerator g1_{a} =\n  | D(a, y) -> D(y, a)\n', /a rule does not start with \|/);
+  no('orbit D 2\ngenerator g1_{a} =\n  D(a, y)\n', /a rule needs ->/);
+  // the first rule that applies wins; a point no rule covers is fixed, and must lie in the target
+  const b2 = ok('orbit D 2\ngenerator g1_{a} =\n  D(a, y) -> D(y, a)\n');
+  assert.deepEqual(warns(b2), ['line 2: no type, so g1 : Q -> Q: everything else in Q is implicitly fixed']);
+  assert.equal(b2.gens[0].m.f.table.size, 3, 'D(a, y), D(x, a), D(x, y) all in the table');
+  ok('orbit D 2\nobject A_{a} =\n  D(a, x)\n  | D(x, a)\ngenerator g1_{a} : A_{a} -> A_{a} =\n  D(a, y) -> D(y, a)\n');
+  no('orbit D 2\nobject A_{a} =\n  D(a, x)\nobject B_{a} =\n  D(x, a)\ngenerator g1_{a} : A_{a} -> B_{a} =\n  D(a, y) | y = a -> D(y, a)\n', /no rule of g1 covers/);
   // cond: each form, the Unicode signs, ~ without mod and with one name, mod {}; precedence: not, and, or, the comma
   for (const c of ['x = a', 'x != a', '(x, y) ~ (a, b) mod {a}', '(x, y) ~ (a, b)', 'x ~ y mod {a, b}', 'x ~ y mod {}', 'not x = a', 'x = a and y = b',
     'x = a or y = b', '(x = a)', 'x = a, y = b', 'x ≠ a', '¬ x = a', 'x = a ∧ y = b', 'x = a ∨ y = b']) assert.doesNotThrow(() => DSL.parseCond(c, 1), c);
   assert.equal(P('not x = a and y = b or z = c, u = v'), 'and[or[and[¬x=a ; y=b] ; z=c] ; u=v]');
   assert.throws(() => DSL.parseCond('x = a | y = b', 1), /write "or"/);
-  no('orbit D 2\nobject A [a]\n  D(x, y) | z = a\n', /unknown name "z"/);
-  // # comment; indentation is free; reserved: Q, ⊥₁, ⊥₂, …, — and the words and, or, not, mod
-  ok('# c\norbit D 2   # pairs\ngen [a]\nD(x, y) -> D(y, x)   # swap\n');
-  no('orbit ⊥₁ 1\ngen []\n  ⊥₁(x) -> ⊥₁(x)\n', /reserved/);
-  no('orbit — 1\ngen []\n  —(x) -> —(x)\n', /reserved/);
-  no('orbit p 1\nobject Q\n  p(x)\n', /cannot be redeclared/);
-  for (const w of ['and', 'or', 'not', 'mod']) no('orbit p 1\ngen [' + w + ']\n  p(x) -> p(x)\n', /reserved/);
+  no('orbit D 2\nobject A_{a} =\n  D(x, y) | z = a\n', /unknown name "z"/);
+  // # comment; indentation is free; names have no _ or - (CamelCase), and no LaTeX command; reserved: Q, ⊥₁, ⊥₂, …,
+  // — and the words orbit, object, generator, and, or, not, mod
+  ok('# c\norbit D 2   # pairs\ngenerator g1_{a} =\nD(x, y) -> D(y, x)   # swap\n');
+  no('orbit foo_bar 1\ngenerator g =\n  foo_bar(x) -> foo_bar(x)\n', /names have no _ or - \(write CamelCase, e.g. fooBar\)/);
+  no('orbit foo-bar 1\ngenerator g =\n  foo(x) -> foo(x)\n', /names have no _ or -/);
+  no('orbit \\bot 0\ngenerator g =\n  ⊥ -> ⊥\n', /a LaTeX command is typed in the box/);
+  no('orbit ⊥₁ 1\ngenerator g1 =\n  ⊥₁(x) -> ⊥₁(x)\n', /reserved/);
+  no('orbit — 1\ngenerator g1 =\n  —(x) -> —(x)\n', /reserved/);
+  no('orbit p 1\nobject Q =\n  p(x)\n', /cannot be redeclared/);
+  for (const w of ['and', 'or', 'not', 'mod']) no('orbit p 1\ngenerator g_{' + w + '} =\n  p(x) -> p(x)\n', /reserved/);
+  for (const w of ['orbit', 'object', 'generator']) no('orbit p 1\ngenerator g_{' + w + '} =\n  p(x) -> p(x)\n', /starts a line and cannot be a name/);
 });
 
 test('the syntax help\'s example parses, means what its comments say and gives 8 orbits', () => {
   const { sx } = syntaxHelp();
   const pre = decH(sx.match(/<pre class="syntax">([\s\S]*?)<\/pre>/)[1]);
-  // fixer round 2 (F2): every line of the example fits the box at 400 px: 39 characters of 7.5 px in its 297 px
-  // (ui-smoke measures it)
-  for (const l of pre.split('\n')) assert.ok([...l].length <= 39, 'an example line of at most 39 characters: ' + l);
-  // the pre block builds; its object is {p(a), p(b)} ∪ {D(a, y) : y ≠ a}, as in the old syntax
+  // every line of the example fits the help's box at 700 and 1280 px, which ui-smoke measures (at 400 px the
+  // example scrolls sideways in its own box: the generator line is 47 characters)
+  for (const l of pre.split('\n')) assert.ok([...l].length <= 50, 'an example line of at most 50 characters: ' + l);
+  // the pre block builds, with no warning; its object is {Atom(a), Atom(b)} ∪ {Pair(a, y) : y ≠ a}
   const b = build(pre);
-  const oldPre = pre.replace('p(x) | x = a or x = b', 'p(a)\n  p(b)').replace('D(x, y) | (x, y) ~ (a, b) mod {a}', 'D(a, y)');
-  assert.notEqual(oldPre, pre);
-  assert.deepEqual(tablesOf(b), tablesOf(build(oldPre)), 'the help\'s example means what its comments say');
-  // the commented lines under "more conditions", in the template of §2.3
+  assert.deepEqual(b.warnings, []);
+  const plain = pre.replace('Atom(x) | x = a or x = b', 'Atom(a)\n  | Atom(b)').replace('Pair(x, y) | (x, y) ~ (a, b) mod {a}', 'Pair(a, y)');
+  assert.notEqual(plain, pre);
+  assert.deepEqual(tablesOf(b), tablesOf(build(plain)), 'the help\'s example means what its comments say');
+  // the commented lines under "more conditions": members, or a rule (with its condition before ->)
   const more = pre.split('\n').slice(pre.split('\n').findIndex(l => /^# more conditions/.test(l)) + 1).filter(l => /^#\s+\S/.test(l)).map(l => l.replace(/^#\s+/, ''));
   assert.equal(more.length, 3);
   for (const line of more) {
     const t = line.includes('->')
-      ? `orbit D 2\nobject A [a b]\n  D(x, y)\ngen [a b] t : A(a, b) -> A(a, b)\n  ${line}\n  D(x, y) -> D(x, y)\n`
-      : `orbit D 2\nobject A [a b]\n  ${line}\n  D(x, y)\ngen [a b] t : A(a, b) -> A(a, b)\n  D(x, y) -> D(x, y)\n`;
+      ? `orbit Pair 2\nobject A_{a, b} =\n  Pair(x, y)\ngenerator t_{a, b} : A_{a, b} -> A_{a, b} =\n  ${line}\n  Pair(x, y) -> Pair(x, y)\n`
+      : `orbit Pair 2\nobject A_{a, b} =\n  ${line}\n  | Pair(x, y)\ngenerator t_{a, b} : A_{a, b} -> A_{a, b} =\n  Pair(x, y) -> Pair(x, y)\n`;
     assert.doesNotThrow(() => build(t), line);
   }
   // the page's naive saturation closes it with 8 orbits
@@ -402,6 +437,4 @@ test('the syntax help\'s example parses, means what its comments say and gives 8
   const it = Naive.run(ctx, ctx.input, { ms: 20000, limits: { memory: 200 } });
   let x; for (;;) { x = it.next(); if (x.done) break; }
   assert.equal(x.value.kind, 'closed'); assert.equal(x.value.orbits, 8);
-  // the parser still reads max-time N (old definitions load; the page ignores it)
-  assert.equal(build('max-time 60\norbit D 2 sym\ngen [] g\n  D(x, y) -> D(x, y)\n').opts.stepSeconds, 60);
 });

@@ -10,6 +10,8 @@
 //   5. progress on the shifter: events at most 500 ms apart (from the start and to the end too); the level rows
 //   6. the worker protocol through a stub self: stop, paused, no progress after it, resume, done; the posted
 //      certificate has its rows inline
+//   7. the calculator (round 4): every record's word typed back lands in its record; random words equal their
+//      record's word renamed; its errors; the worker's orbits, rows and eval after done, none after a limit
 // Limits are modest (memory 200 MB estimated; deadlines of a few seconds). Run:
 //   NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/naive.test.mjs
 import test from 'node:test';
@@ -207,4 +209,90 @@ test('6. the worker protocol: start, stop (paused at once, then silence), resume
   assert.ok(typeof ci.x === 'string' && Array.isArray(ci.A), JSON.stringify({ x: ci.x, A: ci.A }));
   assert.ok(r.checks.recheck.ok && r.checks.concrete.ok);
   if (r.also) assert.ok(typeof r.also.x === 'string' && Array.isArray(r.also.A));
+});
+
+// 7. the calculator (round 4): after a run that closes, every record's word, typed back, lands in its own record with
+// the same rows; a word and the record's word renamed into its atoms (shown as equal) have the same rows; the errors
+// of a word; through the worker: orbits, rows and eval after done
+const USER = `orbit UPair 2 triv
+orbit Atom 1
+orbit T 0
+object X_{a} =
+  UPair(x, y)
+  | Atom(x)
+  | T
+generator s_{a} : X_{a} -> X_{a} =
+  UPair(x, y) -> UPair(y, x)
+generator e_{b, c} : X -> X =
+  T -> UPair(b, c)
+generator p_{a} : X -> X =
+  Atom(x) | x != a -> UPair(a, x)
+`;
+test('7. the calculator: records typed back, a word equal to its record\'s word, the errors, the worker\'s orbits, rows and eval', async () => {
+  const keepRun = dsl => {
+    const ctx = E.makeCtx(DSL.build(DSL.parse(dsl)), { dsl, limits: LIM });
+    const keep = {};
+    const it = Naive.run(ctx, ctx.input, { ms: 30000, limits: LIM, keep });
+    let x; for (;;) { x = it.next(); if (x.done) break; }
+    return { r: x.value, calc: Naive.calculator(ctx, keep.store, ctx.input) };
+  };
+  const texts = [['user', USER], ...['const', 'h', 'gabc', 'sec4', 'se', 'binom', 'nonstrong'].map(id => [id, Examples.find(e => e.id === id).dsl])];
+  for (const [id, dsl] of texts) {
+    const { r, calc } = keepRun(dsl);
+    assert.equal(r.kind, 'closed', id);
+    const L = calc.list(1000);
+    assert.equal(L.total, r.orbits, id);
+    assert.deepEqual(L.list.map(x => x.id), [...Array(r.orbits).keys()], id);
+    for (const x of L.list) {
+      assert.equal(x.level, x.word ? x.word.split(' ').length : 0, id + ' #' + x.id + ': the level is the word\'s length');
+      if (!x.word) continue;
+      const o = calc.evalWord(x.word);
+      assert.equal(o.rec && o.rec.id, x.id, id + ': ' + x.word + ' lands in its record');
+      assert.deepEqual(o.rows, calc.rowsOf(x.id), id + ': ' + x.word + ' has its record\'s rows');
+    }
+  }
+  // the user's example: random words over a, b, c, d; each equals its record's word renamed (the same rows)
+  const { calc } = keepRun(USER);
+  const rnd = (s => () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648)(7);
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const atoms = ['a', 'b', 'c', 'd'];
+  for (let i = 0; i < 150; i++) {
+    const n = 1 + Math.floor(rnd() * 7);
+    const w = Array.from({ length: n }, () => { const g = pick(['s', 'e', 'p', 's', 'p']); if (g === 'e') { const b = pick(atoms); return 'e_{' + b + ', ' + pick(atoms.filter(x => x !== b)) + '}'; } return rnd() < .3 ? g : g + '_{' + pick(atoms) + '}'; }).join(' ');
+    const o = calc.evalWord(w);
+    assert.ok(o.rec, w + ': found');
+    if (o.rec.word) assert.deepEqual(calc.evalWord(o.rec.word).rows, o.rows, w + ' = ' + o.rec.word);
+    else assert.ok(o.rows.every(x => x.same), w + ' = id');
+  }
+  assert.equal(calc.evalWord('s s').rec.word, '');
+  assert.equal(calc.evalWord('e s').rec.word.replace(/s_\{\w+\}/, 's_{·}'), 's_{·} e_{c,b}');
+  for (const [w, re] of [['', /type a word, e\.g\. s e/], ['q', /"q" is not a generator \(s, e, p\)/], ['s_{a, b}', /s has 1 atom: write s_\{a\}/],
+    ['e_{a, a}', /must be distinct/], ['s_', /write the atoms as s_\{a\}/], ['s_{a(}', /not an atom name/]]) assert.throws(() => calc.evalWord(w), re, w);
+  // a category: a letter whose source is not the target so far
+  const { calc: cg } = keepRun(Examples.find(e => e.id === 'gabc').dsl);
+  assert.throws(() => cg.evalWord('g g'), /ends in .* and g_\{a,b,c\} starts in/);
+  // the worker: after done, orbits (the list, its total and the generators' names), rows, eval; a new start forgets them
+  const v = stub();
+  v.send({ cmd: 'start', dsl: Examples.find(e => e.id === 'se').dsl });
+  assert.ok(await until(() => v.out.some(m => m.type === 'done' || m.type === 'error'), 10000));
+  v.send({ cmd: 'orbits' });
+  const ob = v.out.find(m => m.type === 'orbits');
+  assert.ok(ob, 'orbits posted');
+  assert.equal(ob.total, 4); assert.deepEqual(ob.names, ['s', 'e']);
+  assert.deepEqual(ob.list.map(x => [x.word, x.level, x.src, x.tgt]), [['', 0, 'Q', 'Q'], ['s', 1, 'Q', 'Q'], ['e_{b,c}', 1, 'Q', 'Q'], ['s e_{b,c}', 2, 'Q', 'Q']]);
+  v.send({ cmd: 'rows', id: 3 });
+  const rw = v.out.find(m => m.type === 'rows');
+  assert.ok(rw && rw.id === 3 && rw.rows.some(x => x.k === '⊤' && x.v === 'Pair(b, c)'), JSON.stringify(rw));
+  v.send({ cmd: 'eval', word: 'e s e', seq: 7 });
+  const ev = v.out.find(m => m.type === 'eval');
+  assert.ok(ev && ev.seq === 7 && !ev.error && ev.r.rec.id === 3 && ev.r.word === 'e_{b,c} s e_{b,c}' && ev.r.rec.word === 's e_{c,b}', JSON.stringify(ev));
+  v.send({ cmd: 'eval', word: 'x', seq: 8 });
+  assert.match(v.out.filter(m => m.type === 'eval').pop().error, /"x" is not a generator/);
+  // a run that ends at a limit keeps nothing
+  const u = stub();
+  u.send({ cmd: 'start', dsl: Examples.find(e => e.id === 'shifter').dsl, limits: { storeRecords: 100 } });
+  assert.ok(await until(() => u.out.some(m => m.type === 'done' || m.type === 'error'), 20000));
+  assert.equal(u.out.find(m => m.type === 'done').r.kind, 'open');
+  u.send({ cmd: 'eval', word: 'q', seq: 1 });
+  assert.equal(u.out.filter(m => m.type === 'eval').pop().error, 'no run to look in');
 });

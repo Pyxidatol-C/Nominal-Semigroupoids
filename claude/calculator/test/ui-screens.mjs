@@ -93,7 +93,7 @@ try {
           expectNaive = ['trap', 'leak'];
           if (!(await p.eval(`document.getElementById('satPanel').classList.contains('stale')`))) fail(state + ' ' + w + ': not marked stale');
         } else if (state === 'error') {
-          await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'gen [a] f\\n  p(a) -> p(a)\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+          await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'generator f_{a} =\\n  p(a) -> p(a)\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
           await run();
           expectNaive = 'error';
         } else if (state === 'cleared') {
@@ -108,7 +108,7 @@ try {
       } catch (e) { fail(state + ' ' + w + ': ' + e.message.split('\n')[0]); }
       await sleep(250);
       const st = await p.eval(`({ naive: document.getElementById('satPanel').dataset.state, hidden: document.getElementById('satPanel').hidden, chip: document.getElementById('satChip').textContent, stat: document.getElementById('satStat').textContent, panels: document.querySelectorAll('.panel.naive').length,
-        details: document.querySelectorAll('#satPanel details:not(.rep)').length, levels: !document.getElementById('satMore').hidden })`);
+        details: document.querySelectorAll('#satPanel details:not(.rep):not(#calcList)').length, levels: !document.getElementById('satMore').hidden })`);
       if (fixture && !st.hidden) fail(state + ' ' + w + ': the naive panel shows on a fixture build');
       if (!fixture && expectNaive && ![].concat(expectNaive).includes(st.naive)) fail(state + ' ' + w + ': the panel in state ' + st.naive + ', expected ' + expectNaive, st);
       if (st.panels !== 1) fail(state + ' ' + w + ': ' + st.panels + ' naive panels, expected 1', st);

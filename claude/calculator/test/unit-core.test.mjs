@@ -29,7 +29,7 @@ const userOrbits = NS.orbits.filter(o => !o.bot && !o.undef);
 
 // ------------------------------------------------------------ partial tables
 test('partial tables: evalAt throws on an absent row, evalOrUndef gives —, mk asserts totality (E13)', () => {
-  const b = DSL.build(DSL.parse('orbit p 1\nobject A [a]\n  p(x) | x != a\ngen [a b] t : A(a) -> A(b)\n  p(b) -> p(a)\n  p(x) -> p(x)\n'));
+  const b = DSL.build(DSL.parse('orbit p 1\nobject A_{a} =\n  p(x) | x != a\ngenerator t_{a, b} : A_{a} -> A_{b} =\n  p(b) -> p(a)\n  p(x) -> p(x)\n'));
   const sp = b.space;
   const W = C.objLast(b.objects[0].obj);           // 𝔸 ∖ {a}, a = atom 1
   assert.throws(() => C.evalAt(sp, W, 0, [1]), /no row/, 'p(a) lies outside 𝔸 ∖ {a}');
@@ -124,7 +124,7 @@ test('refineKeys against brute enumeration over V ∪ extra', () => {
 
 // ------------------------------------------------------------ Canon2 exactness
 test('Canon2: 𝔸 ∖ {a_1..a_8} has 8! automorphisms (not strong)', () => {
-  const sp = DSL.build(DSL.parse('orbit p 1\nobject A [a b c d e f g h]\n  p(x) | x != a, x != b, x != c, x != d, x != e, x != f, x != g, x != h\ngen [a b c d e f g h] id : A(a,b,c,d,e,f,g,h) -> A(a,b,c,d,e,f,g,h)\n  p(x) -> p(x)\n')).space;
+  const sp = DSL.build(DSL.parse('orbit p 1\nobject A_{a, b, c, d, e, f, g, h} =\n  p(x) | x != a, x != b, x != c, x != d, x != e, x != f, x != g, x != h\ngenerator id_{a, b, c, d, e, f, g, h} : A_{a, b, c, d, e, f, g, h} -> A_{a, b, c, d, e, f, g, h} =\n  p(x) -> p(x)\n')).space;
   const W = C.setFromPred(sp, [1, 2, 3, 4, 5, 6, 7, 8], k => k.o === 0 && k.t[0] < 0);
   const aut = K.automorphisms(sp, 8, [W], []);
   assert.equal(aut.length, 40320);

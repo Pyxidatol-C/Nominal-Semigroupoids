@@ -3,22 +3,22 @@ orbit p 2
 orbit q 1
 orbit r 1
 
-object A
+object A =
   p(x, y)
-  r(x)
-object B [a]
+  | r(x)
+object B_{a} =
   p(a, x) | x != a
-  p(x, a) | x != a
-  q(x) | x != a
-  r(x) | x != a
-object C [a]
+  | p(x, a) | x != a
+  | q(x) | x != a
+  | r(x) | x != a
+object C_{a} =
   p(a, x) | x != a
-  q(a)
-  q(x) | x != a
-  r(a)
-  r(x) | x != a
+  | q(a)
+  | q(x) | x != a
+  | r(a)
+  | r(x) | x != a
 
-gen [a b] g1 : B(a) -> B(b)
+generator g1_{a, b} : B_{a} -> B_{b} =
   p(a, b) -> q(a)
   p(b, a) -> r(a)
   p(a, x) -> q(x)
@@ -28,7 +28,7 @@ gen [a b] g1 : B(a) -> B(b)
   q(x) -> q(x)
   r(x) -> p(a, b)
 
-gen [a b c] g2 : B(b) -> B(b)
+generator g2_{a, b, c} : B_{b} -> B_{b} =
   p(a, b) -> p(a, b)
   p(b, a) -> p(a, b)
   p(b, c) -> q(a)
@@ -42,7 +42,7 @@ gen [a b c] g2 : B(b) -> B(b)
   q(x) -> p(b, x)
   r(x) -> q(x)
 
-gen [a b c] g3 : C(a) -> C(a)
+generator g3_{a, b, c} : C_{a} -> C_{a} =
   p(a, b) -> p(a, b)
   p(a, c) -> p(a, c)
   p(a, x) -> q(x)

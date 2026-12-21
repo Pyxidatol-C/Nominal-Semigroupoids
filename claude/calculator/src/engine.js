@@ -77,7 +77,7 @@ const Engine = (() => {
     const limits = Object.assign({}, LIMITS, opts.limits || {});
     const space = built.space;
     const R = O.makeRegistry(space, { canonLimit: limits.canon });
-    const warnings = (built.warnings || []).slice();
+    const warnings = (built.warnings || []).map(w => typeof w === 'string' ? w : 'line ' + w.lineNo + ': ' + w.text);
     // declared objects first (their names), then the generators, one per orbit
     for (const o of built.objects) O.typeOf(R, { shape: 'base', W: C.objLast(o.obj), decl: { name: o.name, ids: o.ids, params: o.params } });
     const gens = [], seen = new Map();

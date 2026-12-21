@@ -77,10 +77,35 @@ export function slowLookup(S, letters) {
   return { ok: !!rec, rec, key: cn.key };
 }
 
+// the frozen oracle reads only the old syntax (before spec/round4.md): a definition in the new syntax, line by line
+// (gen [a b] g : A(a) -> B(b); object A [a]; members without the leading |; the condition after the target).
+// Enough for the library and the random draws: it needs every rule written out (no fixed points left to the default)
+// and every type with its parameters.
+export function toOldSyntax(text) {
+  const sub = s => { const m = s.trim().match(/^([^\s_{}]+)\s*(?:_\s*\{([^{}]*)\})?$/); if (!m) throw new Error('toOldSyntax: ' + s); return { name: m[1], args: m[2] ? m[2].split(/[\s,]+/).filter(Boolean) : [] }; };
+  const ty = s => { const t = sub(s); return t.name + (t.args.length ? '(' + t.args.join(', ') + ')' : ''); };
+  let block = null;
+  return text.split('\n').map(raw => {
+    const k = raw.indexOf('#'), code = (k < 0 ? raw : raw.slice(0, k)).trim();
+    if (!code) return raw;
+    let m;
+    if (/^orbit\s/.test(code)) { block = null; return code; }
+    if ((m = code.match(/^object\s+(.*?)\s*=$/))) { block = 'object'; const h = sub(m[1]); return 'object ' + h.name + (h.args.length ? ' [' + h.args.join(' ') + ']' : ''); }
+    if ((m = code.match(/^generator\s+(.*?)\s*=$/))) {
+      block = 'gen';
+      const ci = m[1].indexOf(':'), h = sub(ci < 0 ? m[1] : m[1].slice(0, ci));
+      const typing = ci < 0 ? '' : ' : ' + m[1].slice(ci + 1).split('->').map(ty).join(' -> ');
+      return 'gen [' + h.args.join(' ') + '] ' + h.name + typing;
+    }
+    if (block === 'object') return '  ' + code.replace(/^\|\s*/, '');
+    const ai = code.indexOf('->'), left = code.slice(0, ai), right = code.slice(ai + 2).trim(), bi = left.indexOf('|');
+    return '  ' + (bi < 0 ? left.trim() : left.slice(0, bi).trim()) + ' -> ' + right + (bi < 0 ? '' : ' | ' + left.slice(bi + 1).trim());
+  }).join('\n');
+}
 export function slowRun(dsl, limits) {
   const L = Object.assign({}, SLOW_LIMITS, limits || {});
   const t0 = Date.now();
-  const built = OD.build(OD.parse(dsl));
+  const built = OD.build(OD.parse(toOldSyntax(dsl)));
   const ctx = OE.makeCtx(built);
   const run = { depth: 0 };
   const cat = OE.inputCat(ctx, run);

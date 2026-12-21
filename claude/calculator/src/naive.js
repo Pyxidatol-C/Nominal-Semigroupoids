@@ -16,7 +16,8 @@
 //                        placement and inside each test) and {ev:'level', row} at the
 //                        end of each level.
 //    trapSearch(R, m, tk)   Nom.isTrapSearch as a generator, ticking per (A, x)
-//    workerMain(self)    start / stop / resume (the page's naive worker)
+//    calculator(ctx, store, G)  after a run: a word of the declared generators composed, and its orbit's record
+//    workerMain(self)    start / stop / resume, then orbits / rows / eval (the page's naive worker)
 //
 //  G is any generating set (the page passes ctx.input): words are over G and are
 //  expanded to the input only for the checks and the display.
@@ -75,6 +76,7 @@ const Naive = (() => {
     let spent = 0, seg = Date.now(), lastTick = Date.now();
     const computeMs = () => spent + (Date.now() - seg);
     const store = O.mkStore('⟨' + (G.label || 'Σ') + '⟩');
+    if (opts.keep) opts.keep.store = store;   // the calculator's, after the run
     const levels = [];
     let level = 0, levelNew = 0, tests = 0, levelTests = 0, testMs = 0, compositions = 0;
     const prog = () => {
@@ -147,7 +149,7 @@ const Naive = (() => {
       for (const X of N.objectsOf(R, G)) {
         const cn = O.normM(R, O.identity(R, X));
         if (store.index.has(cn.key)) continue;
-        const rec = O.addNormalized(R, store, O.identity(R, X), cn, {});
+        const rec = O.addNormalized(R, store, O.identity(R, X), cn, { level: 0 });
         rec.word = [];
         charge(rec);
       }
@@ -168,7 +170,7 @@ const Naive = (() => {
             if (store.index.has(cn.key)) continue;
             const word = O.joinWords(rec.word, rec.k, [O.letterOf(gen)], phi);
             if (word.length > L.wordLetters) throw openStop(`not finished within the limit: a word of more than ${L.wordLetters} letters`);
-            const r = O.addNormalized(R, store, h, cn, {});
+            const r = O.addNormalized(R, store, h, cn, { level: n });
             r.word = O.renameWord(word, r.mp, r.k);
             charge(r);
             next.push(r); levelNew = next.length;
@@ -195,11 +197,88 @@ const Naive = (() => {
     }
   }
 
+  // ------------------------------------------------------------ the calculator (round 4)
+  // After a run, its store (every orbit found, with its level and word). A word of the declared generators is
+  // composed left to right, the first letter applied first; a letter is a generator's name (g#2 for the second of two
+  // declared under one name), alone (its declared atoms) or with atoms, as in g_{b, c}. The composite is a morphism
+  // in the atoms named; its orbit's record has a word w, renamed into these atoms: the composite equals it, letter
+  // for letter, so every word is one of the words of the store, renamed (saturation).
+  const ATOM = /^[^\s{}_,()#|:;=]+$/u;
+  function calculator(ctx, store, G) {
+    const R = ctx.R, B = ctx.built, S = lazySerial(), ROWS = 200;
+    const an = a => E.atomLabel(ctx, a);
+    const count = new Map(), seen = new Map();
+    for (const g of B.gens) count.set(g.label, (count.get(g.label) || 0) + 1);
+    // the declared generators, as makeCtx names them; their morphisms in the declared atoms (before any merging)
+    const letters = B.gens.map(g => {
+      const nth = (seen.get(g.label) || 0) + 1; seen.set(g.label, nth);
+      const src = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.src) }), tgt = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.tgt) });
+      return { name: count.get(g.label) > 1 ? g.label + '#' + nth : g.label, m: O.mk(R, g.m.f, src, tgt), declared: g.declared.slice(), ids: g.declared.map(n => B.atomNames.indexOf(n) + 1) };
+    });
+    const labels = () => { E.atomLabels(ctx, 1); return ctx.labels; };
+    // an atom by its name: a declared atom, an atom already shown, or a new one
+    function atomOf(name) {
+      const L = labels(), i = L.list.indexOf(name);
+      if (i >= 0) return i + 1;
+      L.list.push(name); L.used.add(name);
+      return L.list.length;
+    }
+    const objName = ref => S.objName(ctx, ref);
+    const wordStr = w => { if (!w.length) return ''; const x = S.inputWord(ctx, w, G); return x.full !== undefined ? x.full : x.head + ' …'; };
+    const recInfo = r => ({ id: r.id, level: r.level, word: wordStr(r.word), src: objName(r.m.src), tgt: objName(r.m.tgt), supp: r.m.gsupp.map(an) });
+    function list(cap) { return { total: store.reps.length, list: store.reps.slice(0, cap || 300).map(recInfo) }; }
+    function rowsOf(id) { const r = store.reps[id]; return r ? S.rows(ctx, r.m, ROWS) : []; }
+    function evalWord(text) {
+      const s = String(text == null ? '' : text).trim();
+      if (!s) throw new Error('type a word, e.g. ' + letters.slice(0, 2).map(l => l.name).join(' '));
+      const re = /([^\s_{}]+)(?:_\{([^}]*)\})?\s*/y;
+      const names = () => letters.map(l => l.name).join(', ');
+      let M = null, at = 0;
+      const shown = [];
+      while (at < s.length) {
+        re.lastIndex = at;
+        const m = re.exec(s);
+        if (!m) throw new Error(s[at] === '_' ? 'write the atoms as ' + (shown.length ? 'g' : s.slice(0, at).trim().split(/\s+/).pop() || 'g') + '_{a, b}' : 'cannot read "' + s.slice(at) + '"');
+        at = re.lastIndex;
+        const L = letters.find(l => l.name === m[1]);
+        if (!L) throw new Error('"' + m[1] + '" is not a generator (' + names() + ')');
+        if (s[at] === '_') throw new Error('write the atoms as ' + L.name + '_{' + L.declared.join(', ') + '}');
+        const args = m[2] === undefined ? L.declared.slice() : m[2].split(',').map(x => x.trim()).filter(Boolean);
+        if (args.length !== L.declared.length)
+          throw new Error(L.declared.length ? L.name + ' has ' + L.declared.length + (L.declared.length === 1 ? ' atom' : ' atoms') + ': write ' + L.name + '_{' + L.declared.join(', ') + '}' : L.name + ' has no atoms: write ' + L.name + ' alone');
+        for (const x of args) if (!ATOM.test(x)) throw new Error('"' + x + '" is not an atom name');
+        if (new Set(args).size !== args.length) throw new Error('the atoms of ' + L.name + '_{' + args.join(', ') + '} must be distinct');
+        const ids = args.map(atomOf);
+        const mp = new Map(L.m.U.map(a => { const j = L.ids.indexOf(a); if (j < 0) throw new Error('internal: an atom of ' + L.name + ' is not declared'); return [a, ids[j]]; }));
+        const Lm = O.renameM(R, L.m, mp);
+        const str = L.name + (args.length ? '_{' + args.join(',') + '}' : '');
+        if (M) {
+          const h = O.composeM(R, M, Lm);
+          if (!h) throw new Error(shown.join(' ') + ' ends in ' + objName(M.tgt) + ', and ' + str + ' starts in ' + objName(Lm.src));
+          M = h;
+        } else M = Lm;
+        shown.push(str);
+      }
+      const out = { word: shown.join(' '), src: objName(M.src), tgt: objName(M.tgt), supp: M.gsupp.map(an), rows: S.rows(ctx, M, ROWS), orbits: store.reps.length, rec: null };
+      const f = O.lookup(R, store, M);
+      if (f) {
+        // the record's word renamed into the atoms of M (its other atoms fresh, after every atom named so far)
+        const inv = new Map([...f.mp].map(([a, c]) => [c, a]));
+        const w = O.renameWord(f.rec.word, inv, Math.max(labels().list.length, O.uniqSorted([...M.U]).pop() || 0));
+        out.rec = { id: f.rec.id, level: f.rec.level, word: wordStr(w) };
+      }
+      return out;
+    }
+    return { list, rowsOf, evalWord, names: letters.map(l => l.name) };
+  }
+
   // ------------------------------------------------------------ the worker
   // {cmd:'start', dsl, limits?} · {cmd:'stop'} · {cmd:'resume'}  →  started, progress, level, paused, done, error
+  //   after a run that ends at its answer (orbit-finite, a trap or a leak): {cmd:'orbits', cap?} → orbits,
+  //   {cmd:'rows', id} → rows, {cmd:'eval', word, seq} → eval (the calculator)
   function workerMain(self) {
     const post = m => self.postMessage(m);
-    let ctx = null, it = null, G = null, running = false, finished = false, timer = null, live = {}, dsl = '';
+    let ctx = null, it = null, G = null, running = false, finished = false, timer = null, live = {}, dsl = '', keep = {}, calc = null;
     const clear = () => { if (timer) clearTimeout(timer); timer = null; };
     function serialise(r) {
       const S = lazySerial();
@@ -230,7 +309,9 @@ const Naive = (() => {
           if (r.done) {
             finished = true; running = false;
             post({ type: 'done', r: serialise(r.value) });
-            ctx = null; it = null;
+            // the store stays for the calculator once the run has its answer (not after a limit: free it)
+            if (keep.store && ['closed', 'trap', 'leak'].includes(r.value.kind)) calc = calculator(ctx, keep.store, G);
+            ctx = null; it = null; keep = {};
             return;
           }
           const e = r.value;
@@ -246,14 +327,14 @@ const Naive = (() => {
       const m = e.data || {};
       try {
         if (m.cmd === 'start') {
-          clear(); finished = false; running = false; live = {};
+          clear(); finished = false; running = false; live = {}; keep = {}; calc = null;
           dsl = String(m.dsl || '');
           const D = lazyDSL();
           const built = D.build(D.parse(dsl));
           const lim = Object.assign({}, LIMITS, m.limits || {});
           ctx = E.makeCtx(built, { dsl, limits: { memory: lim.memory, storeRecords: lim.storeRecords, wordLetters: lim.wordLetters } });
           G = ctx.input;
-          it = run(ctx, G, { limits: lim, live });
+          it = run(ctx, G, { limits: lim, live, keep });
           post({ type: 'started', info: { gens: G.gens.length, objects: N.objectsOf(ctx.R, G).length } });
           running = true;
           timer = setTimeout(loop, 0);
@@ -262,11 +343,22 @@ const Naive = (() => {
           post({ type: 'paused', p: Object.assign({}, live) });
         } else if (m.cmd === 'resume') {
           if (it && !finished && !running) { running = true; timer = setTimeout(loop, 0); }
+        } else if (m.cmd === 'orbits') {
+          if (calc) post(Object.assign({ type: 'orbits', names: calc.names }, calc.list(m.cap)));
+        } else if (m.cmd === 'rows') {
+          if (calc) post({ type: 'rows', id: m.id, rows: calc.rowsOf(m.id) });
+        } else if (m.cmd === 'eval') {
+          if (!calc) post({ type: 'eval', seq: m.seq, error: 'no run to look in' });
+          else {
+            let r = null, error = null;
+            try { r = calc.evalWord(m.word); } catch (err) { error = String((err && err.message) || err); }
+            post({ type: 'eval', seq: m.seq, r, error });
+          }
         }
       } catch (err) { finished = true; running = false; post({ type: 'error', message: String((err && err.message) || err) }); }
     };
   }
 
-  return { run, trapSearch, workerMain, LIMITS };
+  return { run, trapSearch, calculator, workerMain, LIMITS };
 })();
 if (typeof module !== 'undefined') module.exports = Naive;

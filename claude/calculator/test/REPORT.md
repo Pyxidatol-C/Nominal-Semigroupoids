@@ -124,6 +124,22 @@ The user asked for the page to be called "How many orbits?", for the chip to say
 
 No Chrome or node process was left running.
 
+## Round 4: the new syntax, the typing aids and the calculator (spec/round4.md; 2026-12-21)
+
+The syntax is `generator g_{a} : X_{a} -> X_{a} =`, with conditions before `->` and uncovered points fixed. The box adds the typing aids and marks warnings and errors on the line numbers. After an answer, a calculator sits under the levels. Screens and scripts of my own checks: /private/tmp/claude-501/s/759148429776/scratchpad/calc/ (ui.mjs types the user's example with real key events).
+
+| command | result |
+| --- | --- |
+| `node build.mjs` | engine build, 349,288 bytes; 11 worker blocks; lint ok. index.html is a copy |
+| the 9 unit files, one at a time | **78 tests, 78 pass**: unit-core 6, unit-nominal 9, unit-concrete 4, unit-conditions 8, unit-random 2, regress-fixer 10, verify-serial 8, naive 6 (58 s; test 7 is the calculator's), examples 20 |
+| `node test/ui-smoke.mjs --out <abs path>` (fixture build) | **57 passed, 0 failed** |
+| `node test/ui-engine.mjs --out <abs path>` | **65 passed, 0 failed** (the calculator after every answer; `e s e` on se) |
+| `node test/ui-screens.mjs --out <abs path>` (all widths, themes and states) | **108 screenshots, 0 failures**, with the hot round trip |
+
+The converted library gives the same tables as the old parser on the 15 examples, the 7 test inputs, 239 random draws and the 55 fixture cases. `toOldSyntax` (test/slow.mjs) round-trips 215 texts.
+
+No Chrome or node process was left running.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

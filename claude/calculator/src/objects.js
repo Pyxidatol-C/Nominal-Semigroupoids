@@ -128,9 +128,10 @@ const Obj = (() => {
     const T = ref.T;
     const an = a => C.atomName(a, names);
     if (T.shape === 'base') {
-      // a parameter outside the least support of the set (the set does not depend on it) prints as _
-      if (T.decl) { const ps = T.decl.params.map(i => i === undefined ? '_' : an(ref.args[i - 1])); return T.decl.name + (ps.length ? '(' + ps.join(',') + ')' : ''); }
-      return 'O' + T.id + (ref.args.length ? '(' + ref.args.map(an).join(',') + ')' : '');
+      // as in the input, Name_{a,b}; a parameter outside the least support of the set (the set does not depend on it)
+      // prints as ·, and with none inside it the name stands alone
+      if (T.decl) { const ps = T.decl.params.map(i => i === undefined ? '·' : an(ref.args[i - 1])); return T.decl.name + (ps.some(p => p !== '·') ? '_{' + ps.join(',') + '}' : ''); }
+      return 'O' + T.id + (ref.args.length ? '_{' + ref.args.map(an).join(',') + '}' : '');
     }
     const I = instance(R, ref).parts;
     if (T.shape === 'quot') return objName(R, I.X, names) + '/' + objName(R, I.Z, names);

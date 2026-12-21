@@ -9,7 +9,8 @@
 // undo selects it again); the dice disabled; Options (the random settings only); the Syntax help (closed by default;
 // open (round 3b): the legend, then the grammar, its keywords and its optional parts marked, gray in both themes; the
 // remarks below their productions at 400 and 1280 px and beside them at 700 px; nothing scrolls sideways at 400, 700
-// and 1280 px, the example fits its box; no notes outside it); the panel has no details (the levels are not
+// and 1280 px, the example fits its box but at 400 px; no notes outside it); the panel has no details but the
+// calculator's list of orbits (the levels are not
 // collapsed); Clear; no notes on the page (word counts); no sideways scroll at 400, 700 and 1280 px in four theme
 // settings; the hot-state round trip (nothing runs after it); no console errors.
 // Screenshots go to DIR/screens. Exit code 1 on any failure.
@@ -78,7 +79,7 @@ try {
   // ---- the head: <title> first, the claude:search meta right after it
   ok('head: <title> first ("How many orbits?"), then the claude:search meta', await p.eval(`document.head.firstElementChild.tagName === 'TITLE' && document.title === 'How many orbits?' && document.head.firstElementChild.nextElementSibling.getAttribute('name') === 'claude:search'`));
   ok('the heading reads "How many orbits?"', await p.eval(`document.getElementById('inTitle').textContent === 'How many orbits?'`));
-  ok('the panel has no details: the levels and the certificate are not collapsed (round 3b)', await p.eval(`!document.querySelector('#satPanel details') && document.getElementById('satMore').tagName === 'DIV'`));
+  ok('the panel has no details but the calculator\'s list of orbits: the levels and the certificate are not collapsed (round 3b, round 4)', await p.eval(`[...document.querySelectorAll('#satPanel details')].every(d => d.id === 'calcList') && document.getElementById('satMore').tagName === 'DIV'`));
 
   // ---- the step UI is gone
   const gone = await p.eval(STEP_UI);
@@ -113,14 +114,14 @@ try {
       const opts = [...dl.querySelectorAll('.opt')];
       return { key: (s.querySelector('.body > p.key') || {}).textContent, keyFirst: s.querySelector('.body').firstElementChild.className === 'key', dts: dl.querySelectorAll('dt').length, dds: dl.querySelectorAll('dd').length,
         vis: !!dl.offsetParent, bullets: s.querySelectorAll('ul.syn').length, maxtime: /max-time|per step/.test(s.textContent),
-        missing: ['orbit', 'object', 'gen', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'].filter(k => !new RegExp('(^|[^\\\\w])' + k + '($|[^\\\\w])').test(lit)),
+        missing: ['orbit', 'object', 'generator', 'mod', 'not', 'and', 'or', 'triv', 'sym', 'gens'].filter(k => !new RegExp('(^|[^\\\\w])' + k + '($|[^\\\\w])').test(lit)),
         opts: opts.length, unmarked: opts.filter(o => o.title !== 'optional' || !o.querySelector('.sr') || o.querySelector('.sr').textContent.trim() !== '(optional)').length,
         varsItalic: [...dl.querySelectorAll('dt var')].every(v => getComputedStyle(v).fontStyle === 'italic'), litUpright: getComputedStyle(dl.querySelector('dt .ln')).fontStyle === 'normal',
         remarkColor: getComputedStyle(dl.querySelector('dd')).color === getComputedStyle(document.body).color, preAfter: !!dl.nextElementSibling && dl.nextElementSibling.matches('pre.syntax') }; })()`);
     const o = await p.overflow();
     const notesS = await p.eval(NOTES_CHECK);
     ok('Syntax: closed by default; open: the legend first, then 7 productions with remarks and the example; no bullets, no max-time; no notes outside it', closed && syn.key === 'gray = optional, italic = fill in, … = more of the same' && syn.keyFirst && syn.dts === 7 && syn.dds === 7 && syn.vis && !syn.bullets && !syn.maxtime && syn.preAfter && notesS.bad.length === 0, { closed, syn, notes: notesS.bad });
-    ok('Syntax: every keyword (orbit, object, gen, mod, not, and, or, triv, sym, gens) is in the grammar as literal text', !syn.missing.length, syn.missing);
+    ok('Syntax: every keyword (orbit, object, generator, mod, not, and, or, triv, sym, gens) is in the grammar as literal text', !syn.missing.length, syn.missing);
     ok('Syntax: 7 optional parts, each titled "optional" with "(optional)" for screen readers; placeholders italic, literal text upright; remarks in the text colour', syn.opts === 7 && !syn.unmarked && syn.varsItalic && syn.litUpright && syn.remarkColor, syn);
     await p.screenshot(join(SHOTS, 'syntax-400.png'));
     // gray: the optional parts against the literal text and the page, legible in both themes (contrast ≥ 4.5 on the panel)
@@ -166,7 +167,8 @@ try {
       document.documentElement.removeAttribute('data-theme');
       return out; })()`);
     ok('Syntax: one colour per field (production and remark alike), distinct within an entry, legible in both themes; optional ones gray', !fc.light.length && !fc.dark.length, fc);
-    // nothing scrolls sideways at 400, 700 and 1280 px (the page, the grammar, its lines, the example); the remarks below
+    // nothing scrolls sideways at 400, 700 and 1280 px (the page, the grammar, its lines; the example too, but at 400 px,
+    // where its 47-character generator line scrolls in its own box (round 4)); the remarks below
     // their productions in a narrow box (400 and 1280 px: the left column) and beside them in a wide one (700 px)
     const lay = [];
     for (const w of [400, 700, 1280]) {
@@ -174,13 +176,13 @@ try {
       const r = await p.eval(`(() => { const dl = document.querySelector('#syntax dl.bnf'), pre = document.querySelector('#syntax pre.syntax');
         const dts = [...dl.querySelectorAll('dt')], dds = [...dl.querySelectorAll('dd')];
         return { w: ${w}, box: Math.round(document.querySelector('#syntax > .body').getBoundingClientRect().width),
-          wide: [dl, pre, ...dl.querySelectorAll('dt, dd, .ln')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName + ' ' + e.textContent.slice(0, 30)),
+          wide: [dl, ...(${w} > 400 ? [pre] : []), ...dl.querySelectorAll('dt, dd, .ln')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName + ' ' + e.textContent.slice(0, 30)),
           beside: dts.every((dt, i) => dds[i].getBoundingClientRect().left > dt.getBoundingClientRect().left + 100 && Math.abs(dds[i].getBoundingClientRect().top - dt.getBoundingClientRect().top) < 10),
           below: dts.every((dt, i) => dds[i].getBoundingClientRect().top >= dt.getBoundingClientRect().bottom - 1) }; })()`);
       r.page = (await p.overflow()).ok;
       lay.push(r);
     }
-    ok('Syntax: nothing scrolls sideways at 400, 700 and 1280 px (page, grammar, lines, example)', lay.every(x => x.page && !x.wide.length), lay);
+    ok('Syntax: nothing scrolls sideways at 400, 700 and 1280 px (page, grammar, lines; the example but at 400 px)', lay.every(x => x.page && !x.wide.length), lay);
     ok('Syntax: the remarks below their productions at 400 and 1280 px (a narrow box), beside them at 700 px', lay[0].below && lay[2].below && lay[1].beside, lay.map(x => ({ w: x.w, box: x.box, below: x.below, beside: x.beside })));
     await p.eval(`document.getElementById('syntax').open = false; scrollTo(0, 0); 1`);
     await p.viewport(1280, 900);
@@ -219,7 +221,7 @@ try {
   const cl = await p.eval(`({ dsl: document.getElementById('dsl').value, gutter: document.getElementById('gutter').textContent, sel: document.querySelectorAll('#examples .chip.sel').length })`);
   ok('Clear: an empty box, no chip selected', cl.dsl === '' && cl.gutter === '1\n…' && cl.sel === 0, cl);
   {
-    await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'orbit p 1\\ngen [a] f\\n  p(a) -> p(a)\\n  p(x'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+    await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'orbit p 1\\ngenerator f_{a} =\\n  p(a) -> p(a)\\n  p(x'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
     const typed = await p.eval(`document.getElementById('dsl').value`);
     const snapC = await p.eval(`window.__snap()`);
     const p3 = await b.newPage(); await p3.viewport(1280, 900); await p3.init(hotStub(snapC) + COUNT_WORKERS); await p3.goto(URL_); await sleep(1200);

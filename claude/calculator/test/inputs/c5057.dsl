@@ -3,17 +3,17 @@ orbit p 2 sym
 orbit q 2
 orbit r 1
 
-object A [a]
+object A_{a} =
   p{x, y} | x != a, y != a
-  q(x, a) | x != a
-  q(x, y) | x != a, y != a
-  r(a)
-  r(x) | x != a
-object B [a]
+  | q(x, a) | x != a
+  | q(x, y) | x != a, y != a
+  | r(a)
+  | r(x) | x != a
+object B_{a} =
   p{x, y} | x != a, y != a
-  q(x, a) | x != a
+  | q(x, a) | x != a
 
-gen [a b] g1 : A(a) -> A(a)
+generator g1_{a, b} : A_{a} -> A_{a} =
   q(b, a) -> q(b, a)
   p{x, b} -> q(x, b)
   q(b, x) -> q(b, x)
@@ -25,7 +25,7 @@ gen [a b] g1 : A(a) -> A(a)
   q(x, y) -> p{b, x}
   r(x) -> r(x)
 
-gen [a] g2 : B(a) -> B(a)
+generator g2_{a} : B_{a} -> B_{a} =
   q(x, a) -> q(x, a)
   p{x, y} -> p{x, y}
 

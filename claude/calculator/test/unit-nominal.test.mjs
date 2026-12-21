@@ -24,24 +24,24 @@ const render = (S, p) => C.render(S.sp, p, S.b.atomNames);
 test('Definition 4: del_a generically fixes Orbit_∅(a); h_a generically fixes Orbit_{a}(a)', () => {
   const D = setup(ex('del'));
   const del = D.gens[0];
-  const g1 = N.gf(D.R, del, D.pt('p', 'a'), []);
+  const g1 = N.gf(D.R, del, D.pt('Atom', 'a'), []);
   assert.ok(g1.ok, 'del_a at the fresh point ' + render(D, g1.point) + ' compared with its value ' + render(D, g1.value));
   const H = setup(ex('h'));
   const h = H.gens[0];
-  assert.ok(N.gf(H.R, h, H.pt('p', 'a'), [H.id('a')]).ok, 'h_a at p(a) (A = {a}: a stays) compared with p(a)');
-  assert.ok(!N.gf(H.R, h, H.pt('p', 'a'), []).ok, 'h_a at a fresh p(x) gives ⊥, compared with p(x): not fixed');
+  assert.ok(N.gf(H.R, h, H.pt('Atom', 'a'), [H.id('a')]).ok, 'h_a at p(a) (A = {a}: a stays) compared with p(a)');
+  assert.ok(!N.gf(H.R, h, H.pt('Atom', 'a'), []).ok, 'h_a at a fresh p(x) gives ⊥, compared with p(x): not fixed');
 });
 
 test('Definition 5: del_a is a trap and a leak at (a, ∅); (a b) at (a, ∅) and (b, ∅); h_a neither', () => {
   const D = setup(ex('del'));
   const del = D.gens[0];
-  assert.ok(N.trapAt(D.R, del, D.pt('p', 'a'), []).ok, 'del_a: trap clauses at (a, ∅)');
-  assert.ok(N.leakAt(D.R, del, D.pt('p', 'a'), []).ok, 'del_a: leak clauses at (a, ∅)');
+  assert.ok(N.trapAt(D.R, del, D.pt('Atom', 'a'), []).ok, 'del_a: trap clauses at (a, ∅)');
+  assert.ok(N.leakAt(D.R, del, D.pt('Atom', 'a'), []).ok, 'del_a: leak clauses at (a, ∅)');
   const S = setup(ex('swap'));
   const t = S.gens[0];
   for (const a of ['a', 'b']) {
-    assert.ok(N.trapAt(S.R, t, S.pt('p', a), []).ok, `(a b): trap at (${a}, ∅)`);
-    assert.ok(N.leakAt(S.R, t, S.pt('p', a), []).ok, `(a b): leak at (${a}, ∅)`);
+    assert.ok(N.trapAt(S.R, t, S.pt('Atom', a), []).ok, `(a b): trap at (${a}, ∅)`);
+    assert.ok(N.leakAt(S.R, t, S.pt('Atom', a), []).ok, `(a b): leak at (${a}, ∅)`);
   }
   const H = setup(ex('h'));
   const r = N.isTrapSearch(H.R, H.gens[0]);
@@ -52,7 +52,7 @@ test('Definition 5: del_a is a trap and a leak at (a, ∅); (a b) at (a, ∅) an
 });
 
 test('generic points: #_∅(𝔸 ⊔ 𝔸^(2)) = 𝔸^(2); #_{b}(𝔸 ⊔ 𝔸^(2)) = (𝔸 ∖ {b})^(2)', () => {
-  const S = setup('orbit p 1\norbit D 2\ngen [b] k\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
+  const S = setup('orbit p 1\norbit D 2\ngenerator k_{b} =\n  p(x) -> p(x)\n  D(x, y) -> D(x, y)\n');
   const Q = S.gens[0].src;
   assert.deepEqual(Q.T.mu, [2, 1], 'μ(𝔸 ⊔ 𝔸^(2)) = (2, 1)');
   const G = N.GEN(S.R, Q);
@@ -65,7 +65,7 @@ test('generic points: #_∅(𝔸 ⊔ 𝔸^(2)) = 𝔸^(2); #_{b}(𝔸 ⊔ 𝔸^(
 });
 
 test('generic points: the two lines {a, b} × (𝔸 ∖ {a, b, c}) have deg 2, and two top orbits over B = {d}', () => {
-  const S = setup('orbit D 2\nobject L [a b c]\n  D(a, x) | x != a, x != b, x != c\n  D(b, x) | x != a, x != b, x != c\ngen [a b c] id : L(a, b, c) -> L(a, b, c)\n  D(x, y) -> D(x, y)\n');
+  const S = setup('orbit D 2\nobject L_{a, b, c} =\n  D(a, x) | x != a, x != b, x != c\n  | D(b, x) | x != a, x != b, x != c\ngenerator id_{a, b, c} : L_{a, b, c} -> L_{a, b, c} =\n  D(x, y) -> D(x, y)\n');
   const X = S.gens[0].src;
   assert.deepEqual(X.T.mu, [1, 2], 'μ = (1, 2)');
   assert.equal(N.GEN(S.R, X).length, 2, 'deg = 2 top keys over supp X');

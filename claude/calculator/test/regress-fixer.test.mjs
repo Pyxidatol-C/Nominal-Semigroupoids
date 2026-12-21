@@ -183,7 +183,7 @@ test('C4: the dagger step of c4003 posts at most 400 pairs and generators (it ha
 });
 
 test('C4: a list of more than 400 objects in a step is posted truncated, with its length', () => {
-  const ctx = ctxOf('orbit p 1\ngen [a] id\n  p(x) -> p(x)\n');
+  const ctx = ctxOf('orbit p 1\ngenerator id_{a} =\n  p(x) -> p(x)\n');
   const step = { i: 0, node: 0, kind: 'split', sec: '§7', reads: [], status: 'ok', brief: '', data: { gens: [...Array(1000).keys()].map(i => ({ name: 'g' + i, imgMu: [1, 1], top: true })), nums: [...Array(1000).keys()] } };
   const sd = Serial.stepData(ctx, step);
   assert.equal(sd.data.gens.length, 400, 'objects posted compared with 400');

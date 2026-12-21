@@ -14,68 +14,68 @@ test('margin maps evaluated by hand: del_a, h_a, t_ab, q_abc, s, e_bc', () => {
   // atoms: a = 1, b = 2, c = 3, others fresh
   let K = load(ex('del'));
   const del = { gen: 0, atoms: [1] };
-  assert.equal(key(Conc.evalLetter(K, del, P(K, 'p', 1))), key(P(K, '⊥')), 'del_a: a ↦ ⊥');
-  assert.equal(key(Conc.evalLetter(K, del, P(K, 'p', 7))), key(P(K, 'p', 7)), 'del_a: x ↦ x');
+  assert.equal(key(Conc.evalLetter(K, del, P(K, 'Atom', 1))), key(P(K, '⊥')), 'del_a: a ↦ ⊥');
+  assert.equal(key(Conc.evalLetter(K, del, P(K, 'Atom', 7))), key(P(K, 'Atom', 7)), 'del_a: x ↦ x');
   assert.equal(key(Conc.evalLetter(K, del, P(K, '⊥'))), key(P(K, '⊥')), 'del_a: ⊥ ↦ ⊥');
   K = load(ex('h'));
   const h = { gen: 0, atoms: [1] };
-  assert.equal(key(Conc.evalLetter(K, h, P(K, 'p', 1))), key(P(K, 'p', 1)), 'h_a: a ↦ a');
-  assert.equal(key(Conc.evalLetter(K, h, P(K, 'p', 5))), key(P(K, '⊥')), 'h_a: x ↦ ⊥');
+  assert.equal(key(Conc.evalLetter(K, h, P(K, 'Atom', 1))), key(P(K, 'Atom', 1)), 'h_a: a ↦ a');
+  assert.equal(key(Conc.evalLetter(K, h, P(K, 'Atom', 5))), key(P(K, '⊥')), 'h_a: x ↦ ⊥');
   K = load(ex('tab'));
   const t = { gen: 0, atoms: [1, 2] };
-  assert.equal(key(Conc.evalLetter(K, t, P(K, 'p', 2))), key(P(K, 'p', 1)), 't_ab: b ↦ a');
-  assert.equal(key(Conc.evalLetter(K, t, P(K, 'p', 6))), key(P(K, 'p', 6)), 't_ab: x ↦ x');
-  assert.throws(() => Conc.evalLetter(K, t, P(K, 'p', 1)), /not in the source/, 't_ab: a lies outside 𝔸 ∖ {a}');
+  assert.equal(key(Conc.evalLetter(K, t, P(K, 'Atom', 2))), key(P(K, 'Atom', 1)), 't_ab: b ↦ a');
+  assert.equal(key(Conc.evalLetter(K, t, P(K, 'Atom', 6))), key(P(K, 'Atom', 6)), 't_ab: x ↦ x');
+  assert.throws(() => Conc.evalLetter(K, t, P(K, 'Atom', 1)), /not in the source/, 't_ab: a lies outside 𝔸 ∖ {a}');
   // the margin's ψ-style word: t_ab then t_bc is not composable as maps 𝔸∖{a} → 𝔸∖{b} → 𝔸∖{c}? it is: A(b) = source of t_bc
   const tbc = { gen: 0, atoms: [2, 3] };
-  assert.equal(key(Conc.evalWord(K, [t, tbc], P(K, 'p', 3))), key(P(K, 'p', 2)), 't_ab t_bc: c ↦ c ↦ b');
+  assert.equal(key(Conc.evalWord(K, [t, tbc], P(K, 'Atom', 3))), key(P(K, 'Atom', 2)), 't_ab t_bc: c ↦ c ↦ b');
   K = load(ex('qabc'));
   const q = { gen: 0, atoms: [1, 2, 3] };
-  assert.equal(key(Conc.evalLetter(K, q, P(K, 'D', 1, 2))), key(P(K, 'D', 1, 3)), 'q_abc: (a, b) ↦ (a, c)');
-  assert.equal(key(Conc.evalLetter(K, q, P(K, 'D', 1, 9))), key(P(K, 'D', 2, 9)), 'q_abc: (a, x) ↦ (b, x)');
-  assert.equal(key(Conc.evalLetter(K, q, P(K, 'D', 8, 9))), key(P(K, 'D', 2, 1)), 'q_abc: (x, y) ↦ (b, a)');
-  assert.equal(key(Conc.evalLetter(K, q, P(K, 'D', 1, 1 + 1))), key(P(K, 'D', 1, 3)), 'the first matching rule wins');
+  assert.equal(key(Conc.evalLetter(K, q, P(K, 'Pair', 1, 2))), key(P(K, 'Pair', 1, 3)), 'q_abc: (a, b) ↦ (a, c)');
+  assert.equal(key(Conc.evalLetter(K, q, P(K, 'Pair', 1, 9))), key(P(K, 'Pair', 2, 9)), 'q_abc: (a, x) ↦ (b, x)');
+  assert.equal(key(Conc.evalLetter(K, q, P(K, 'Pair', 8, 9))), key(P(K, 'Pair', 2, 1)), 'q_abc: (x, y) ↦ (b, a)');
+  assert.equal(key(Conc.evalLetter(K, q, P(K, 'Pair', 1, 1 + 1))), key(P(K, 'Pair', 1, 3)), 'the first matching rule wins');
   K = load(ex('se'));
   const s = { gen: 0, atoms: [] }, e = { gen: 1, atoms: [2, 3] };
-  assert.equal(key(Conc.evalLetter(K, s, P(K, 'D', 4, 5))), key(P(K, 'D', 5, 4)), 's: (x, y) ↦ (y, x)');
+  assert.equal(key(Conc.evalLetter(K, s, P(K, 'Pair', 4, 5))), key(P(K, 'Pair', 5, 4)), 's: (x, y) ↦ (y, x)');
   assert.equal(key(Conc.evalLetter(K, s, P(K, '⊤'))), key(P(K, '⊤')), 's: ⊤ ↦ ⊤');
-  assert.equal(key(Conc.evalLetter(K, e, P(K, '⊤'))), key(P(K, 'D', 2, 3)), 'e_bc: ⊤ ↦ (b, c)');
-  assert.equal(key(Conc.evalLetter(K, e, P(K, 'D', 4, 5))), key(P(K, 'D', 4, 5)), 'e_bc: (x, y) ↦ (x, y)');
+  assert.equal(key(Conc.evalLetter(K, e, P(K, '⊤'))), key(P(K, 'Pair', 2, 3)), 'e_bc: ⊤ ↦ (b, c)');
+  assert.equal(key(Conc.evalLetter(K, e, P(K, 'Pair', 4, 5))), key(P(K, 'Pair', 4, 5)), 'e_bc: (x, y) ↦ (x, y)');
   // sets: S{x, y} is normalised
   K = load(ex('binom'));
-  assert.equal(key(Conc.evalLetter(K, { gen: 0, atoms: [] }, P(K, 'D', 5, 4))), key(P(K, 'S', 4, 5)), 'f: (y, x) ↦ {x, y}');
-  assert.equal(key(P(K, 'S', 5, 4)), key(P(K, 'S', 4, 5)), '{5, 4} = {4, 5}');
+  assert.equal(key(Conc.evalLetter(K, { gen: 0, atoms: [] }, P(K, 'Pair', 5, 4))), key(P(K, 'UPair', 4, 5)), 'f: (y, x) ↦ {x, y}');
+  assert.equal(key(P(K, 'UPair', 5, 4)), key(P(K, 'UPair', 4, 5)), '{5, 4} = {4, 5}');
 });
 
 test('objects: has, sameInstance, leastParams', () => {
   const K = load(ex('sec4'));
-  assert.ok(Conc.has(K, 'L', [1, 2, 3], P(K, 'D', 2, 7)), '(b, x) ∈ L_abc');
-  assert.ok(!Conc.has(K, 'L', [1, 2, 3], P(K, 'D', 3, 7)), '(c, x) ∉ L_abc');
-  assert.ok(Conc.has(K, 'L', [1, 2, 3], P(K, 'D', 1, 3)), '(a, c) ∈ L_abc');
-  assert.ok(!Conc.has(K, 'L', [1, 2, 3], P(K, 'D', 1, 4)), '(a, d) ∉ L_abc');
+  assert.ok(Conc.has(K, 'L', [1, 2, 3], P(K, 'Pair', 2, 7)), '(b, x) ∈ L_abc');
+  assert.ok(!Conc.has(K, 'L', [1, 2, 3], P(K, 'Pair', 3, 7)), '(c, x) ∉ L_abc');
+  assert.ok(Conc.has(K, 'L', [1, 2, 3], P(K, 'Pair', 1, 3)), '(a, c) ∈ L_abc');
+  assert.ok(!Conc.has(K, 'L', [1, 2, 3], P(K, 'Pair', 1, 4)), '(a, d) ∉ L_abc');
   assert.ok(Conc.sameInstance(K, 'L', [1, 2, 3], 'L', [1, 2, 3]));
   assert.ok(!Conc.sameInstance(K, 'L', [1, 2, 3], 'L', [3, 2, 1]), 'L_abc ≠ L_cba');
   assert.deepEqual(Conc.leastParams(K, 'L', [1, 2, 3]), [1, 2, 3]);
   const N = load(ex('nonstrong'));
   assert.ok(Conc.sameInstance(N, 'N', [1, 2], 'N', [2, 1]), '𝔸 ∖ {a, b} = 𝔸 ∖ {b, a}');
-  const D = load('orbit p 1\nobject A [a b]\n  p(x) | x != a\ngen [a b] t : A(a, b) -> A(a, b)\n  p(x) -> p(x)\n');
+  const D = load('orbit p 1\nobject A_{a, b} =\n  p(x) | x != a\ngenerator t_{a, b} : A_{a, b} -> A_{a, b} =\n  p(x) -> p(x)\n');
   assert.deepEqual(Conc.leastParams(D, 'A', [1, 2]), [1], 'the parameter b does not matter');
 });
 
 test('checkCert: del_a at (a, ∅) is a trap and a leak; (a b) at (a, ∅) too; h_a at (a, ∅) is neither', () => {
   let K = load(ex('del'));
-  let r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1] }], x: P(K, 'p', 1), A: [] });
+  let r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1] }], x: P(K, 'Atom', 1), A: [] });
   assert.ok(r.ok && r.trap && r.leak, JSON.stringify(r.items));
   K = load(ex('swap'));
-  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1, 2] }], x: P(K, 'p', 1), A: [] });
+  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1, 2] }], x: P(K, 'Atom', 1), A: [] });
   assert.ok(r.ok && r.trap && r.leak);
   K = load(ex('h'));
-  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1] }], x: P(K, 'p', 1), A: [] });
+  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [1] }], x: P(K, 'Atom', 1), A: [] });
   assert.ok(!r.ok, 'h_a at (a, ∅): GF fails (a fresh x goes to ⊥)');
   // tab: the trap of the design's §5, ψ = t(a,d) t(d,c) t(c,b) t(b,a) at (b, {a})
   K = load(ex('tab'));
   const [a, b, c, d] = [1, 2, 3, 4];
-  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [a, d] }, { gen: 0, atoms: [d, c] }, { gen: 0, atoms: [c, b] }, { gen: 0, atoms: [b, a] }], x: P(K, 'p', b), A: [a] });
+  r = Conc.checkCert(K, { word: [{ gen: 0, atoms: [a, d] }, { gen: 0, atoms: [d, c] }, { gen: 0, atoms: [c, b] }, { gen: 0, atoms: [b, a] }], x: P(K, 'Atom', b), A: [a] });
   assert.ok(r.ok && r.trap, JSON.stringify(r.items));
 });
 

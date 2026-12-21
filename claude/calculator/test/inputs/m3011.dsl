@@ -3,7 +3,7 @@ orbit p 2
 orbit q 2 sym
 orbit r 2 sym
 
-gen [a b] g1
+generator g1_{a, b} =
   p(a, b) -> p(b, a)
   p(b, a) -> q{a, b}
   q{a, b} -> q{a, b}
