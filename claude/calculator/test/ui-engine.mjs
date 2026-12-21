@@ -411,6 +411,24 @@ try {
     ok('aids: a warning and an error show at once on hover, and go when the pointer leaves', t1 === 'gtip gw: g does not depend on a' && t2 === '' && /^gtip ge: "y" on the right is neither/.test(t3), [t1, t2, t3]);
     await move(await at('#inTitle'));
     await typed('gen', 'orbit P 1\nobject A =\n  P(x)\n'); await p.screenshot(join(OUT, 'ghost.png'));
+    // the titles: in the page's box soon after the pointer enters, though it keeps moving; put back when it leaves
+    await chip('se'); await run();
+    await p.waitFor(`!document.getElementById('satCalc').hidden`, 5000);
+    const tb = [];
+    for (const sel of ['#refs .ref:nth-of-type(3)', '#satCalc .cin label', '#satTitle', '#satChip', '#r-draw', '#examples .chip']) {
+      const want = await p.eval(`document.querySelector('${sel}').title`), q = await at(sel);
+      for (let i = 0; i < 6; i++) { await move({ x: q.x + i % 2, y: q.y }); await sleep(30); }
+      const r = await p.eval(`(() => { const t = document.getElementById('gtip'), b = t.getBoundingClientRect(); return { text: t.hidden ? '' : t.textContent, native: document.querySelector('${sel}').title, inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; })()`);
+      if (sel.startsWith('#refs')) await p.screenshot(join(OUT, 'title.png'));
+      await move({ x: 1270, y: 890 });
+      const back = await p.eval(`document.getElementById('gtip').hidden && document.querySelector('${sel}').title`);
+      if (!want || r.text !== want || r.native || !r.inside || back !== want) tb.push({ sel, want: want.slice(0, 60), r, back });
+    }
+    ok('titles: Definition 5, word, the heading, the chip and the buttons show at once in the page\'s box, not the browser\'s, and get their title back', !tb.length, tb);
+    ok('the word\'s placeholder is a word alone', (await p.eval(`document.getElementById('calcIn').placeholder`)) === 's e');
+    await p.click('#b-clear'); await sleep(50); await move(await at('#satChip')); await sleep(200);
+    const dis = await tip(); await move({ x: 1270, y: 890 });
+    ok('titles: the disabled » says why', dis === 'gtip: Pick an example or type a definition first', dis);
   }
 
   // ------------------------------------------------------------------ error

@@ -375,7 +375,7 @@
     const on = !!CALC.list;
     $('satCalc').hidden = !on;
     if (!on) { $('calcOut').innerHTML = ''; $('calcOut').className = 'cout'; $('calcBody').innerHTML = ''; $('calcList').open = false; return; }
-    $('calcIn').placeholder = 'e.g. ' + CALC.names.slice(0, 3).join(' ');
+    $('calcIn').placeholder = CALC.names.slice(0, 3).join(' ');
     const found = CALC.kind === 'closed' ? '' : ' found';
     $('calcSum').textContent = (CALC.total > CALC.list.length ? 'the first ' + N(CALC.list.length) + ' of ' : 'the ') + pl(CALC.total, 'orbit') + found;
     $('calcBody').innerHTML = CALC.list.map(r => '<details class="rep" data-id="' + r.id + '"><summary><span class="small">#' + (r.id + 1) + '</span><span class="w">' + esc(r.word || 'id') + '</span><span class="ty"> : ' + esc(r.src) + ' → ' + esc(r.tgt) + '</span><span class="small">level ' + N(r.level) + '</span></summary><div class="body"><p class="small">supp ' + esc(setStr(r.supp)) + '</p></div></details>').join('');
@@ -554,22 +554,64 @@
   }
   // the message of a marked line, at once when the pointer is on its number (a title would wait), or at a tap
   function gutterTip(e) {
-    const g = $('gutter'), tip = $('gtip'), r = g.getBoundingClientRect(), cs = getComputedStyle(g);
+    const g = $('gutter'), r = g.getBoundingClientRect(), cs = getComputedStyle(g);
     const top = r.top + parseFloat(cs.paddingTop), lh = parseFloat(cs.lineHeight) || 22;
     const line = Math.floor((e.clientY - top) / lh) + 1, m = LINT.marks.get(line);
     g.style.cursor = m ? 'help' : '';
-    if (!m) { tip.hidden = true; return; }
-    if (tip.textContent !== m.title) tip.textContent = m.title;
-    tip.className = 'gtip ' + m.cls;
-    tip.style.left = (r.right + 4) + 'px';
-    tip.style.top = (top + line * lh) + 'px';
-    tip.hidden = false;
+    if (!m) { tipOff(); return; }
+    showTip(m.title, r.right + 4, top + line * lh, top + (line - 1) * lh, m.cls);
+  }
+  // the page's one message box: text at (left, top), kept inside the window, above `over` where there is no room below
+  function showTip(text, left, top, over, cls) {
+    const tip = $('gtip');
+    if (tip.textContent !== text) tip.textContent = text;
+    tip.className = 'gtip' + (cls ? ' ' + cls : '');
+    tip.style.left = tip.style.top = '0px'; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - w - 8)) + 'px';
+    tip.style.top = (top + h > innerHeight - 4 && over - h - 4 > 0 ? over - h - 4 : top) + 'px';
   }
   const tipOff = () => { $('gtip').hidden = true; };
   for (const t of ['mousemove', 'click']) $('gutter').addEventListener(t, gutterTip);
   $('gutter').addEventListener('mouseleave', tipOff);
   window.addEventListener('scroll', tipOff, true);
   $('dsl').addEventListener('input', tipOff);
+  // Every title on the page shows in that box too, soon after the pointer enters (the browser's own tooltip waits for a
+  // pointer at rest, and at times does not come), at keyboard focus, or at a tap outside the buttons. The title is taken
+  // off its element while the pointer is there, so that the browser shows none of its own, and put back after.
+  const TIP = { el: null, text: '', timer: null };
+  const tipWatch = new MutationObserver(() => {   // a title changed meanwhile (the chip's, as a run goes on)
+    const t = TIP.el && TIP.el.getAttribute('title');
+    if (t) { TIP.text = t; TIP.el.removeAttribute('title'); if (!$('gtip').hidden) tipAt(); }
+  });
+  function tipAt() {
+    if (!TIP.el || !TIP.el.isConnected) return;
+    const r = TIP.el.getBoundingClientRect();
+    showTip(TIP.text, r.left, r.bottom + 6, r.top - 2, '');
+  }
+  function tipLeave() {
+    clearTimeout(TIP.timer); tipWatch.disconnect();
+    if (!TIP.el) return;
+    if (!TIP.el.hasAttribute('title')) TIP.el.setAttribute('title', TIP.text);
+    TIP.el = null; tipOff();
+  }
+  function tipEnter(el) {
+    if (el === TIP.el) return;
+    const open = !!TIP.el && !$('gtip').hidden;
+    tipLeave();
+    if (!el || !el.getAttribute('title')) return;
+    TIP.el = el; TIP.text = el.getAttribute('title'); el.removeAttribute('title');
+    tipWatch.observe(el, { attributes: true, attributeFilter: ['title'] });
+    if (open) tipAt(); else TIP.timer = setTimeout(tipAt, 100);
+  }
+  // the titled element at t; the one the box is for has no title just now
+  const titled = t => { for (let e = t; e && e.closest; e = e.parentElement) if (e === TIP.el || e.getAttribute('title')) return e; return null; };
+  document.addEventListener('pointerover', e => { const el = titled(e.target); tipEnter(e.pointerType === 'touch' && el && el.closest('button') ? null : el); });
+  document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') tipLeave(); });
+  document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible') && e.target.getAttribute('title')) tipEnter(e.target); });
+  document.addEventListener('focusout', e => { if (e.target === TIP.el) tipLeave(); });
+  document.addEventListener('click', e => { if (TIP.el && TIP.el.closest('button') && TIP.el.contains(e.target)) { clearTimeout(TIP.timer); tipOff(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { clearTimeout(TIP.timer); tipOff(); } });
   function lintLater(ms) { clearTimeout(LINT.timer); LINT.timer = setTimeout(lint, ms); }
   function lint() {
     LINT.timer = null;

@@ -155,6 +155,10 @@ ui-screens keeps its Chrome profile beside `--out`: to run widths side by side, 
 
 Only the page changed. Each suite ran split into parts, each `--out` in its own parent folder: ui-engine **76 passed, 0 failed** (3 parts, by `--only`; each part counts its own console check), ui-smoke **57 passed**, unit-conditions **8 pass**, ui-screens **108 screenshots, 0 failures**.
 
+### Round 4, follow-up 3: the titles in the page's own box (2026-12-21)
+
+Only the page changed. ui-engine **79 passed, 0 failed** (3 parts), ui-smoke **57 passed**, unit-conditions **8 pass**, ui-screens **108 screenshots, 0 failures**. This build went to main.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

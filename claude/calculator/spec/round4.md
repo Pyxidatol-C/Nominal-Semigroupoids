@@ -72,6 +72,8 @@ generator Name[_{a, b}] [: Src[_{…}] -> Tgt[_{…}]] =
   - In a comment only the LaTeX applies: no pairs, `->` or `!=`.
 - **Warnings and errors on the line numbers.** 400 ms after the last edit, the page parses and builds the text on the main thread (under 1 ms for the library, 8 ms for one orbit of dimension 5 with 5 atoms). A warning colours its line number amber and an error red, and its message shows at once when the pointer is on the number (or at a tap). It was a `title` at first, which the browser shows only after a delay. `#dslNotes`, the textarea's description, lists them for screen readers.
 
+- **Titles.** Every `title` on the page (word, Definition 5, the chips, the buttons, …) shows in the same box as the line messages, 100 ms after the pointer enters, at keyboard focus, or at a tap outside the buttons. The browser's own tooltip waits for a pointer at rest. The title is off its element while the pointer is there and put back after.
+
 ## 3. The calculator
 
 After a run that ends with an answer (`N orbits`, a trap or a leak), the worker keeps its store (src/naive.js `calculator`). After a limit (`open`) it frees the store, as before. Under the levels table, the page shows:
