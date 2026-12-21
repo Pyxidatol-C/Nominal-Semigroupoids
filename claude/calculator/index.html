@@ -81,6 +81,13 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .gutter { flex: none; min-width: 2.4em; padding: 8px 8px 8px 6px; text-align: right; font-family: var(--font-mono); font-size: 14px; line-height: 22px; color: var(--muted); background: var(--surface); border-right: 1px solid var(--line); user-select: none; white-space: pre; }
 .lined textarea { border: 0; border-radius: 0; background: transparent; line-height: 22px; padding: 8px 10px; resize: none; overflow-x: auto; overflow-y: hidden; white-space: pre; tab-size: 2; }
 .lined textarea:focus-visible { outline: none; }
+/* the syntax colours: the textarea's own text is transparent, over a coloured copy (#hl, src/ui.js hlText) with the same
+   font, line height and padding, moved with the textarea's sideways scroll; the selection is see-through */
+.ed { position: relative; min-width: 0; overflow: hidden; overflow: clip; }
+.lined .ed textarea { display: block; position: relative; color: transparent; caret-color: var(--ink); }
+.lined .ed textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.lined .hl { position: absolute; top: 0; left: 0; min-width: 100%; margin: 0; padding: 8px 10px; border: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px;
+  white-space: pre; tab-size: 2; color: var(--ink); pointer-events: none; }
 
 /* ---------------------------------------------------------------- the naive saturation: the verdict chip, ■ */
 /* ■ (the model's button.arrow, red-outlined) */
@@ -178,10 +185,11 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 #syntax > .body { container: syn / inline-size; }
 #syntax code { font-size: 12.5px; background: var(--bg); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
 #syntax var { font-family: var(--font-mono); font-style: italic; }
-/* one colour per field, the same in a production and its remark; gray only for the optional ones */
-#syntax .v-name { color: var(--f-name); } #syntax .v-orbit { color: var(--f-orbit); } #syntax .v-cond { color: var(--f-cond); }
-#syntax .v-dim { color: var(--f-dim); } #syntax .v-rule { color: var(--f-rule); } #syntax .v-comment { color: var(--f-comment); }
-#syntax .v-member { color: var(--f-member); } #syntax .v-a { color: var(--f-a); } #syntax .v-t { color: var(--f-t); }
+/* one colour per field, the same in a production, its remark, the example and the definition box (src/ui.js hlText);
+   gray only for the optional ones */
+.v-name { color: var(--f-name); } .v-orbit { color: var(--f-orbit); } .v-cond { color: var(--f-cond); }
+.v-dim { color: var(--f-dim); } .v-rule { color: var(--f-rule); } .v-comment { color: var(--f-comment); }
+.v-member { color: var(--f-member); } .v-a { color: var(--f-a); } .v-t { color: var(--f-t); }
 #syntax .opt, #syntax .opt var, #syntax var.v-opt { color: var(--muted); }
 #syntax .nw { white-space: nowrap; }
 #syntax .key { font-size: 12.5px; }
@@ -203,7 +211,7 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 
 @media (prefers-reduced-motion: reduce) { .panel, .vchip { transition: none; } }
 html { touch-action: manipulation; }
-@media (pointer: coarse) { textarea, input[type="text"], .gutter { font-size: 16px; } }
+@media (pointer: coarse) { textarea, input[type="text"], .gutter, .lined .hl { font-size: 16px; } }
 @media (max-width: 560px) {
   .panel { padding: 14px 12px 18px; }
   .acts { margin-right: -4px; }
@@ -220,7 +228,7 @@ html { touch-action: manipulation; }
     </div>
     <p class="refs" id="refs"><span class="ref" tabindex="0" title="Which automata are monoids? — no traps (or leaks)">MT26</span>: <span class="ref" tabindex="0" title="If ⟨Σ⟩ is trapless and leakless, then it is orbit-finite. So the naive saturation ends: at a trap or a leak, or when a level adds nothing.">Theorem 7</span>, <span class="ref" tabindex="0" title="With A ⊇ supp X and x ∈ X, an endomorphism f of X is a trap if it generically fixes Orbit_A(x) and Orbit_A(xf), and xf ≠ x; a leak if it generically fixes Orbit_A(x) and xf misses an atom of supp_A(x).">Definition 5</span>, <span class="ref" tabindex="0" title="A trap or a leak in ⟨Σ⟩ makes it orbit-infinite.">Lemma 6</span></p>
     <div class="examples" id="examples" role="group" aria-label="Examples"></div>
-    <div class="lined"><div class="gutter" id="gutter" aria-hidden="true"></div><textarea id="dsl" spellcheck="false" wrap="off" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="orbit, object and gen lines" aria-label="Definition of Q, the objects and the generators"></textarea></div>
+    <div class="lined"><div class="gutter" id="gutter" aria-hidden="true"></div><div class="ed"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="dsl" spellcheck="false" wrap="off" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="orbit, object and gen lines" aria-label="Definition of Q, the objects and the generators"></textarea></div></div>
     <details id="opts">
       <summary>Options</summary>
       <div class="body">
@@ -256,10 +264,10 @@ html { touch-action: manipulation; }
             <span class="ln in"><span class="nw"><var class="v-orbit">orbit</var>(<var class="v-t">t</var>, …)</span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>| <var class="v-cond">cond</var></span></span>
             <span class="ln in"><var class="v-orbit">orbit</var></span>
             <span class="ln in">*</span></dt>
-          <dd><var class="v-t">t</var>: a parameter, a variable (any atom; each variable once) or <code>*</code> (any atom). Entries are distinct atoms; on a <code>sym</code> orbit, in any order. <code>{&nbsp;}</code> may replace <code>(&nbsp;)</code>. <var class="v-orbit">orbit</var> alone is the whole orbit and <code>*</code> alone is all of Q; neither takes a condition.</dd>
+          <dd><var class="v-t">t</var>: a parameter, a variable (any atom; each variable once) or <code class="v-t">*</code> (any atom). Entries are distinct atoms; on a <code>sym</code> orbit, in any order. <code>{&nbsp;}</code> may replace <code>(&nbsp;)</code>. <var class="v-orbit">orbit</var> alone is the whole orbit and <code>*</code> alone is all of Q; neither takes a condition.</dd>
           <dt><span class="ln"><var class="v-rule">rule</var>:</span>
             <span class="ln in"><span class="nw"><var class="v-orbit">orbit</var>(<var class="v-t">t</var>, …)</span> <span class="nw">-&gt; <var class="v-orbit">orbit</var>(<var class="v-t">t</var>, …)</span> <span class="opt nw" title="optional"><span class="sr">(optional) </span>| <var class="v-cond">cond</var></span></span></dt>
-          <dd>Left: the generator's atoms and variables (no <code>*</code>, no repeats); right: its atoms and the left's variables. A 0-dimensional orbit is written without parentheses (e.g. <code>⊥</code>). The first rule that applies wins; the rules must cover the source and land in the target.</dd>
+          <dd>Left: the generator's atoms and variables (no <code class="v-t">*</code>, no repeats); right: its atoms and the left's variables. A 0-dimensional orbit is written without parentheses (e.g. <code class="v-orbit">⊥</code>). The first rule that applies wins; the rules must cover the source and land in the target.</dd>
           <dt><span class="ln"><var class="v-cond">cond</var>:</span>
             <span class="ln in"><var class="v-t">t</var> = <var class="v-t">t</var></span>
             <span class="ln in"><var class="v-t">t</var> != <var class="v-t">t</var></span>
@@ -274,7 +282,7 @@ html { touch-action: manipulation; }
             <span class="rl">Write <code>or</code>, not a second <code>|</code>.</span>
             <span class="rl">Also <code>≠</code>, <code>¬</code>, <code>∧</code>, <code>∨</code>.</span>
             <span class="rl">Here <var class="v-t">t</var>: a parameter (or an atom of the generator) or a variable of the line.</span></dd>
-          <dt><span class="ln"># <var class="v-comment">comment</var></span></dt>
+          <dt><span class="ln"><span class="v-comment">#</span> <var class="v-comment">comment</var></span></dt>
           <dd>Indentation is free. Reserved: Q, ⊥₁, ⊥₂, …, —, and the words and, or, not, mod.</dd>
         </dl>
         <pre class="syntax">orbit p 1        # 𝔸
@@ -5318,6 +5326,65 @@ if (typeof module !== 'undefined') module.exports = Examples;
     $('satStop').addEventListener('click', naiveStop);
   } else $('satPanel').hidden = true;
 
+  // --------------------------------------------------------------- syntax colours (the definition box and the Syntax example)
+  // Each token takes the colour of the field of the Syntax help that it fills (the classes v-…, style.css): the name an
+  // orbit or object line declares, the dimension, the atoms in [ ], in a type's ( ) and after mod, the orbit of a member
+  // or a rule side, its entries t (also those of a condition), and the comment. Literal text and the optional fields
+  // (the group, the label, the objects of a type) stay plain. Lines are read as DSL.parse reads them; a line being
+  // typed is coloured as far as it goes.
+  const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨])+)/y;
+  const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!])$/;
+  const HL_KEYWORDS = new Set(['and', 'or', 'not', 'mod']);
+  function hlLine(raw) {
+    const k = raw.indexOf('#'), code = k < 0 ? raw : raw.slice(0, k), marks = [];
+    const mark = (s, e, c) => marks.push([s, e, c]);
+    const toks = []; HL_TOK.lastIndex = 0;
+    for (let m; (m = HL_TOK.exec(code));) toks.push({ t: m[1], s: HL_TOK.lastIndex - m[1].length, e: HL_TOK.lastIndex, w: !HL_PUNCT.test(m[1]) });
+    const first = toks.length ? toks[0].t : '';
+    if (first === 'orbit') {
+      // orbit NAME DIM group: words as the parser reads them
+      const ws = [...code.matchAll(/\S+/g)];
+      if (ws[1]) mark(ws[1].index, ws[1].index + ws[1][0].length, 'v-name');
+      const d = ws[2] && ws[2][0].match(/^\d+/);
+      if (d) mark(ws[2].index, ws[2].index + d[0].length, 'v-dim');
+    } else if (first === 'object' || first === 'gen') {
+      // object NAME [a b …]; gen [a b …] label : object(a, …) -> object(b, …): the atoms in brackets, and an object's name
+      let depth = 0;
+      toks.slice(1).forEach((x, i) => {
+        if ('([{'.includes(x.t)) depth++;
+        else if (')]}'.includes(x.t)) depth = Math.max(0, depth - 1);
+        else if (x.w && depth) mark(x.s, x.e, 'v-a');
+        else if (x.w && first === 'object' && i === 0) mark(x.s, x.e, 'v-name');
+      });
+    } else if (first !== 'max-time' && first !== 'no-separation') {
+      // a member or a rule: orbit(t, …) [-> orbit(t, …)] | cond; * or all alone is all of Q
+      const bar = toks.findIndex(x => x.t === '|');
+      const head = bar < 0 ? toks : toks.slice(0, bar), cond = bar < 0 ? [] : toks.slice(bar + 1);
+      const lone = head.length === 1 && (head[0].t === '*' || head[0].t === 'all');
+      let depth = 0;
+      for (const x of head) {
+        if (x.t === '(' || x.t === '{') depth++;
+        else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
+        else if (x.w && !lone) mark(x.s, x.e, depth ? 'v-t' : 'v-orbit');
+      }
+      let mod = 0;   // 1: after mod, 2: in its braces
+      for (const x of cond) {
+        if (x.t === 'mod') mod = 1;
+        else if (mod === 1 && x.t === '{') mod = 2;
+        else if (mod === 2 && x.t === '}') mod = 0;
+        else if (x.w && !HL_KEYWORDS.has(x.t)) mark(x.s, x.e, mod === 2 ? 'v-a' : 'v-t');
+      }
+    }
+    if (k >= 0) mark(k, raw.length, 'v-comment');
+    let out = '', at = 0;
+    for (const [s, e, c] of marks) { out += esc(raw.slice(at, s)) + '<span class="' + c + '">' + esc(raw.slice(s, e)) + '</span>'; at = e; }
+    return out + esc(raw.slice(at));
+  }
+  const hlText = text => String(text).split('\n').map(hlLine).join('\n');
+  const hlScroll = () => { const ta = $('dsl'); $('hl').style.transform = 'translate(' + -ta.scrollLeft + 'px, ' + -ta.scrollTop + 'px)'; };
+  $('dsl').addEventListener('scroll', hlScroll);
+  { const ex = document.querySelector('#syntax pre.syntax'); if (ex) ex.innerHTML = hlText(ex.textContent); }
+
   // --------------------------------------------------------------- the definition box (the model's lined textarea)
   function syncGutter(pad = false) {
     const ta = $('dsl');
@@ -5326,12 +5393,14 @@ if (typeof module !== 'undefined') module.exports = Examples;
     const n = Math.max(1, lines.length);
     // the gutter first: with the old line count it would stretch the grid row, and the box would keep its old height
     $('gutter').textContent = [...Array.from({ length: n }, (_, i) => i + 1), '…'].join('\n');
-    if (pad) ta.parentElement.scrollTop = 0;   // a new text from the page starts at its first line
+    if (pad) $('gutter').parentElement.scrollTop = 0;   // a new text from the page starts at its first line
     ta.rows = n + 1;
     ta.style.height = '';
     const bar = ta.offsetHeight - ta.clientHeight; // a horizontal scrollbar, if long lines need one
     if (bar > 0) ta.style.height = (ta.offsetHeight + bar) + 'px';
     ta.scrollTop = 0;
+    $('hl').innerHTML = hlText(ta.value);
+    hlScroll();
   }
   // the chip whose example is in the box (the model's syncChips)
   function syncChips() {

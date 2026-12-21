@@ -74,6 +74,13 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .gutter { flex: none; min-width: 2.4em; padding: 8px 8px 8px 6px; text-align: right; font-family: var(--font-mono); font-size: 14px; line-height: 22px; color: var(--muted); background: var(--surface); border-right: 1px solid var(--line); user-select: none; white-space: pre; }
 .lined textarea { border: 0; border-radius: 0; background: transparent; line-height: 22px; padding: 8px 10px; resize: none; overflow-x: auto; overflow-y: hidden; white-space: pre; tab-size: 2; }
 .lined textarea:focus-visible { outline: none; }
+/* the syntax colours: the textarea's own text is transparent, over a coloured copy (#hl, src/ui.js hlText) with the same
+   font, line height and padding, moved with the textarea's sideways scroll; the selection is see-through */
+.ed { position: relative; min-width: 0; overflow: hidden; overflow: clip; }
+.lined .ed textarea { display: block; position: relative; color: transparent; caret-color: var(--ink); }
+.lined .ed textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.lined .hl { position: absolute; top: 0; left: 0; min-width: 100%; margin: 0; padding: 8px 10px; border: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px;
+  white-space: pre; tab-size: 2; color: var(--ink); pointer-events: none; }
 
 /* ---------------------------------------------------------------- the naive saturation: the verdict chip, ■ */
 /* ■ (the model's button.arrow, red-outlined) */
@@ -171,10 +178,11 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 #syntax > .body { container: syn / inline-size; }
 #syntax code { font-size: 12.5px; background: var(--bg); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
 #syntax var { font-family: var(--font-mono); font-style: italic; }
-/* one colour per field, the same in a production and its remark; gray only for the optional ones */
-#syntax .v-name { color: var(--f-name); } #syntax .v-orbit { color: var(--f-orbit); } #syntax .v-cond { color: var(--f-cond); }
-#syntax .v-dim { color: var(--f-dim); } #syntax .v-rule { color: var(--f-rule); } #syntax .v-comment { color: var(--f-comment); }
-#syntax .v-member { color: var(--f-member); } #syntax .v-a { color: var(--f-a); } #syntax .v-t { color: var(--f-t); }
+/* one colour per field, the same in a production, its remark, the example and the definition box (src/ui.js hlText);
+   gray only for the optional ones */
+.v-name { color: var(--f-name); } .v-orbit { color: var(--f-orbit); } .v-cond { color: var(--f-cond); }
+.v-dim { color: var(--f-dim); } .v-rule { color: var(--f-rule); } .v-comment { color: var(--f-comment); }
+.v-member { color: var(--f-member); } .v-a { color: var(--f-a); } .v-t { color: var(--f-t); }
 #syntax .opt, #syntax .opt var, #syntax var.v-opt { color: var(--muted); }
 #syntax .nw { white-space: nowrap; }
 #syntax .key { font-size: 12.5px; }
@@ -196,7 +204,7 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 
 @media (prefers-reduced-motion: reduce) { .panel, .vchip { transition: none; } }
 html { touch-action: manipulation; }
-@media (pointer: coarse) { textarea, input[type="text"], .gutter { font-size: 16px; } }
+@media (pointer: coarse) { textarea, input[type="text"], .gutter, .lined .hl { font-size: 16px; } }
 @media (max-width: 560px) {
   .panel { padding: 14px 12px 18px; }
   .acts { margin-right: -4px; }
