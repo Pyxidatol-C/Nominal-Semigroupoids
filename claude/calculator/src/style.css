@@ -91,7 +91,7 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .gutter .gw, .gutter .ge { font-weight: 600; border-radius: 3px; padding: 0 2px; margin-right: -2px; }
 .gutter .gw { color: var(--unk); background: var(--unk-soft); }
 .gutter .ge { color: var(--no); background: var(--no-soft); }
-.hmenu { position: fixed; z-index: 20; margin: 0; padding: 3px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+.hmenu { position: fixed; z-index: 20; max-height: 210px; overflow-y: auto; margin: 0; padding: 3px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .16); font-family: var(--font-mono); font-size: 14px; line-height: 22px; }
 .hmenu li { padding: 0 12px; cursor: pointer; font-weight: 600; }
 .hmenu li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }

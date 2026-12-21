@@ -25,6 +25,9 @@ The user's requests (2026-12-21), verbatim:
 
 > Ok automatically pair ( with ) after ( is inserted, without moving the cursor. Automatically complete "!" to "!=". When tab autocomplete is available show the remaining text in gray. […] Also to see the error text or warning text, I need to hover a _long_ time or press shift or alt (I'm not sure).
 
+>
+> Make ctrl / or cmd / comment or uncomment the selected lines out. After =, automatically insert a new line indented with 2 spaces. Pressing enter on an empty line should insert an unindented line. The generator/orbit/object tab should only show up at the start of a line. On an indented line, allow autocomplete of orbit names, inserting () if the orbit requires parameters; pressing a tab without anything should bring up the menu for orbit names here.
+
 The user's answers to the questions asked:
 - Parameters: "A slip for s: the user must declare it as s_{a}. But it should be allowed to declare more atoms than the least support; issue a small warning at most."
 - No type: "Identity there too, but again put a warning on/near the line number saying everything else in {...} was implicitly fixed"
@@ -60,7 +63,10 @@ generator Name[_{a, b}] [: Src[_{…}] -> Tgt[_{…}]] =
   - `(` gives `()` with the caret inside, unless a word follows directly. `)` steps over a `)`.
   - `-` gives `->` and `!` gives `!=`. A `>` or `=` typed right after is swallowed.
   - Backspace inside an empty `_{}` or `()` removes the pair; just after `->` or `!=` it removes both characters.
-  - Enter keeps the line's indentation, and indents by two spaces after a line ending in `=`.
+  - The `=` that ends an `object` or `generator` line opens a new line indented by two spaces, unless an indented line follows already. An Enter typed right after is swallowed, and Backspace takes the line back.
+  - Enter keeps the line's indentation. On a blank line it starts an unindented line (and drops the blank line's spaces).
+  - Ctrl+/ or Cmd+/ comments the selected lines out, with `#` at their least indentation, or back in if all of them are comments. Blank lines are left alone.
+  - On an indented line, Tab completes the orbits the text declares, where a pattern starts: after the indentation, a leading `|` or `->`. An orbit with entries gets `()` with the caret inside. With nothing typed the menu lists them all; a single match is completed at once. Case is ignored when no orbit matches exactly.
   - Tab at the start of a line completes `orbit`, `object` or `generator` from what is typed. When several fit (an empty line, `o`), a menu opens: ↑↓ to choose, Tab or Enter to accept, Esc to close. The rest of the word shows in gray after the caret: the first that fits, or the menu's choice.
   - A LaTeX command becomes its sign at the next key that is not a letter (Tab is consumed), and in pasted text: `\top` ⊤, `\bot` ⊥, `\neq` ≠, `\neg` ¬, `\wedge` ∧, `\vee` ∨, `\to` `->`, `\emptyset` ∅, the Greek letters, `\mathbb{A}` 𝔸, and so on.
   - In a comment only the LaTeX applies: no pairs, `->` or `!=`.

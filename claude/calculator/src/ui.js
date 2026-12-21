@@ -534,8 +534,8 @@
     if (document.activeElement !== ta || s !== ta.selectionEnd) return null;
     const v = ta.value, ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s), before = v.slice(ls, s);
     if (v.slice(s, le < 0 ? v.length : le).trim()) return null;   // it would push the text after the caret aside
-    const w = GHOST.pick || headsFor(before)[0];
-    return w ? { line: v.slice(0, ls).split('\n').length - 1, col: before.length, text: w.slice(before.length) } : null;
+    const c = completions(before, v), w = GHOST.pick || c.items[0];
+    return w ? { line: v.slice(0, ls).split('\n').length - 1, col: before.length, text: w.ins.slice(c.typed).trimEnd() } : null;
   }
   function hlDraw() {
     const v = $('dsl').value, g = ghost();
@@ -613,8 +613,10 @@
 
   // --------------------------------------------------------------- typing aids (round 4)
   // In the box: _ gives _{} and ( gives () with the caret inside, - gives -> and ! gives !=, and }, ), > or = typed
-  // over its twin; Backspace inside an empty _{} or (), or just after -> or !=, takes both; Enter keeps the indentation (two spaces after a line ending in =); Tab at
-  // the start of a line completes orbit, object or generator (a menu when several fit; the rest shows in gray); a LaTeX command (\bot, \neq,
+  // over its twin; Backspace inside an empty _{} or (), or just after -> or !=, takes both; the = that ends an object or generator line opens a line indented by two
+  // spaces; Enter keeps the indentation, but on a blank line starts an unindented one; Tab completes orbit, object or
+  // generator at the start of a line and the orbits on an indented one (a menu when several fit; the rest shows in
+  // gray); Ctrl/Cmd+/ comments lines out and in; a LaTeX command (\bot, \neq,
   // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.
   // None of them inside a comment but the LaTeX. Edits go through execCommand('insertText'), so Undo undoes them.
   const TEX = {
@@ -630,8 +632,52 @@
   const bb = c => /[A-Z]/.test(c) ? BB_SPECIAL[c] || String.fromCodePoint(0x1D538 + c.charCodeAt(0) - 65) : /[a-z]/.test(c) ? String.fromCodePoint(0x1D552 + c.charCodeAt(0) - 97) : c;
   const texAll = t => t.replace(/\\mathbb\{([A-Za-z])\}/g, (_, c) => bb(c)).replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, c) => TEX[c] !== undefined ? TEX[c] : m);
   const HEADS = ['orbit', 'object', 'generator'];
-  // what Tab completes at the start of a line, from the text before the caret
-  function headsFor(before) { return /^[a-z]*$/.test(before) ? HEADS.filter(h => h.startsWith(before) && h !== before) : []; }
+  // the orbits the text declares: [name, dimension]
+  function orbitsOf(text) {
+    const m = new Map();
+    for (const l of text.split('\n')) { const x = /^\s*orbit\s+([^\s#]+)\s+(\d+)/.exec(l); if (x && !m.has(x[1])) m.set(x[1], +x[2]); }
+    return [...m];
+  }
+  // what Tab completes, from the caret's line up to the caret: at the start of a line orbit, object, generator; on an
+  // indented line an orbit where a pattern starts (after the indentation, a leading | or ->), with () if it has entries.
+  // typed: how many characters before the caret an item's ins replaces; caret: where it leaves the caret in ins
+  function completions(before, text) {
+    if (/^[a-z]*$/.test(before)) return { typed: before.length, items: HEADS.filter(h => h.startsWith(before) && h !== before).map(h => ({ label: h, ins: h + ' ', caret: h.length + 1 })) };
+    const none = { typed: 0, items: [] };
+    if (!/^[ \t]/.test(before) || before.includes('#') || /^\s*(orbit|object|generator)\s/.test(before)) return none;
+    const k = before.lastIndexOf('->'), seg = k < 0 ? before.replace(/^\s*\|/, '') : before.slice(k + 2);
+    const m = /^\s*([^\s()[\]{},:;|=!≠~¬∧∨*\\<>_-]*)$/u.exec(seg);
+    if (!m) return none;
+    const w = m[1], all = orbitsOf(text).filter(([n, d]) => n !== w || d > 0);
+    const same = all.filter(([n]) => n.startsWith(w)), fit = same.length ? same : all.filter(([n]) => n.toLowerCase().startsWith(w.toLowerCase()));
+    const sp = k >= 0 && !seg ? ' ' : '';   // just after an automatic ->
+    return { typed: w.length, items: fit.map(([n, d]) => ({ label: n, ins: sp + n + (d ? '()' : ''), caret: sp.length + n.length + (d ? 1 : 0) })) };
+  }
+  // Ctrl/Cmd+/: comment the selected lines out (# at their least indentation), or back in if they all are comments
+  function toggleComment(el) {
+    const v = el.value, a = el.selectionStart, b = el.selectionEnd;
+    const ls = v.lastIndexOf('\n', a - 1) + 1, last = b > a && v[b - 1] === '\n' ? b - 1 : b;
+    const le = v.indexOf('\n', last) < 0 ? v.length : v.indexOf('\n', last);
+    const lines = v.slice(ls, le).split('\n'), full = lines.filter(l => l.trim()), off = full.length > 0 && full.every(l => /^\s*#/.test(l));
+    const ind = full.length ? Math.min(...full.map(l => l.search(/\S/))) : 0;
+    // per line: the column of the change and its length (negative: removed)
+    const ch = lines.map(l => full.length && !l.trim() ? [0, 0] : off ? [l.indexOf('#'), -(/# ?/.exec(l)[0].length)] : [Math.min(ind, l.length), 2]);
+    const out = lines.map((l, i) => { const [c, n] = ch[i]; return n < 0 ? l.slice(0, c) + l.slice(c - n) : n ? l.slice(0, c) + '# ' + l.slice(c) : l; });
+    const move = (pos, isStart) => {
+      let p = ls, q = ls;
+      for (let i = 0; i < lines.length; i++) {
+        if (pos <= p + lines[i].length) {
+          const col = pos - p, [c, n] = ch[i];
+          return q + (n < 0 ? (col <= c ? col : Math.max(c, col + n)) : n && (isStart ? col > c : col >= c) ? col + n : col);
+        }
+        p += lines[i].length + 1; q += out[i].length + 1;
+      }
+      return q;   // the start of the line after them
+    };
+    const na = move(a, a !== b), nb = move(b, false);
+    put(el, out.join('\n'), ls, le);
+    el.setSelectionRange(na, nb);
+  }
   // replace [from, to) by text, as typing does (one undo step; the input event follows)
   function put(el, text, from, to, caret) {
     el.focus();
@@ -642,32 +688,38 @@
     }
     if (caret !== undefined) el.setSelectionRange(caret, caret);
   }
-  // opts: {code: ( gives (), - gives ->, ! gives !=, heads: Tab completes the line's first word, tex, indent, comments: # starts a comment}
+  // opts: {code: ( gives (), - gives ->, ! gives !=, complete: Tab completes (completions), tex, indent, comments: # starts a comment}
   function typingAids(el, opts) {
-    let auto = null;   // the caret just after an automatic _{, -> or !=: {kind, at}
-    let menu = null;   // the Tab menu: {items, i, from, to}
-    const box = opts.heads ? $('hmenu') : null;
+    let auto = null;   // the caret just after an automatic _{, ->, != or = and new line: {kind, at}
+    let menu = null;   // the Tab menu: {items (completions), i, from, to}
+    const box = opts.complete ? $('hmenu') : null;
     const closeMenu = () => { if (!menu) return; menu = null; GHOST.pick = null; box.hidden = true; box.innerHTML = ''; ghostSync(); };
-    const accept = () => { const m = menu; closeMenu(); put(el, m.items[m.i] + ' ', m.from, m.to); };
+    const accept = () => { const m = menu; closeMenu(); take(m.items[m.i], m.from, m.to); };
+    const take = (it, from, to) => put(el, it.ins, from, to, from + it.caret);
     function showMenu() {
-      box.innerHTML = menu.items.map((w, i) => '<li role="option" id="hm' + i + '" aria-selected="' + (i === menu.i) + '" data-i="' + i + '">' + esc(w) + '</li>').join('');
+      box.innerHTML = menu.items.map((w, i) => '<li role="option" id="hm' + i + '" aria-selected="' + (i === menu.i) + '" data-i="' + i + '">' + esc(w.label) + '</li>').join('');
       // below the caret's line (the menu is fixed: viewport coordinates)
       const line = el.value.slice(0, menu.from).split('\n').length, cs = getComputedStyle(el), r = el.getBoundingClientRect();
       const lh = parseFloat(cs.lineHeight) || 22;
       box.style.top = (r.top + (parseFloat(cs.paddingTop) || 0) + line * lh - el.scrollTop) + 'px';
-      box.style.left = (r.left + (parseFloat(cs.paddingLeft) || 0) - el.scrollLeft) + 'px';
+      const pen = document.createElement('canvas').getContext('2d'); pen.font = cs.fontSize + ' ' + cs.fontFamily;
+      const w = pen.measureText(el.value.slice(el.value.lastIndexOf('\n', menu.from - 1) + 1, menu.from)).width;
+      box.style.left = (r.left + (parseFloat(cs.paddingLeft) || 0) + w - el.scrollLeft) + 'px';
       box.hidden = false;
+      const on = box.querySelector('[aria-selected="true"]'); box.scrollTop = Math.max(0, on.offsetTop + on.offsetHeight - box.clientHeight);
       GHOST.pick = menu.items[menu.i]; ghostSync();
     }
     if (box) {
       box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); e.preventDefault(); if (li && menu) { menu.i = +li.dataset.i; accept(); } });
       el.addEventListener('blur', closeMenu);
+      el.addEventListener('input', closeMenu);
       el.addEventListener('scroll', closeMenu);
-      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('scroll', e => { if (e.target !== box) closeMenu(); }, true);
       window.addEventListener('resize', closeMenu);
     }
     el.addEventListener('mousedown', () => { auto = null; closeMenu(); });
     el.addEventListener('keydown', e => {
+      if (opts.code && e.key === '/' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.isComposing) { e.preventDefault(); closeMenu(); auto = null; toggleComment(el); return; }
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       if (menu) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -711,16 +763,22 @@
         if (opts.code && code && before.endsWith('(') && rest[0] === ')') { e.preventDefault(); put(el, '', s - 1, s + 1); return; }
         if (opts.code && code && /(->|!=)$/.test(before)) { e.preventDefault(); put(el, '', s - 2, s); return; }
       }
-      if (opts.heads && e.key === 'Tab' && !e.shiftKey && (rest === '' || /^\s/.test(rest))) {
-        const items = headsFor(before);
-        if (items.length === 1) { e.preventDefault(); put(el, items[0] + ' ', ls, s); return; }
-        if (items.length > 1) { e.preventDefault(); menu = { items, i: 0, from: ls, to: s }; showMenu(); return; }
+      if (opts.complete && e.key === 'Tab' && !e.shiftKey && (rest === '' || /^\s/.test(rest))) {
+        const { typed, items } = completions(before, v);
+        if (items.length === 1) { e.preventDefault(); take(items[0], s - typed, s); return; }
+        if (items.length > 1) { e.preventDefault(); menu = { items, i: 0, from: s - typed, to: s }; showMenu(); return; }
       }
-      if (opts.indent && e.key === 'Enter' && !e.shiftKey) {
-        const ind = (before.match(/^[ \t]*/) || [''])[0];
-        const head = before.replace(/#.*$/, '').trimEnd();
-        const next = head.endsWith('=') ? '  ' : before.trim() ? ind : '';
-        if (next) { e.preventDefault(); put(el, '\n' + next, s, s); }
+      if (opts.indent && !e.shiftKey) {
+        const le = s + rest.length, below = v.slice(le + 1).split('\n')[0];
+        // the = of an object or generator line, unless its lines are there already
+        if (e.key === '=' && !rest.trim() && /^(object|generator)\s+[^=#]*$/.test(before) && !/^\s+\S/.test(below)) { e.preventDefault(); put(el, '=\n  ', s, le); auto = { kind: '=', at: s + 4 }; return; }
+        if (a && a.kind === '=' && a.at === s && e.key === 'Enter') { e.preventDefault(); return; }
+        if (a && a.kind === '=' && a.at === s && e.key === 'Backspace') { e.preventDefault(); put(el, '', s - 3, s); return; }
+        if (e.key === 'Enter') {
+          if (!(before + rest).trim()) { if (before + rest) { e.preventDefault(); put(el, '\n', ls, le); } return; }
+          const next = before.replace(/#.*$/, '').trimEnd().endsWith('=') ? '  ' : before.match(/^[ \t]*/)[0];
+          if (next) { e.preventDefault(); put(el, '\n' + next, s, s); }
+        }
       }
     });
     if (opts.tex) el.addEventListener('paste', e => {
@@ -730,7 +788,7 @@
       if (c !== t) { e.preventDefault(); put(el, c, el.selectionStart, el.selectionEnd); }
     });
   }
-  typingAids($('dsl'), { code: true, heads: true, tex: true, indent: true, comments: true });
+  typingAids($('dsl'), { code: true, complete: true, tex: true, indent: true, comments: true });
   typingAids($('calcIn'), {});   // the calculator's word: _ gives _{}
 
   // --------------------------------------------------------------- the example chips

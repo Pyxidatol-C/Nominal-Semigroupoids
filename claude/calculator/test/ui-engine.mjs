@@ -26,7 +26,7 @@
 //   stop    ■ after 2 s: stopped within 1.5 s, the line frozen for 1 s, ■ hidden; » goes on to 551
 //   keys    Ctrl+Enter in the box runs (del: a leak); on an empty box nothing runs, the chip disabled
 //   aids    (round 4) real key events: the pairs _{} and (), -> and !=, stepping over and Backspace, Tab, LaTeX, Undo;
-//           the rest of a word Tab completes in gray; a line's warning or error shown at once on hover
+//           = and Enter; the orbits on an indented line; Ctrl/Cmd+/; the rest of a word Tab completes in gray; a line's warning or error shown at once on hover
 //   stale   an edit dims the answer (status line, chip, levels) and the chip's click runs the edited text; the undo
 //           restores; an idle » keeps its look and stays enabled
 //   error   a definition error: "!", a red status line, no "bug" line; an internal error (a stub worker): the bug line
@@ -360,6 +360,31 @@ try {
       const got = await typed(str, pre); if (got !== want) bad.push({ str, got, want });
     }
     ok('aids: ( gives (), ! gives !=, - gives ->, _ gives _{}; the twin typed after, Backspace, comments, Tab, LaTeX', !bad.length, bad);
+    // the lines: = and Enter; the orbits on an indented line; no orbit, object, generator there
+    const O = 'orbit Pair 2\norbit Atom 1 # c\norbit T 0\n', bad2 = [];
+    for (const [str, want, pre] of [
+      ['generator g_a} =', 'generator g_{a} =\n  |'], ['object A =\nx', 'object A =\n  x|'], ['object A =‹Backspace›', 'object A =|'], ['orbit P =', 'orbit P =|'],
+      ['x = a', G + 'x = a|', G], ['P(x)\ny', G + 'P(x)\n  y|', G], ['P(x)\n\ny', G + 'P(x)\n\ny|', G],
+      ['‹Tab›‹ArrowDown›‹Tab›x', O + G + 'Atom(x|)', O + G], ['‹Tab›‹Escape›', O + G + '|', O + G], ['A‹Tab›x) -> T‹Tab›', O + G + 'Atom(x) -> T|', O + G],
+      ['at‹Tab›', O + G + 'Atom(|)', O + G], ['T -‹Tab›‹Enter›', O + G + 'T -> Pair(|)', O + G], ['Atom‹Tab›', O + G + 'Atom(|)', O + G],
+      ['| P‹Tab›', O + 'object A =\n  | Pair(|)', O + 'object A =\n  ']]) {
+      const got = await typed(str, pre); if (got !== want) bad2.push({ str, got, want });
+    }
+    ok('aids: = opens an indented line, Enter keeps or ends the indentation; Tab completes the orbits on an indented line, with () where they have entries', !bad2.length, bad2);
+    const menuAt = async (str, pre) => { await typed(str, pre); await sleep(50); return p.eval(`(() => { const m = document.getElementById('hmenu'), g = document.querySelector('#hl .ghost'); return { items: m.hidden ? '' : [...m.children].map(l => l.textContent).join(), ghost: g ? g.textContent : '', dx: m.hidden || !g ? 0 : Math.abs(m.getBoundingClientRect().left - g.getBoundingClientRect().left) }; })()`); };
+    const m1 = await menuAt('‹Tab›', O + G); await p.screenshot(join(OUT, 'orbits.png'));
+    const m2 = await menuAt('‹Tab›', O), m3 = await menuAt('Atom(x) | ', O + G), m4 = await menuAt('Atom(', O + G);
+    ok('aids: the menu of the orbits at the caret on a blank indented line, of the line starts on an unindented one; nothing in a condition or in ( )', m1.items === 'Pair,Atom,T' && m1.ghost === 'Pair()' && m1.dx < 1.5 && m2.items === 'orbit,object,generator' && !m3.ghost && !m4.ghost, [m1, m2, m3, m4]);
+    // the = of a line whose rules are there already adds nothing
+    await setBox('generator g \n  P(x) -> P(x)\n'); await p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.setSelectionRange(12, 12); return 1; })()`); await type('=');
+    ok('aids: = above lines already there opens none', (await p.eval(`document.getElementById('dsl').value`)) === 'generator g =\n  P(x) -> P(x)\n');
+    // Ctrl/Cmd+/: selection as [from, to] in the text
+    const slash = async (txt, from, to, mod = 2) => { await setBox(txt); await p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.setSelectionRange(${from}, ${to}); return 1; })()`); await press('/', { modifiers: mod, text: undefined, code: 'Slash', windowsVirtualKeyCode: 191 });
+      return p.eval(`(() => { const t = document.getElementById('dsl'); return [t.value, t.value.slice(t.selectionStart, t.selectionEnd), t.selectionStart]; })()`); };
+    const T3 = 'a\n  b\n\n  c\nd', C3 = 'a\n  # b\n\n  # c\nd';
+    const c1 = await slash(T3, 2, 11), c2 = await slash(C3, 2, 15, 4), c3 = await slash('ab', 1, 1), c4 = await slash('# x\ny', 0, 5), c5 = await slash('  #x', 4, 4);
+    await slash(T3, 2, 11); await p.eval(`document.execCommand('undo')`); const c6 = await p.eval(`document.getElementById('dsl').value`);
+    ok('aids: Ctrl+/ and Cmd+/ comment the selected lines out and in (blank lines and the line after left alone); one Undo', JSON.stringify([c1, c2, c3, c4[0], c5[0], c6]) === JSON.stringify([[C3, '  # b\n\n  # c\n', 2], [T3, '  b\n\n  c\n', 2], ['# ab', '', 3], '# # x\n# y', '  x', T3]), [c1, c2, c3, c4, c5, c6]);
     // ( before a word pairs nothing
     await setBox('Px)'); await p.eval(`document.getElementById('dsl').focus(); document.getElementById('dsl').setSelectionRange(1, 1)`); await type('(');
     ok('aids: ( just before a word is not paired', (await p.eval(`document.getElementById('dsl').value`)) === 'P(x)');
