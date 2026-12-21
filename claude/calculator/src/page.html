@@ -15,6 +15,7 @@
     <p class="refs" id="refs"><span class="ref" tabindex="0" title="Which automata are monoids? — no traps (or leaks)">MT26</span>: <span class="ref" tabindex="0" title="If ⟨Σ⟩ is trapless and leakless, then it is orbit-finite. So the naive saturation ends: at a trap or a leak, or when a level adds nothing.">Theorem 7</span>, <span class="ref" tabindex="0" title="With A ⊇ supp X and x ∈ X, an endomorphism f of X is a trap if it generically fixes Orbit_A(x) and Orbit_A(xf), and xf ≠ x; a leak if it generically fixes Orbit_A(x) and xf misses an atom of supp_A(x).">Definition 5</span>, <span class="ref" tabindex="0" title="A trap or a leak in ⟨Σ⟩ makes it orbit-infinite.">Lemma 6</span></p>
     <div class="examples" id="examples" role="group" aria-label="Examples"></div>
     <div class="lined"><div class="gutter" id="gutter" aria-hidden="true"></div><div class="ed"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="dsl" spellcheck="false" wrap="off" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="orbit, object and generator lines" aria-label="Definition of Q, the objects and the generators" aria-describedby="dslNotes"></textarea><ul class="hmenu" id="hmenu" role="listbox" aria-label="Line starts" hidden></ul></div></div>
+    <div class="gtip" id="gtip" aria-hidden="true" hidden></div>
     <div class="sr" id="dslNotes"></div>
     <details id="opts">
       <summary>Options</summary>
@@ -73,7 +74,7 @@
             <span class="rl">Here <var class="v-t">t</var>: a parameter (or an atom of the generator) or a variable of the line.</span></dd>
           <dt><span class="ln"><span class="v-comment">#</span> <var class="v-comment">comment</var></span></dt>
           <dd><span class="rl">Indentation is free. Names have no <code>_</code> or <code>-</code> (write CamelCase). Reserved: Q, ⊥₁, ⊥₂, …, —, and the words orbit, object, generator, and, or, not, mod.</span>
-            <span class="rl">In the box, <code>_</code> gives <code>_{}</code>, <code>-</code> gives <code>-&gt;</code>, <code>\bot</code> then a space gives ⊥ (also <code>\top</code>, <code>\neq</code>, <code>\neg</code>, <code>\wedge</code>, <code>\vee</code>, Greek letters, …), and Tab at the start of a line offers orbit, object, generator.</span></dd>
+            <span class="rl">In the box, <code>_</code> gives <code>_{}</code>, <code>(</code> gives <code>()</code>, <code>-</code> gives <code>-&gt;</code>, <code>!</code> gives <code>!=</code>, <code>\bot</code> then a space gives ⊥ (also <code>\top</code>, <code>\neq</code>, <code>\neg</code>, <code>\wedge</code>, <code>\vee</code>, Greek letters, …), and Tab at the start of a line offers orbit, object, generator.</span></dd>
         </dl>
         <pre class="syntax">orbit Atom 1        # 𝔸
 orbit Pair 2        # ordered pairs

@@ -81,8 +81,14 @@ textarea, input[type="text"] { font-family: var(--font-mono); font-size: 14px; c
 .lined .ed textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .lined .hl { position: absolute; top: 0; left: 0; min-width: 100%; margin: 0; padding: 8px 10px; border: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px;
   white-space: pre; tab-size: 2; color: var(--ink); pointer-events: none; }
-/* the line numbers of a warning (amber) or an error (red), the message as their title; the Tab menu of line starts */
-.gutter .gw, .gutter .ge { font-weight: 600; border-radius: 3px; padding: 0 2px; margin-right: -2px; cursor: help; }
+/* the line numbers of a warning (amber) or an error (red), the message in .gtip on hover; the Tab menu of line starts;
+   the rest of the word that Tab completes, in gray */
+.lined .hl .ghost { color: var(--muted); opacity: .7; }
+.lined .ed textarea:focus::placeholder { color: transparent; }
+.gtip { position: fixed; z-index: 21; max-width: min(420px, 80vw); padding: 4px 9px; background: var(--surface); border: 1px solid var(--unk); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.gtip.ge { border-color: var(--no); }
+.gutter .gw, .gutter .ge { font-weight: 600; border-radius: 3px; padding: 0 2px; margin-right: -2px; }
 .gutter .gw { color: var(--unk); background: var(--unk-soft); }
 .gutter .ge { color: var(--no); background: var(--no-soft); }
 .hmenu { position: fixed; z-index: 20; margin: 0; padding: 3px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;

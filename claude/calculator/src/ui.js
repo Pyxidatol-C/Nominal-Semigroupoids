@@ -507,7 +507,7 @@
 
   // --------------------------------------------------------------- the definition box (the model's lined textarea)
   // LINT: the warnings and the error of the box's text by line (DSL.parse and DSL.build, 400 ms after the last edit),
-  // marked on the line numbers with the message as their title
+  // marked on the line numbers, whose message shows on hover (gutterTip)
   const LINT = { marks: new Map(), timer: null, text: null };
   function syncGutter(pad = false) {
     const ta = $('dsl');
@@ -522,17 +522,54 @@
     const bar = ta.offsetHeight - ta.clientHeight; // a horizontal scrollbar, if long lines need one
     if (bar > 0) ta.style.height = (ta.offsetHeight + bar) + 'px';
     ta.scrollTop = 0;
-    $('hl').innerHTML = hlText(ta.value);
+    hlDraw();
     hlScroll();
     lintLater(pad ? 0 : 400);
   }
+  // the coloured copy, with the rest of the word that Tab would complete in gray after the caret (the first that fits,
+  // or the one chosen in the Tab menu)
+  const GHOST = { pick: null, shown: '' };
+  function ghost() {
+    const ta = $('dsl'), s = ta.selectionStart;
+    if (document.activeElement !== ta || s !== ta.selectionEnd) return null;
+    const v = ta.value, ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s), before = v.slice(ls, s);
+    if (v.slice(s, le < 0 ? v.length : le).trim()) return null;   // it would push the text after the caret aside
+    const w = GHOST.pick || headsFor(before)[0];
+    return w ? { line: v.slice(0, ls).split('\n').length - 1, col: before.length, text: w.slice(before.length) } : null;
+  }
+  function hlDraw() {
+    const v = $('dsl').value, g = ghost();
+    GHOST.shown = g ? g.line + ':' + g.col + ':' + g.text : '';
+    $('hl').innerHTML = !g ? hlText(v) : v.split('\n').map((l, i) => i === g.line ? hlLine(l.slice(0, g.col)) + '<span class="ghost">' + esc(g.text) + '</span>' : hlLine(l)).join('\n');
+  }
+  function ghostSync() { const g = ghost(); if ((g ? g.line + ':' + g.col + ':' + g.text : '') !== GHOST.shown) hlDraw(); }
+  document.addEventListener('selectionchange', ghostSync);
+  for (const t of ['focus', 'blur', 'keyup', 'mouseup']) $('dsl').addEventListener(t, ghostSync);
   function gutterHTML(n) {
     const g = $('gutter'), M = LINT.marks;
     g.innerHTML = Array.from({ length: n }, (_, i) => {
       const m = M.get(i + 1);
-      return m ? '<span class="' + m.cls + '" title="' + esc(m.title) + '">' + (i + 1) + '</span>' : String(i + 1);
+      return m ? '<span class="' + m.cls + '">' + (i + 1) + '</span>' : String(i + 1);
     }).join('\n') + '\n…';
   }
+  // the message of a marked line, at once when the pointer is on its number (a title would wait), or at a tap
+  function gutterTip(e) {
+    const g = $('gutter'), tip = $('gtip'), r = g.getBoundingClientRect(), cs = getComputedStyle(g);
+    const top = r.top + parseFloat(cs.paddingTop), lh = parseFloat(cs.lineHeight) || 22;
+    const line = Math.floor((e.clientY - top) / lh) + 1, m = LINT.marks.get(line);
+    g.style.cursor = m ? 'help' : '';
+    if (!m) { tip.hidden = true; return; }
+    if (tip.textContent !== m.title) tip.textContent = m.title;
+    tip.className = 'gtip ' + m.cls;
+    tip.style.left = (r.right + 4) + 'px';
+    tip.style.top = (top + line * lh) + 'px';
+    tip.hidden = false;
+  }
+  const tipOff = () => { $('gtip').hidden = true; };
+  for (const t of ['mousemove', 'click']) $('gutter').addEventListener(t, gutterTip);
+  $('gutter').addEventListener('mouseleave', tipOff);
+  window.addEventListener('scroll', tipOff, true);
+  $('dsl').addEventListener('input', tipOff);
   function lintLater(ms) { clearTimeout(LINT.timer); LINT.timer = setTimeout(lint, ms); }
   function lint() {
     LINT.timer = null;
@@ -575,9 +612,9 @@
   window.addEventListener('resize', () => syncGutter());
 
   // --------------------------------------------------------------- typing aids (round 4)
-  // In the box: _ gives _{} with the caret inside, - gives ->, and } or > typed over its twin; Backspace inside an
-  // empty _{} or just after -> takes both; Enter keeps the indentation (two spaces after a line ending in =); Tab at
-  // the start of a line completes orbit, object or generator (a menu when several fit); a LaTeX command (\bot, \neq,
+  // In the box: _ gives _{} and ( gives () with the caret inside, - gives -> and ! gives !=, and }, ), > or = typed
+  // over its twin; Backspace inside an empty _{} or (), or just after -> or !=, takes both; Enter keeps the indentation (two spaces after a line ending in =); Tab at
+  // the start of a line completes orbit, object or generator (a menu when several fit; the rest shows in gray); a LaTeX command (\bot, \neq,
   // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.
   // None of them inside a comment but the LaTeX. Edits go through execCommand('insertText'), so Undo undoes them.
   const TEX = {
@@ -593,6 +630,8 @@
   const bb = c => /[A-Z]/.test(c) ? BB_SPECIAL[c] || String.fromCodePoint(0x1D538 + c.charCodeAt(0) - 65) : /[a-z]/.test(c) ? String.fromCodePoint(0x1D552 + c.charCodeAt(0) - 97) : c;
   const texAll = t => t.replace(/\\mathbb\{([A-Za-z])\}/g, (_, c) => bb(c)).replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, c) => TEX[c] !== undefined ? TEX[c] : m);
   const HEADS = ['orbit', 'object', 'generator'];
+  // what Tab completes at the start of a line, from the text before the caret
+  function headsFor(before) { return /^[a-z]*$/.test(before) ? HEADS.filter(h => h.startsWith(before) && h !== before) : []; }
   // replace [from, to) by text, as typing does (one undo step; the input event follows)
   function put(el, text, from, to, caret) {
     el.focus();
@@ -603,12 +642,12 @@
     }
     if (caret !== undefined) el.setSelectionRange(caret, caret);
   }
-  // opts: {arrow: - gives ->, heads: Tab completes the line's first word, tex, indent, comments: # starts a comment}
+  // opts: {code: ( gives (), - gives ->, ! gives !=, heads: Tab completes the line's first word, tex, indent, comments: # starts a comment}
   function typingAids(el, opts) {
-    let auto = null;   // the caret just after an automatic _{ or ->: {kind, at}
+    let auto = null;   // the caret just after an automatic _{, -> or !=: {kind, at}
     let menu = null;   // the Tab menu: {items, i, from, to}
     const box = opts.heads ? $('hmenu') : null;
-    const closeMenu = () => { if (!menu) return; menu = null; box.hidden = true; box.innerHTML = ''; };
+    const closeMenu = () => { if (!menu) return; menu = null; GHOST.pick = null; box.hidden = true; box.innerHTML = ''; ghostSync(); };
     const accept = () => { const m = menu; closeMenu(); put(el, m.items[m.i] + ' ', m.from, m.to); };
     function showMenu() {
       box.innerHTML = menu.items.map((w, i) => '<li role="option" id="hm' + i + '" aria-selected="' + (i === menu.i) + '" data-i="' + i + '">' + esc(w) + '</li>').join('');
@@ -618,6 +657,7 @@
       box.style.top = (r.top + (parseFloat(cs.paddingTop) || 0) + line * lh - el.scrollTop) + 'px';
       box.style.left = (r.left + (parseFloat(cs.paddingLeft) || 0) - el.scrollLeft) + 'px';
       box.hidden = false;
+      GHOST.pick = menu.items[menu.i]; ghostSync();
     }
     if (box) {
       box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); e.preventDefault(); if (li && menu) { menu.i = +li.dataset.i; accept(); } });
@@ -661,14 +701,18 @@
       if (e.key === '_' && code && rest[0] !== '{') { e.preventDefault(); put(el, '_{}', s, s, s + 2); auto = { kind: '_', at: s + 2 }; return; }
       if (e.key === '{' && a && a.kind === '_' && a.at === s && rest[0] === '}') { e.preventDefault(); auto = a; return; }
       if (e.key === '}' && rest[0] === '}') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
-      if (opts.arrow && code && e.key === '-' && rest[0] !== '>') { e.preventDefault(); put(el, '->', s, s); auto = { kind: '->', at: s + 2 }; return; }
-      if (e.key === '>' && a && a.kind === '->' && a.at === s) { e.preventDefault(); return; }
+      if (opts.code && code && e.key === '(' && /^$|^[\s)}\],|]/.test(rest)) { e.preventDefault(); put(el, '()', s, s, s + 1); return; }
+      if (opts.code && code && e.key === ')' && rest[0] === ')') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
+      const two = opts.code && code ? { '-': '->', '!': '!=' }[e.key] : undefined;
+      if (two && rest[0] !== two[1]) { e.preventDefault(); put(el, two, s, s); auto = { kind: two, at: s + 2 }; return; }
+      if (a && a.at === s && (a.kind === '->' || a.kind === '!=') && e.key === a.kind[1]) { e.preventDefault(); return; }
       if (e.key === 'Backspace') {
         if (before.endsWith('_{') && rest[0] === '}') { e.preventDefault(); put(el, '', s - 2, s + 1); return; }
-        if (opts.arrow && code && before.endsWith('->')) { e.preventDefault(); put(el, '', s - 2, s); return; }
+        if (opts.code && code && before.endsWith('(') && rest[0] === ')') { e.preventDefault(); put(el, '', s - 1, s + 1); return; }
+        if (opts.code && code && /(->|!=)$/.test(before)) { e.preventDefault(); put(el, '', s - 2, s); return; }
       }
-      if (opts.heads && e.key === 'Tab' && !e.shiftKey && /^[a-z]*$/.test(before) && (rest === '' || /^\s/.test(rest))) {
-        const items = HEADS.filter(h => h.startsWith(before) && h !== before);
+      if (opts.heads && e.key === 'Tab' && !e.shiftKey && (rest === '' || /^\s/.test(rest))) {
+        const items = headsFor(before);
         if (items.length === 1) { e.preventDefault(); put(el, items[0] + ' ', ls, s); return; }
         if (items.length > 1) { e.preventDefault(); menu = { items, i: 0, from: ls, to: s }; showMenu(); return; }
       }
@@ -686,7 +730,7 @@
       if (c !== t) { e.preventDefault(); put(el, c, el.selectionStart, el.selectionEnd); }
     });
   }
-  typingAids($('dsl'), { arrow: true, heads: true, tex: true, indent: true, comments: true });
+  typingAids($('dsl'), { code: true, heads: true, tex: true, indent: true, comments: true });
   typingAids($('calcIn'), {});   // the calculator's word: _ gives _{}
 
   // --------------------------------------------------------------- the example chips

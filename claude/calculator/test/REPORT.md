@@ -140,6 +140,17 @@ The converted library gives the same tables as the old parser on the 15 examples
 
 No Chrome or node process was left running.
 
+### Round 4, follow-up: `()`, `!=`, the gray completion, messages on hover (2026-12-21)
+
+| command | result |
+| --- | --- |
+| `node --test test/unit-conditions.test.mjs` (the Syntax help changed; no engine module did) | **8 pass** |
+| `node test/ui-smoke.mjs` | **57 passed, 0 failed** |
+| `node test/ui-engine.mjs` | **70 passed, 0 failed**, with the new part `aids` (real key and pointer events) |
+| `node test/ui-screens.mjs` (one run per width) | **108 screenshots, 0 failures** |
+
+ui-screens keeps its Chrome profile beside `--out`: to run widths side by side, give each `--out` its own parent folder.
+
 ## Fixer round: correctness findings C1–C5
 
 Each finding was reproduced before it was fixed. Faithfulness to the text was set aside. The page shows only two new short strings: the open reason "more than 2000 MB of data (estimated)", and "first n of N" under a cut table. Originals of the changed files: scratch/fixer/src-orig, test-orig and fixtures-orig. Regression tests: test/regress-fixer.test.mjs (10 tests) on the inputs in test/inputs/.

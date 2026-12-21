@@ -23,6 +23,8 @@ The user's requests (2026-12-21), verbatim:
 
 > Also now, upon an orbit-finite input there is nothing at all that's displayed. At least include a calculator where the user can see what a composition evaluates to, or something to that effect that shows saturation.
 
+> Ok automatically pair ( with ) after ( is inserted, without moving the cursor. Automatically complete "!" to "!=". When tab autocomplete is available show the remaining text in gray. […] Also to see the error text or warning text, I need to hover a _long_ time or press shift or alt (I'm not sure).
+
 The user's answers to the questions asked:
 - Parameters: "A slip for s: the user must declare it as s_{a}. But it should be allowed to declare more atoms than the least support; issue a small warning at most."
 - No type: "Identity there too, but again put a warning on/near the line number saying everything else in {...} was implicitly fixed"
@@ -55,13 +57,14 @@ generator Name[_{a, b}] [: Src[_{…}] -> Tgt[_{…}]] =
 - **Colours.** As in round 3, every field has the colour of the Syntax help. `_` is punctuation: semibold, like the keywords. The atoms in `_{ }` take the atoms' colour. The objects of a type stay plain.
 - **Typing aids** (src/ui.js `typingAids`; each edit goes through `execCommand('insertText')`, so Undo undoes it):
   - `_` gives `_{}` with the caret inside. A `{` typed right after is swallowed, and `}` steps over a `}`.
-  - `-` gives `->`. A `>` typed right after is swallowed.
-  - Backspace inside an empty `_{}` removes all three characters; just after `->` it removes both.
+  - `(` gives `()` with the caret inside, unless a word follows directly. `)` steps over a `)`.
+  - `-` gives `->` and `!` gives `!=`. A `>` or `=` typed right after is swallowed.
+  - Backspace inside an empty `_{}` or `()` removes the pair; just after `->` or `!=` it removes both characters.
   - Enter keeps the line's indentation, and indents by two spaces after a line ending in `=`.
-  - Tab at the start of a line completes `orbit`, `object` or `generator` from what is typed. When several fit (an empty line, `o`), a menu opens: ↑↓ to choose, Tab or Enter to accept, Esc to close.
+  - Tab at the start of a line completes `orbit`, `object` or `generator` from what is typed. When several fit (an empty line, `o`), a menu opens: ↑↓ to choose, Tab or Enter to accept, Esc to close. The rest of the word shows in gray after the caret: the first that fits, or the menu's choice.
   - A LaTeX command becomes its sign at the next key that is not a letter (Tab is consumed), and in pasted text: `\top` ⊤, `\bot` ⊥, `\neq` ≠, `\neg` ¬, `\wedge` ∧, `\vee` ∨, `\to` `->`, `\emptyset` ∅, the Greek letters, `\mathbb{A}` 𝔸, and so on.
-  - In a comment there are no `_{}` or `->` aids; the LaTeX conversion still applies.
-- **Warnings and errors on the line numbers.** 400 ms after the last edit, the page parses and builds the text on the main thread (under 1 ms for the library, 8 ms for one orbit of dimension 5 with 5 atoms). A warning colours its line number amber and an error red, with the message as the number's title. `#dslNotes`, the textarea's description, lists them for screen readers.
+  - In a comment only the LaTeX applies: no pairs, `->` or `!=`.
+- **Warnings and errors on the line numbers.** 400 ms after the last edit, the page parses and builds the text on the main thread (under 1 ms for the library, 8 ms for one orbit of dimension 5 with 5 atoms). A warning colours its line number amber and an error red, and its message shows at once when the pointer is on the number (or at a tap). It was a `title` at first, which the browser shows only after a delay. `#dslNotes`, the textarea's description, lists them for screen readers.
 
 ## 3. The calculator
 
@@ -79,5 +82,6 @@ Each record keeps its level (`rec.level`). The worker protocol adds `{cmd:'orbit
 - unit-conditions: the Syntax-help tests now check the new grammar, every form and error, the warnings, and the help's example: no warnings, 8 orbits, its lines at most 50 characters.
 - naive.test 7: every record's word, typed back, lands in its own record with the same rows (the user's example and 7 library examples). 150 random words each have the rows of the record's word renamed into their atoms. The test also checks the errors and the worker's orbits, rows and eval; after a limit, nothing is kept.
 - ui-engine: after every answer, the list has one record per orbit. On se, `e s e` gives `= s e_{c,b}`, orbit #4 of 4, level 2, and an opened record shows its rows.
+- ui-engine `aids`: the typing aids with real key events, the gray completion, and the messages on hover.
 - ui-smoke: the help's example may scroll sideways at 400 px (its generator line has 47 characters); everything else still fits.
 - The "no details in the panel" checks now allow the calculator's list.

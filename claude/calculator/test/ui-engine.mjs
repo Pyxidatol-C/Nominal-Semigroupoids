@@ -1,7 +1,7 @@
 // ui-engine.mjs — the engine build (dist/step-by-step.html) in headless Chrome: the page of round3.md (the naive
 // saturation only; design-minimal.md §11 for the rest).
 //   node test/ui-engine.mjs [--build FILE] [--out DIR] [--only a,b,…]
-// Parts (all by default; --only picks some): boot, chips, light, shifter, stop, keys, stale, error, expect, dice, open, hot.
+// Parts (all by default; --only picks some): boot, chips, light, shifter, stop, keys, aids, stale, error, expect, dice, open, hot.
 //   boot    opening the page: the head order; the step UI is gone; the default example (se) in the box, its chip
 //           selected; nothing runs (2 s later: no worker made, the panel idle, its » enabled, its line empty); the
 //           title and heading "How many orbits?"; the panel's title says what it does; no details in the panel but
@@ -25,6 +25,8 @@
 //           line is not live, #nvLive says "running" then the label; another chip during a run resets the panel
 //   stop    ■ after 2 s: stopped within 1.5 s, the line frozen for 1 s, ■ hidden; » goes on to 551
 //   keys    Ctrl+Enter in the box runs (del: a leak); on an empty box nothing runs, the chip disabled
+//   aids    (round 4) real key events: the pairs _{} and (), -> and !=, stepping over and Backspace, Tab, LaTeX, Undo;
+//           the rest of a word Tab completes in gray; a line's warning or error shown at once on hover
 //   stale   an edit dims the answer (status line, chip, levels) and the chip's click runs the edited text; the undo
 //           restores; an idle » keeps its look and stays enabled
 //   error   a definition error: "!", a red status line, no "bug" line; an internal error (a stub worker): the bug line
@@ -71,7 +73,7 @@ const args = process.argv.slice(2);
 const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const BUILD = resolve(opt('--build', join(CALC, 'dist', 'step-by-step.html')));
 const OUT = resolve(opt('--out', join(CALC, 'test', 'out', 'ui-engine')));
-const ONLY = opt('--only', 'boot,chips,light,shifter,stop,keys,stale,error,expect,dice,open,hot').split(',');
+const ONLY = opt('--only', 'boot,chips,light,shifter,stop,keys,aids,stale,error,expect,dice,open,hot').split(',');
 const Examples = createRequire(import.meta.url)(join(CALC, 'src', 'examples.js'));
 mkdirSync(OUT, { recursive: true });
 if (!existsSync(BUILD)) { console.error('no build at ' + BUILD); process.exit(2); }
@@ -336,6 +338,54 @@ try {
     await run();
     const e = await nv();
     ok('stale: a click on the dimmed answer runs the edited text (no longer stale; no "As expected" line: not a library example)', !e.stale && e.text === '∞ orbits' && !/xpected/.test(e.title) && (await p.eval(`document.getElementById('dsl').value.endsWith('# edited\\n')`)), { stale: e.stale, text: e.text, title: e.title.replace(/\n/g, ' | ').slice(0, 200) });
+  }
+
+  // ------------------------------------------------------------------ the typing aids
+  if (ONLY.includes('aids')) {
+    const VK = { Tab: 9, Backspace: 8, Enter: 13, Escape: 27, ArrowDown: 40, ArrowLeft: 37 };
+    const press = async (key, extra = {}) => { for (const type of ['keyDown', 'keyUp']) await p.send('Input.dispatchKeyEvent', Object.assign({ type, key }, VK[key] ? { code: key, windowsVirtualKeyCode: VK[key] } : {}, type === 'keyDown' ? (key === 'Enter' ? { text: '\r' } : key.length === 1 ? { text: key } : {}) : {}, extra)); };
+    // characters, or ‹Key›
+    const type = async str => { for (const m of str.matchAll(/‹(\w+)›|[\s\S]/gu)) await press(m[1] || (m[0] === '\n' ? 'Enter' : m[0])); };
+    // the box's text with | at the caret, after typing into it from `pre`
+    const typed = async (str, pre = '') => { await setBox(pre); await p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); return 1; })()`); await type(str);
+      return p.eval(`(() => { const t = document.getElementById('dsl'); return t.value.slice(0, t.selectionStart) + '|' + t.value.slice(t.selectionStart); })()`); };
+    const G = 'generator g =\n  ';
+    const bad = [];
+    for (const [str, want, pre] of [
+      ['P(', 'P(|)'], ['P(x, y)', 'P(x, y)|'], ['P(‹Backspace›', 'P|'], ['((x)', '((x)|)'], ['# (', '# (|'],
+      ['x !', 'x !=|'], ['x != a', 'x != a|'], ['x !‹Backspace›', 'x |'], ['x !==', 'x !==|'], ['# a! b-c_d', '# a! b-c_d|'],
+      ['-', '->|'], ['-> x', '-> x|'], ['g_', 'g_{|}'], ['g_{a}', 'g_{a}|'], ['g_‹Backspace›', 'g|'],
+      ['P(x) | not (x != a) -> P(x)', G + 'P(x) | not (x != a) -> P(x)|', G],
+      ['gen‹Tab›', 'generator |'], ['o‹Tab›‹ArrowDown›‹Tab›', 'object |'], ['x \\neq a', 'x ≠ a|']]) {
+      const got = await typed(str, pre); if (got !== want) bad.push({ str, got, want });
+    }
+    ok('aids: ( gives (), ! gives !=, - gives ->, _ gives _{}; the twin typed after, Backspace, comments, Tab, LaTeX', !bad.length, bad);
+    // ( before a word pairs nothing
+    await setBox('Px)'); await p.eval(`document.getElementById('dsl').focus(); document.getElementById('dsl').setSelectionRange(1, 1)`); await type('(');
+    ok('aids: ( just before a word is not paired', (await p.eval(`document.getElementById('dsl').value`)) === 'P(x)');
+    await typed('P('); await p.eval(`document.execCommand('undo')`);
+    ok('aids: Undo undoes a pair', !(await p.eval(`document.getElementById('dsl').value`)).includes('('));
+    // the gray rest of the word
+    const gh = () => p.eval(`(() => { const g = document.querySelector('#hl .ghost'), t = document.getElementById('dsl'); if (!g) return ''; const r = g.getBoundingClientRect(), h = document.getElementById('hl').getBoundingClientRect(); return g.textContent + '@' + Math.floor((r.top - h.top - 8) / 22) + ':' + (getComputedStyle(g).color === getComputedStyle(document.getElementById('gutter')).color); })()`);
+    const g1 = (await typed('gen', 'orbit P 1\n'), await gh()), g2 = (await type('‹Tab›'), await gh());
+    const g3 = (await typed('o', 'orbit P 1\n'), await gh()), g4 = (await type('‹Tab›‹ArrowDown›'), await sleep(50), await gh()), g5 = (await type('‹Escape›'), await sleep(50), await gh());
+    const g6 = (await type('‹ArrowLeft›'), await sleep(50), await gh());
+    const g7 = (await typed('x', 'orbit P 1\n'), await gh()), g8 = (await typed('', ''), await sleep(50), await gh()), g9 = (await p.eval(`document.getElementById('dsl').blur()`), await sleep(50), await gh());
+    ok('aids: the rest of the word in gray at the caret, the menu\'s choice once open; none when Tab completes nothing, inside a word or without focus',
+      g1 === 'erator@1:true' && g2 === '' && g3 === 'rbit@1:true' && g4 === 'bject@1:true' && g5 === 'rbit@1:true' && g6 === '' && g7 === '' && g8 === 'orbit@0:true' && g9 === '', [g1, g2, g3, g4, g5, g6, g7, g8, g9]);
+    // the messages of the marked lines: at once on hover, gone when the pointer leaves
+    await setBox('orbit P 1\ngenerator g_{a} =\n  P(x) -> P(x)\n'); await p.waitFor(`document.querySelector('#gutter .gw')`, 3000);
+    const at = sel => p.eval(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    const move = q => p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: q.x, y: q.y });
+    const tip = () => p.eval(`(() => { const t = document.getElementById('gtip'); return t.hidden ? '' : t.className + ': ' + t.textContent; })()`);
+    await move(await at('#gutter .gw')); const t1 = await tip();
+    await p.screenshot(join(OUT, 'tip.png'));
+    await move(await at('#inTitle')); const t2 = await tip();
+    await setBox('orbit P 1\ngenerator g =\n  P(x) -> P(y)\n'); await p.waitFor(`document.querySelector('#gutter .ge')`, 3000);
+    await move(await at('#gutter .ge')); const t3 = await tip();
+    ok('aids: a warning and an error show at once on hover, and go when the pointer leaves', t1 === 'gtip gw: g does not depend on a' && t2 === '' && /^gtip ge: "y" on the right is neither/.test(t3), [t1, t2, t3]);
+    await move(await at('#inTitle'));
+    await typed('gen', 'orbit P 1\nobject A =\n  P(x)\n'); await p.screenshot(join(OUT, 'ghost.png'));
   }
 
   // ------------------------------------------------------------------ error
