@@ -183,6 +183,11 @@ pre.syntax { margin: 0; background: var(--bg); border: 1px solid var(--line); bo
 .v-name { color: var(--f-name); } .v-orbit { color: var(--f-orbit); } .v-cond { color: var(--f-cond); }
 .v-dim { color: var(--f-dim); } .v-rule { color: var(--f-rule); } .v-comment { color: var(--f-comment); }
 .v-member { color: var(--f-member); } .v-a { color: var(--f-a); } .v-t { color: var(--f-t); }
+/* literal text, keywords and punctuation, semibold (IBM Plex Mono 600 has the regular advances, so the box's copy stays
+   under the textarea's text): in the box and the example (.lit), and in the productions and code of the help, except
+   their placeholders, the coloured snippets and what is not typed as written (.pl: the grammar's … and :, numbers) */
+.lit, #syntax .bnf dt, #syntax code { font-weight: 600; }
+#syntax .bnf dt var, #syntax [class^="v-"], #syntax .pl { font-weight: 400; }
 #syntax .opt, #syntax .opt var, #syntax var.v-opt { color: var(--muted); }
 #syntax .nw { white-space: nowrap; }
 #syntax .key { font-size: 12.5px; }

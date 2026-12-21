@@ -372,53 +372,66 @@
   // --------------------------------------------------------------- syntax colours (the definition box and the Syntax example)
   // Each token takes the colour of the field of the Syntax help that it fills (the classes v-…, style.css): the name an
   // orbit or object line declares, the dimension, the atoms in [ ], in a type's ( ) and after mod, the orbit of a member
-  // or a rule side, its entries t (also those of a condition), and the comment. Literal text and the optional fields
-  // (the group, the label, the objects of a type) stay plain. Lines are read as DSL.parse reads them; a line being
-  // typed is coloured as far as it goes.
+  // or a rule side, its entries t (also those of a condition), and the comment. Literal text, the keywords and the
+  // punctuation, is semibold (lit); the optional fields (the group's numbers, the label, the objects of a type) stay
+  // plain. Lines are read as DSL.parse reads them; a line being typed is coloured as far as it goes.
   const HL_TOK = /\s*(->|!=|[()[\]{},:|=≠~¬∧∨!]|(?:(?!->)[^\s()[\]{},:|=!≠~¬∧∨])+)/y;
   const HL_PUNCT = /^(?:->|!=|[()[\]{},:|=≠~¬∧∨!])$/;
   const HL_KEYWORDS = new Set(['and', 'or', 'not', 'mod']);
   function hlLine(raw) {
     const k = raw.indexOf('#'), code = k < 0 ? raw : raw.slice(0, k), marks = [];
-    const mark = (s, e, c) => marks.push([s, e, c]);
+    const mark = (x, c) => marks.push([x.s, x.e, c]);
     const toks = []; HL_TOK.lastIndex = 0;
     for (let m; (m = HL_TOK.exec(code));) toks.push({ t: m[1], s: HL_TOK.lastIndex - m[1].length, e: HL_TOK.lastIndex, w: !HL_PUNCT.test(m[1]) });
     const first = toks.length ? toks[0].t : '';
-    if (first === 'orbit') {
-      // orbit NAME DIM group: words as the parser reads them
-      const ws = [...code.matchAll(/\S+/g)];
-      if (ws[1]) mark(ws[1].index, ws[1].index + ws[1][0].length, 'v-name');
-      const d = ws[2] && ws[2][0].match(/^\d+/);
-      if (d) mark(ws[2].index, ws[2].index + d[0].length, 'v-dim');
-    } else if (first === 'object' || first === 'gen') {
+    if (/^\s*orbit(\s|$)/.test(code)) {
+      // orbit NAME DIM group: words as the parser reads them; in the group, triv, sym, gens and its , and ;
+      const ws = [...code.matchAll(/\S+/g)].map(m => ({ s: m.index, e: m.index + m[0].length, t: m[0] }));
+      mark(ws[0], 'lit');
+      if (ws[1]) mark(ws[1], 'v-name');
+      const d = ws[2] && ws[2].t.match(/^\d+/);
+      if (d) {
+        const at = ws[2].s + d[0].length;
+        mark({ s: ws[2].s, e: at }, 'v-dim');
+        for (const m of code.slice(at).matchAll(/\b(?:triv|sym|gens)\b|[,;]/g)) mark({ s: at + m.index, e: at + m.index + m[0].length }, 'lit');
+      }
+    } else if (/^\s*(object(\s|$)|gen(\s|\[|$))/.test(code)) {
       // object NAME [a b …]; gen [a b …] label : object(a, …) -> object(b, …): the atoms in brackets, and an object's name
       let depth = 0;
-      toks.slice(1).forEach((x, i) => {
-        if ('([{'.includes(x.t)) depth++;
-        else if (')]}'.includes(x.t)) depth = Math.max(0, depth - 1);
-        else if (x.w && depth) mark(x.s, x.e, 'v-a');
-        else if (x.w && first === 'object' && i === 0) mark(x.s, x.e, 'v-name');
+      toks.forEach((x, i) => {
+        if (i === 0 || !x.w) {
+          mark(x, 'lit');
+          if ('([{'.includes(x.t)) depth++;
+          else if (')]}'.includes(x.t)) depth = Math.max(0, depth - 1);
+        } else if (depth) mark(x, 'v-a');
+        else if (first === 'object' && i === 1) mark(x, 'v-name');
       });
-    } else if (first !== 'max-time' && first !== 'no-separation') {
+    } else if (first === 'max-time' || first === 'no-separation') mark(toks[0], 'lit');
+    else {
       // a member or a rule: orbit(t, …) [-> orbit(t, …)] | cond; * or all alone is all of Q
       const bar = toks.findIndex(x => x.t === '|');
       const head = bar < 0 ? toks : toks.slice(0, bar), cond = bar < 0 ? [] : toks.slice(bar + 1);
       const lone = head.length === 1 && (head[0].t === '*' || head[0].t === 'all');
       let depth = 0;
       for (const x of head) {
-        if (x.t === '(' || x.t === '{') depth++;
-        else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
-        else if (x.w && !lone) mark(x.s, x.e, depth ? 'v-t' : 'v-orbit');
+        if (!x.w) {
+          mark(x, 'lit');
+          if (x.t === '(' || x.t === '{') depth++;
+          else if (x.t === ')' || x.t === '}') depth = Math.max(0, depth - 1);
+        } else mark(x, lone ? 'lit' : depth ? 'v-t' : 'v-orbit');
       }
+      if (bar >= 0) mark(toks[bar], 'lit');
       let mod = 0;   // 1: after mod, 2: in its braces
       for (const x of cond) {
-        if (x.t === 'mod') mod = 1;
-        else if (mod === 1 && x.t === '{') mod = 2;
-        else if (mod === 2 && x.t === '}') mod = 0;
-        else if (x.w && !HL_KEYWORDS.has(x.t)) mark(x.s, x.e, mod === 2 ? 'v-a' : 'v-t');
+        if (!x.w || HL_KEYWORDS.has(x.t)) {
+          mark(x, 'lit');
+          if (x.t === 'mod') mod = 1;
+          else if (mod === 1 && x.t === '{') mod = 2;
+          else if (mod === 2 && x.t === '}') mod = 0;
+        } else mark(x, mod === 2 ? 'v-a' : 'v-t');
       }
     }
-    if (k >= 0) mark(k, raw.length, 'v-comment');
+    if (k >= 0) mark({ s: k, e: raw.length }, 'v-comment');
     let out = '', at = 0;
     for (const [s, e, c] of marks) { out += esc(raw.slice(at, s)) + '<span class="' + c + '">' + esc(raw.slice(s, e)) + '</span>'; at = e; }
     return out + esc(raw.slice(at));
