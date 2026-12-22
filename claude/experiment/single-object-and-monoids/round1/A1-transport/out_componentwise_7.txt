@@ -1,0 +1,2 @@
+[E1 n=7] component-wise M has 1 elements; non-fixed points of each: [{}]; traps/leaks: [[]]
+[Np n=7] component-wise M has 2 elements; non-fixed points of each: [{}, {('s', 0, 1): ('bot',)}]; traps/leaks: [[], []]

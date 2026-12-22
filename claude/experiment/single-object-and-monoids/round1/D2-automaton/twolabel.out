@@ -1,0 +1,13 @@
+<Sigma>: status finite orbits 17 max supp 4 pumps False daggers {'id'} all in M0 True
+  (a,0) / X: top in Delta' True :: top->a
+  (a,1) / X: top in Delta' False :: x1->bot
+<Delta'>: status finite orbits 9 pumps False
+    len 0 supp 0 :: identity
+    len 1 supp 1 :: x1->bot
+    len 1 supp 1 :: top->a
+    len 2 supp 0 :: x1->bot
+    len 2 supp 1 :: top->bot; x1->bot
+    len 2 supp 1 :: top->a; x1->bot
+    len 2 supp 2 :: top->a; x1->bot; a->bot
+    len 3 supp 0 :: top->bot; x1->bot
+    len 3 supp 1 :: top->a; x1->bot; a->bot

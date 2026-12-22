@@ -1,0 +1,7 @@
+two-label with flips: pool 4 done size 1113 orbits 71
+two-label with flips: pool 5 done size 2641 orbits 71
+two-label with flips: pool 6 done size 5389 orbits 71
+witnesses up to length 3: none
+blocks fix every pair: True
+Delta' orbits:  blocks/X fixing every letter (top in Delta'): 5 [{('T',): ('L', 3)}, {('T',): ('L', 2)}, {('T',): ('L', 4)}]
+<Delta'> size on pool 5 : 48

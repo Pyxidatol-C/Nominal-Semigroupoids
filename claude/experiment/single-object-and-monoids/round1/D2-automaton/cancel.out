@@ -1,0 +1,13 @@
+<Sigma>: status finite orbits 35 max support 4 pumps False all in M0 True
+  orbits by word length: [(0, 1), (1, 1), (2, 2), (3, 4), (4, 7), (5, 9), (6, 8), (7, 3)]
+  block aa dagger id ::  x1->(a,x1) 
+     /X :: x1->bot
+  block ab dagger id ::  top->(a,b); x1->(a,x1); a->b; b->(a,b) 
+     /X :: top->bot; x1->bot; a->b; b->bot
+<Delta'>: status finite orbits 6
+    len 0 supp 0 :: identity
+    len 1 supp 1 :: x1->bot
+    len 1 supp 2 :: top->bot; x1->bot; a->bot; b->a
+    len 2 supp 0 :: top->bot; x1->bot
+    len 2 supp 0 :: x1->bot
+    len 2 supp 1 :: top->bot; x1->bot

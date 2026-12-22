@@ -1,0 +1,5 @@
+[Np n=7] <Delta> (without identities): 84 morphisms, 84 canonical, 42 endomorphisms, 0 injective; traps/leaks among endos: []
+[Np n=7 C=[0, 1]] invariant bijections X -> N_(2,3): 24
+   Phi(s_cd) equals the (c d)-action: False;  trap/leak kinds: ('anchored-leak', 'anchored-trap', 'leak', 'trap');  #families: 24;  witness sets A used (first family): [(0, 1), (0, 1, 2), (0, 1, 3)]
+[Np n=7] tau-family: |M| = 121, Sym_(0,1)(P)-orbits of M: 8; of the 25 elements fixing every point that involves atom 6, 23 are traps or leaks (the others are not checked: no fresh atom)
+[Np n=7] (a2) over all 84 morphisms of <Delta>: (partial identity?, domain = {(0,1,y) : y not in supp Y u supp Y'}?) takes the values [(True, True)]

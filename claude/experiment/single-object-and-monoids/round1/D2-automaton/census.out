@@ -1,0 +1,21 @@
+tally: {'pump': 964, 'finite': 36}
+trapless, leakless, orbit-finite systems: 36
+  of which some one-register state reaches a pair: 16
+  of which G nontrivial (some dagger = swap) and pairs reached from L: 8
+  (T-image, a-image, b-image, generic pairs, (a,b)-image, (b,a)-image) : orbits, pairs reached from L, daggers
+    (('T', 'T', 'ab', 'id', 'ab', 'ba'), 2, True, ['id'])
+    (('T', 'T', 'ab', 'swap', 'ba', 'ab'), 3, True, ['id', 'swap'])
+    (('T', 'T', 'ba', 'id', 'ab', 'ba'), 2, True, ['id'])
+    (('T', 'T', 'ba', 'swap', 'ba', 'ab'), 3, True, ['id', 'swap'])
+    (('T', 'a', 'ab', 'id', 'ab', 'ba'), 3, True, ['id'])
+    (('T', 'a', 'ab', 'swap', 'ba', 'ab'), 7, True, ['id', 'swap'])
+    (('T', 'a', 'ba', 'id', 'ab', 'ba'), 3, True, ['id'])
+    (('T', 'a', 'ba', 'swap', 'ba', 'ab'), 7, True, ['id', 'swap'])
+    (('a', 'T', 'ab', 'id', 'ab', 'ba'), 23, True, ['id'])
+    (('a', 'T', 'ab', 'swap', 'ba', 'ab'), 35, True, ['id', 'swap'])
+    (('a', 'T', 'ba', 'id', 'ab', 'ba'), 23, True, ['id'])
+    (('a', 'T', 'ba', 'swap', 'ba', 'ab'), 35, True, ['id', 'swap'])
+    (('a', 'a', 'ab', 'id', 'ab', 'ba'), 3, True, ['id'])
+    (('a', 'a', 'ab', 'swap', 'ba', 'ab'), 7, True, ['id', 'swap'])
+    (('a', 'a', 'ba', 'id', 'ab', 'ba'), 3, True, ['id'])
+    (('a', 'a', 'ba', 'swap', 'ba', 'ab'), 7, True, ['id', 'swap'])

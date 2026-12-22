@@ -1,0 +1,6 @@
+<Delta> (even words): status finite orbits 4 all fix every pair: True
+    blocks 0 supp 0 :: identity
+    blocks 1 supp 1 :: x1->(a,x1)
+    blocks 1 supp 2 :: x1->(b,x1); a->(b,a); b->(b,a)
+    blocks 2 supp 2 :: x1->(b,x1); a->(b,a); b->(a,b)
+census systems reaching pairs: 16 | some block f/X top in Delta': False

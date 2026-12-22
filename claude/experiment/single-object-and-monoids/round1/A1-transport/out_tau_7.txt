@@ -1,0 +1,2 @@
+[tau, n=7] Phi(r_12) moves: {0: 1, 1: 2, 2: 0};  |M| = 5040;  Phi(r_12) trap/leak kinds: ['leak', 'trap']
+[r_0a, n=7] Phi(r_12) moves: {};  |M| = 1;  Phi(r_12) trap/leak kinds: []

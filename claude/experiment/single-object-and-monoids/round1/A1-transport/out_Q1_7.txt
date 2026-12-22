@@ -1,0 +1,5 @@
+[Q1 n=7] |Q| = 211, |<f_ab>| = 86, predicted 86
+   checked 26 elements with support inside {0,1,2,3}: traps/leaks (or undecided) found: []
+   Gamma' generators out of the tagged image of f_01 (6 points): 1 top, 41 low
+   top one: restriction of f_10; equals the (0 1)-action on points: True; differs from it at: {}
+   f_01 != f_10 (so the tagged objects are strong): True

@@ -1,0 +1,3 @@
+[Np n=8] <Delta> (without identities): 112 morphisms, 112 canonical, 56 endomorphisms, 0 injective; traps/leaks among endos: []
+[Np n=8 C=[0, 1, 2]] invariant bijections X -> N_(3,4): 120
+   Phi(s_cd) equals the (c d)-action: False;  trap/leak kinds: ('anchored-leak', 'anchored-trap', 'leak', 'trap');  #families: 120;  witness sets A used (first family): [(0, 1), (0, 1, 2), (0, 1, 3), (0, 1, 4)]

@@ -1,0 +1,1 @@
+[L, n=6] 14400 morphisms; thin: True; all bijections: True; endomorphisms all identities: True; objects reachable from L_012: 120 of 120

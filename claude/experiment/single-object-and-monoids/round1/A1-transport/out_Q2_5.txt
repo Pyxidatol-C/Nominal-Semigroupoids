@@ -1,0 +1,5 @@
+[Q2 n=5] |Q| = 81, |<f_ab>| = 862, predicted 862
+   checked 862 elements with support inside {0,1,2,3}: traps/leaks (or undecided) found: [([0, 1, 2, 3], [('UNDECIDED-pool-too-small', ('t', 0, 1, 2), ()), ('UNDECIDED-pool-too-small', ('t', 0, 1, 2), (0,))]), ([0, 1, 2, 3], [('UNDECIDED-pool-too-small', ('t', 0, 1, 2), ()), ('UNDECIDED-pool-too-small', ('t', 0, 1, 2), (0,))]), ([0, 1, 2, 3], [('UNDECIDED-pool-too-small', ('t', 0, 1, 2), ()), ('UNDECIDED-pool-too-small', ('t', 0, 1, 2), (0,))])]
+   Gamma' generators out of the tagged image of f_01 (5 points): 1 top, 19 low
+   top one: restriction of f_10; equals the (0 1)-action on points: False; differs from it at: {('q', 0, 1): ('bot',)}
+   f_01 != f_10 (so the tagged objects are strong): True

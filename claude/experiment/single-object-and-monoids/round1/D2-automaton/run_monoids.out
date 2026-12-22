@@ -1,0 +1,56 @@
+== flagship delta_a on A + A^(2) | status: finite | orbits found: 7
+   len 0 supp 0 dagger id   M0 True  pumps -                      identity
+   len 1 supp 1 dagger swap M0 True  pumps -                      x1->(x1,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 1 dagger id   M0 True  pumps -                      x1->(a,x1)
+   len 2 supp 2 dagger id   M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(b,a)
+   len 3 supp 2 dagger swap M0 True  pumps -                      x1->(x1,a); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      x1->(x1,b); a->(a,b); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(a,b)
+   max support 2 | all reps in M_0: True | first trap/leak (len, rep, kinds (S empty?, leak, trap)): None
+== flagship with empty state T | status: finite | orbits found: 7
+   len 0 supp 0 dagger id   M0 True  pumps -                      identity
+   len 1 supp 1 dagger swap M0 True  pumps -                      top->a; x1->(x1,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 1 dagger id   M0 True  pumps -                      top->a; x1->(a,x1)
+   len 2 supp 2 dagger id   M0 True  pumps -                      top->(b,a); x1->(b,x1); a->(b,a); b->(b,a)
+   len 3 supp 2 dagger swap M0 True  pumps -                      top->(b,a); x1->(x1,a); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      top->(b,a); x1->(x1,b); a->(a,b); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      top->(a,b); x1->(b,x1); a->(b,a); b->(a,b)
+   max support 2 | all reps in M_0: True | first trap/leak (len, rep, kinds (S empty?, leak, trap)): None
+== variant {s, e_a} on A + A^(2) | status: finite | orbits found: 14
+   len 0 supp 0 dagger id   M0 True  pumps -                      identity
+   len 1 supp 0 dagger swap M0 True  pumps -                      (x1,x2)->(x2,x1)
+   len 1 supp 1 dagger id   M0 True  pumps -                      x1->(x1,a)
+   len 2 supp 1 dagger swap M0 True  pumps -                      x1->(x1,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 1 dagger swap M0 True  pumps -                      x1->(a,x1); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 2 dagger id   M0 True  pumps -                      x1->(x1,b); a->(a,b); b->(b,a)
+   len 3 supp 1 dagger id   M0 True  pumps -                      x1->(a,x1)
+   len 3 supp 2 dagger swap M0 True  pumps -                      x1->(x1,b); a->(a,b); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(a,b); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      x1->(x1,a); a->(b,a); b->(b,a)
+   len 4 supp 2 dagger id   M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      x1->(b,x1); a->(b,a); b->(b,a)
+   len 5 supp 2 dagger swap M0 True  pumps -                      x1->(x1,a); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   max support 2 | all reps in M_0: True | first trap/leak (len, rep, kinds (S empty?, leak, trap)): None
+== variant {s, e_a} with T | status: finite | orbits found: 14
+   len 0 supp 0 dagger id   M0 True  pumps -                      identity
+   len 1 supp 0 dagger swap M0 True  pumps -                      (x1,x2)->(x2,x1)
+   len 1 supp 1 dagger id   M0 True  pumps -                      top->a; x1->(x1,a)
+   len 2 supp 1 dagger swap M0 True  pumps -                      top->a; x1->(x1,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 1 dagger swap M0 True  pumps -                      top->a; x1->(a,x1); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (a,x1)->(x1,a)
+   len 2 supp 2 dagger id   M0 True  pumps -                      top->(b,a); x1->(x1,b); a->(a,b); b->(b,a)
+   len 3 supp 1 dagger id   M0 True  pumps -                      top->a; x1->(a,x1)
+   len 3 supp 2 dagger swap M0 True  pumps -                      top->(b,a); x1->(x1,b); a->(a,b); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      top->(a,b); x1->(b,x1); a->(b,a); b->(a,b); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 3 supp 2 dagger swap M0 True  pumps -                      top->(b,a); x1->(b,x1); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      top->(b,a); x1->(x1,a); a->(b,a); b->(b,a)
+   len 4 supp 2 dagger id   M0 True  pumps -                      top->(a,b); x1->(b,x1); a->(b,a); b->(a,b)
+   len 4 supp 2 dagger id   M0 True  pumps -                      top->(b,a); x1->(b,x1); a->(b,a); b->(b,a)
+   len 5 supp 2 dagger swap M0 True  pumps -                      top->(b,a); x1->(x1,a); a->(b,a); b->(b,a); (x1,x2)->(x2,x1); (x1,a)->(a,x1); (x1,b)->(b,x1); (a,x1)->(x1,a); (a,b)->(b,a); (b,x1)->(x1,b); (b,a)->(a,b)
+   max support 2 | all reps in M_0: True | first trap/leak (len, rep, kinds (S empty?, leak, trap)): None
+== R4 sibling: flip iff a stored letter is read | status: support>T | orbits found: 30
+   max support 5 | all reps in M_0: False | first trap/leak (len, rep, kinds (S empty?, leak, trap)): (1, 'x1->(x1,a); (x1,a)->(a,x1); (a,x1)->(x1,a)', [(True, False, True)])
+== R4 sibling (recency / LRU order) | status: support>T | orbits found: 45
+   max support 5 | all reps in M_0: False | first trap/leak (len, rep, kinds (S empty?, leak, trap)): (1, 'x1->(x1,a); (x1,a)->(a,x1)', [(True, False, True)])
+== leak sibling: forget a stored letter when read | status: support>T | orbits found: 95
+   max support 5 | all reps in M_0: False | first trap/leak (len, rep, kinds (S empty?, leak, trap)): (1, 'x1->(x1,a); (x1,a)->x1; (a,x1)->x1', [(True, True, False)])
