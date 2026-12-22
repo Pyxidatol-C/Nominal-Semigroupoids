@@ -78,6 +78,7 @@ and {Jingjie Yang} (Acknowledgements: Aidan Healy?; Claude Opus 5.6)}
 Work in the category of orbit-finite sets and finitely supported functions between them.
 (Really, these sets are subsets of some ``monster'' equivariant orbit-finite set, which gets larger through the proof.
 Note also that our definition of an orbit-finite set requires the set itself and all its elements to be finitely supported.)
+We compose from left to right, so $x (f g) = (x f) g$, and write $X f = \{ x f : x \in X \}$ for images.
 We have
 \[
     (X \xrightarrow{f} Y)^\pi = (X^\pi \xrightarrow{f^\pi} Y^\pi : x^\pi \mapsto (x f)^\pi)
@@ -85,6 +86,7 @@ We have
 and we write $\supp(f)$ for the support of $f$ as a graph, i.e.~a subset of $X \times Y$.
 It contains $\supp(X)$, as $X$ is the domain of $f$, but not necessarily $\supp(Y)$;
 where we need $\supp(Y)$ as well, we add it explicitly.
+The orbit of a morphism, however, is that of the triple $(X, f, Y)$.
 
         \marginnote{\emph{RUNNING example.}
         $X = \A \sqcup \{\bot\}$; $\del_a : X \to X$ sends $a$ to $\bot$ and fixes all else.
@@ -155,6 +157,9 @@ if $\Sigma = \varnothing$, then $\gen{\Sigma} = \varnothing$.
 Note there are only orbit-finitely many objects
 -- and if there is only one object, we speak of an orbit-finitely generated monoid.
 The question is: (when) are there orbit-finitely many morphisms?
+For instance, the letters of an automaton act on its states, and generate its transition monoid.
+
+We will show that $\gen{\Sigma}$ is orbit-finite iff it contains no \emph{traps} (Theorem~\ref{thm:main}).
 
 %==========================================================================
 \section{Preliminaries}\label{sec:prelim}
@@ -178,7 +183,7 @@ For a finitely supported $x$, we write
 \[
     \Orbit_A(x) = \{ x^\pi : \pi \in \Aut_A(\A) \}
 \]
-for the \emph{$A$-orbit} of $x$ (living in the monster set), and 
+for the \emph{$A$-orbit} of $x$ (living in the monster set; an \emph{orbit} is an $\varnothing$-orbit), and
 \[
     \supp_A(x) = \supp(x) \smallsetminus A.
 \]
@@ -186,7 +191,8 @@ We use freely the standard facts:
 \begin{itemize}
     \item $x^\pi = x^\sigma$ whenever $\pi$ and $\sigma$ agree on $\supp(x)$.
     \item $\supp(x^\pi) = \supp(x)^\pi$.
-    \item Every injection from a finite set of atoms into $\A$ extends to some $\pi \in \Aut(\A)$.
+    \item Every injection from a finite set of atoms into $\A$ extends to some $\pi \in \Aut(\A)$,
+    and even to a \emph{finitary} one, which moves only finitely many atoms -- so $\pi^e = \id_\A$ for some $e \geqslant 1$.
     As $\A$ is infinite, for finite $A$ and $B$, every finite set of atoms outside $A$ can be mapped by some $\pi \in \Aut_A(\A)$ outside $B$.
     \item If $f$ is a finitely supported function,
     then $\supp(x) \cup \supp(f) \supseteq \supp(xf)$ for every $x$ in its domain.
@@ -194,7 +200,7 @@ We use freely the standard facts:
     -- similarly $\supp(x) \cup \supp(x') = \supp(x, x')$.
     \item If $X$ is nonempty, then $\bigcap_{x \in X} \supp(x) \subseteq \supp(X)$.
     \item Particularly we have 
-                \marginnote{\emph{Example.}
+                \marginnote[-7\baselineskip]{\emph{Example.}
                 For $x = (a, b) \in \A^{(2)}$:
                 \begin{mitems}
                 \item $\Orbit_\varnothing(x) = \A^{(2)}$;
@@ -395,7 +401,8 @@ Moreover:
     to show $(x')^\pi \in \Gen{B} \Orbit_{A}(x)$ it suffices to prove that $\supp_{A'}((x')^\pi) = \supp_{A}((x')^\pi)$
     -- and since these have the same size by assumption, it suffices to prove that $\supp_{A'}((x')^\pi) \subseteq \supp_{A}((x')^\pi)$.
     But having some $a \in \supp_{A'}((x')^\pi) \cap A$ is impossible: 
-    $(x')^\pi$ and any $y \in \Gen{A} \Orbit_{A'}((x')^\pi)$ are in $\Orbit_A(x)$, the same $A$-orbit.
+    $(x')^\pi$ and any $y \in \Gen{A} \Orbit_{A'}((x')^\pi)$ are in $\Orbit_A(x)$, the same $A$-orbit,
+    so $a$ would be in $\supp_{A'}(y)$ as well -- which is disjoint from $A$.
 \end{proof}
 
 The generic points of a general orbit-finite set are assembled from those of its orbits:
@@ -551,10 +558,10 @@ then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\
 \end{proof}
 
 
-\section{Traps and leaks: sound certificates of orbit-infiniteness}\label{sec:traps}
+\section{Traps, leaks, and points of no return}\label{sec:traps}
 \begin{definition}\label{def:trap}
     An endomorphism $X \xrightarrow{f} X$ (in $\gen{\Sigma}$) is a \emph{trap},
-            \marginnote[-2\baselineskip]{\emph{Examples.}
+            \marginnote[-3\baselineskip]{\emph{Examples.}
             \begin{mitems}
                 \item 
                 $\del_a$ is a trap witnessed by $(a, \varnothing)$:
@@ -593,10 +600,174 @@ Similarly, an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
 \end{enumerate}    
 \end{definition}
 
+So $f$ fixes the sufficiently generic points of $\Orbit_A(x)$, but moves $x$ itself.
+What is special about traps and leaks is that no further copies of $f$ can then bring $x$ back:
+
+\needspace{12\baselineskip}
+\begin{definition}\label{def:no-return}
+    Let $X \xrightarrow{f} X$ generically fix $\Orbit_A(x)$, where $x \in X$ and $A \supseteq \supp(X)$ is finite.
+            \marginnote{\emph{Example.}
+            On $X = \A \sqcup \A^{(2)}$, let $\theta_{ab}$ send $a \mapsto (a, b)$, fix all other atoms, and flip all pairs.
+            Then $(a, \varnothing)$ is a point of no return of $\theta_{ab}$: the run of $a$ is
+            \[\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=1.35em]
+            a \ar[r, "f_1"] \& (a, b) \ar[r, "f_2"] \& (b, a) \ar[r, "f_3"] \& (a, b) \ar[r, "f_4"] \& \cdots
+            \end{tikzcd}\]
+            But $\theta_{ab}$ is neither a trap nor a leak.\par\smallskip
+            Model theorists will recognise the fresh copies as a \emph{Morley sequence}.}%
+    Let $f_1 = f$, and pick \emph{fresh copies}
+    \[
+        f_j \in \Gen{\supp(x, f_1, \dots, f_{j-1})} \Orbit_A(f) \qquad \text{for $j = 2, 3, \dots$}
+    \]
+    We call $(x, A)$ a \emph{point of no return} of $f$ if
+    \[
+        x f_1 f_2 \cdots f_n \neq x \qquad \text{for all $n \geqslant 1$.}
+    \]
+    We call $f$ \emph{returning} if it has no point of no return,
+    and a category \emph{returning} if all of its endomorphisms are.
+\end{definition}
+Here $f_2, f_3, \dots$ all fix $x$:
+like $f$, they generically fix $\Orbit_A(x)$, and $\supp_A(x)$ avoids their supports.
+So it takes $f_1$ to move $x$ away.
+And the choice of copies does not matter:
+if $(x', f'_1) \in \Orbit_A((x, f))$ and $f'_2, f'_3, \dots$ are fresh copies of $f'_1$ (with respect to $x'$ and $A$),
+then for every $n$ some $\pi \in \Aut_A(\A)$ takes $(x, f_1, \dots, f_n)$ to $(x', f'_1, \dots, f'_n)$.
+This is by induction on $n$, as $\Gen{B} \Orbit_A(f)$ is a single $(A \cup B)$-orbit for every finite $B$.
+
+\begin{lemma}\label{lem:traps-never-return}
+    If $f$ is a trap or a leak witnessed by $(x, A)$, then $(x, A)$ is a point of no return of $f$.
+\end{lemma}
+\begin{proof}
+    Let $f_1 = f, f_2, f_3, \dots$ be fresh copies as above.
+    \begin{itemize}
+        \item If $f$ is a trap, then $f_2, f_3, \dots$ also generically fix $\Orbit_A(x f)$,
+        and their supports avoid $\supp_A(x f) \subseteq \supp_A(x) \cup \supp_A(f)$.
+        So they fix $x f$, and $x f_1 \cdots f_n = x f \neq x$.
+
+        \item If $f$ is a leak, then some $a \in \supp_A(x)$ is not in $\supp_A(x f)$.
+        Nor is $a$ in $\supp_A(f_j)$ for $j \geqslant 2$, so it is not in
+        \[
+            \supp_A(x f) \cup \supp_A(f_2) \cup \cdots \cup \supp_A(f_n) \supseteq \supp_A(x f_1 \cdots f_n).
+        \]
+        So $x f_1 \cdots f_n \neq x$. \qedhere
+    \end{itemize}
+\end{proof}
+
 \needspace{15\baselineskip}
-\begin{lemma}\label{lem:trap-then-oinf}
-    If $\gen{\Sigma}$ contains a trap or a leak, then it is orbit-infinite.
-            \marginnote{\emph{Remark.} We can semi-effectively search for traps and leaks in $\gen{\Sigma}$ by going through \textbf{orbits of} longer and longer compositions,
+\begin{lemma}\label{lem:no-return-then-oinf}
+    If $\gen{\Sigma}$ is not returning, then it is orbit-infinite.
+            \marginnote{\emph{Proof idea}, $n = 3$: only $f_i$ moves $x_i$ away, and it never returns.\par\smallskip
+            \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r in {0,1,2,3} \draw[gray] (0,-0.5*\r) -- (3.1,-0.5*\r);
+            \foreach \i in {1,2,3} {
+                \pgfmathsetmacro{\a}{0.95*\i-0.65}
+                \pgfmathsetmacro{\b}{0.95*\i-0.2}
+                \node[above] at (\a,0) {$x_{\i}$};
+                \foreach \r in {1,2,3} {
+                \pgfmathsetmacro{\c}{\b+0.27*mod(\r-\i,2)}
+                \pgfmathsetmacro{\d}{\b+0.27*mod(\r-\i+1,2)}
+                \ifnum\r<\i \draw[->,gray] (\a,-0.5*\r+0.43) -- (\a,-0.5*\r+0.07); \fi
+                \ifnum\r=\i \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\a,-0.5*\r+0.5) -- (\b,-0.5*\r); \fi
+                \ifnum\r>\i \draw[->,gray,shorten <=2pt,shorten >=2pt] (\d,-0.5*\r+0.5) -- (\c,-0.5*\r); \fi
+                }
+                \foreach \l in {0,1,2,3} {
+                \pgfmathsetmacro{\c}{\b+0.27*mod(\l-\i,2)}
+                \ifnum\l<\i \fill (\a,-0.5*\l) circle (1.4pt); \else \fill (\c,-0.5*\l) circle (1.4pt); \fi
+                }
+            }
+            \foreach \r in {1,2,3} \node[left] at (-0.02,-0.5*\r+0.25) {$f_{\r}$};
+            \end{tikzpicture}}%
+\end{lemma}
+\begin{proof}
+    Let $(x, A)$ be a point of no return of $(X \xrightarrow{f} X) \in \gen{\Sigma}$.
+    We will show that already $\gen{X \xrightarrow{f^\pi} X : \pi \in \Aut_A(\A)} \subseteq \gen{\Sigma}$ has unboundedly large supports.
+
+    Given an arbitrarily large $n$, choose $(x_1, f_1) = (x, f)$ and
+    \[
+        (x_i, f_i) \in \Gen{\supp(x_1, f_1, \dots, x_{i-1}, f_{i-1})} \Orbit_A((x, f))
+        \qquad \text{for $i = 2, \dots, n$;}
+    \]
+    so the sets $\supp_A((x_i, f_i)) = \supp_A(x_i) \cup \supp_A(f_i)$ are pairwise disjoint.
+    By equivariance, each $f_j$ is an endomorphism of $X$ that generically fixes $\Orbit_A(x)$.
+    So for every $i$:
+    \begin{itemize}
+        \item if $j \neq i$, then $x_i \in \Gen{\supp(f_j)} \Orbit_A(x)$ is fixed by $f_j$;
+        in particular $x_i f_1 \cdots f_{i-1} = x_i$;
+
+        \item $f_i, f_{i+1}, \dots, f_n$ are fresh copies of $f_i$ with respect to $x_i$ and $A$,
+        where $(x_i, f_i) \in \Orbit_A((x, f))$;
+        so $x_i f_i f_{i+1} \cdots f_n \neq x_i$, as $(x, A)$ is a point of no return of $f$.
+    \end{itemize}
+    Altogether $x_i f_1 \cdots f_n \neq x_i$ for $i = 1, \dots, n$.
+
+    On the other hand,
+    by the \FixL~(b), $f_1 \cdots f_n$ generically fixes $\Orbit_A(x)$,
+    i.e.~it is the identity on $\Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$.
+    Therefore $x_i \notin \Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$ for $i = 1, \dots, n$,
+    which means $\supp(f_1 \cdots f_n)$ intersects each $\supp_A(x_i)$ non-trivially
+    -- so $\sizeOf{\supp(f_1 \cdots f_n)} \geqslant n$,
+    as the sets $\supp_A(x_i)$ are pairwise disjoint.
+    As $n$ was arbitrary, by Lemma~\ref{lem:of-iff-bdd-supp} we see that $\gen{\Sigma}$ is orbit-infinite.
+\end{proof}
+
+We also record a handy lemma that allows points of no return to be moved along suitable injections.
+\begin{translemma}\phantomsection\label{lem:transfer}
+    Let $X \xrightarrow{f} X$ and $X' \xrightarrow{f'} X'$ be endomorphisms (in $\gen{\Sigma}$ and in some other $\gen{\Sigma'}$), and let:
+    \begin{itemize}
+        \item $A \supseteq \supp(X) \cup \supp(X')$ be finite,
+        \item $Y \subseteq X$ a subset supported by $A$, and
+        \item
+        $\ulcorner - \urcorner : Y \to X'; y \mapsto \ulcorner y \urcorner$
+                \marginnote[-3\baselineskip]{That is, the square below commutes:\par\smallskip
+                \begin{tikzcd}[ampersand replacement=\&, column sep=large, row sep=2.4em]
+                Y \ar[r, "f"] \ar[d, "\ulcorner - \urcorner"'] \& Y \ar[d, "\ulcorner - \urcorner"] \\
+                X' \ar[r, "f'"'] \& X'
+                \end{tikzcd}\par\smallskip
+                \emph{Typical use:} a tagged copy $X' = \{z\} \times X$,
+                with $Y = X$ and $\ulcorner y \urcorner = (z, y)$.
+                Then $\ulcorner - \urcorner$ is supported by $\supp(z) \cup \supp(X)$.}%
+        an injection supported by $A$, such that for every $y \in Y$ we have:
+        \[
+            y f \in Y \qquad \text{and} \qquad \ulcorner y f \urcorner = \ulcorner y \urcorner f'.
+        \]
+    \end{itemize}
+    If $(\ulcorner x \urcorner, A)$ is a point of no return of $f'$, where $x \in Y$,
+    then $(x, A)$ is a point of no return of $f$.
+\end{translemma}
+\begin{proof}
+    As $y \mapsto \ulcorner y \urcorner$ is injective and supported by $A$,
+    we have $\supp_A(\ulcorner y \urcorner) = \supp_A(y)$ for $y \in Y$;
+    so it maps $\Gen{B} \Orbit_A(y)$ into $\Gen{B} \Orbit_A(\ulcorner y \urcorner)$,
+    for every $y \in Y$ and every finite $B$.
+
+    First, $f$ generically fixes $\Orbit_A(x)$.
+    Indeed, let $B = \supp(f) \cup \supp(f')$ and pick $y \in \Gen{B} \Orbit_A(x)$.
+    Then $y \in Y$, as $x \in Y$ and $Y$ is supported by $A$;
+    and $\ulcorner y \urcorner \in \Gen{B} \Orbit_A(\ulcorner x \urcorner)$,
+    so $\ulcorner y f \urcorner = \ulcorner y \urcorner f' = \ulcorner y \urcorner$ by the \FixL~(a).
+    Hence $y f = y$; apply the \FixL~(a) again.
+
+    Now let $(f_1, f'_1) = (f, f')$, and pick
+    \[
+        (f_j, f'_j) \in \Gen{\supp(x, f_1, f'_1, \dots, f_{j-1}, f'_{j-1})} \Orbit_A((f, f')) \qquad \text{for $j = 2, 3, \dots$}
+    \]
+    Then the $f_j$ are fresh copies of $f$, and the $f'_j$ are fresh copies of $f'$.
+    As $Y$ and $\ulcorner - \urcorner$ are supported by $A$,
+    the square commutes for each $f_j$ and $f'_j$, too; so
+    \[
+        \ulcorner x f_1 \cdots f_n \urcorner = \ulcorner x \urcorner f'_1 \cdots f'_n \neq \ulcorner x \urcorner
+        \qquad \text{for all $n \geqslant 1$,}
+    \]
+    and $x f_1 \cdots f_n \neq x$.
+\end{proof}
+
+
+%==========================================================================
+\section{Completeness: the induction}\label{sec:induction}
+Call a category \emph{trapless} if it contains no traps (respectively, \emph{leakless} if it contains no leaks).
+Our main result is:
+\begin{theorem}\label{thm:main}
+    For an equivariant orbit-finite set $\Sigma$ of morphisms, the following are equivalent:
+            \marginnote[-6\baselineskip]{\emph{Remark.} So orbit-infiniteness is semi-decidable: we can search for traps and leaks in $\gen{\Sigma}$ by going through \textbf{orbits of} longer and longer compositions,
             because if $X \xrightarrow{f} X$ is a trap (respectively, a leak) as witnessed by $(x, A)$, then so is:
             \begin{mitems}
                 \item $X^\pi \xrightarrow{f^\pi} X^\pi$ given any $\pi \in \Aut(\A)$, witnessed by $(x^\pi, A^\pi)$;
@@ -612,139 +783,24 @@ Similarly, an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
                 or add to the semi-effective search procedure, though.)
             \end{mitems}
             }%
-\end{lemma}
-\begin{proof}
-    Let $(X \xrightarrow{f} X) \in \gen{\Sigma}$ be a trap or a leak, witnessed by $(x, A)$.
-    We will show that already $\gen{X \xrightarrow{f^\pi} X : \pi \in \Aut_A(\A)} \subseteq \gen{\Sigma}$ has unboundedly large supports.
-
-    Given an arbitrarily large $n$, choose $(x_1, f_1) = (x, f)$ and
-    \[
-        (x_i, f_i) \in \Gen{\supp(x_1, f_1, \dots, x_{i-1}, f_{i-1})} \Orbit_A((x, f))
-        \qquad \text{for $i = 2, \dots, n$;}
-    \]
-    so we have $\supp_A((x_i, f_i)) \cap \supp_A((x_j, f_j)) = \varnothing$ for $i \neq j$.
-    Since $\supp_A((x_i, f_i))$ contains $\supp_A(x_i)$ and $\supp_A(x_i f_i)$, we have
-    \[
-        \forall i \neq j : x_i \in \Gen{\supp(f_j)} \Orbit_A(x) \quad \text{and} \quad x_i f_i
-        \in \Gen{\supp(f_j)} \Orbit_A(x f).
-    \]
-            \marginnote{\emph{Proof idea}, $n = 3$.\par\smallskip
-            \begin{tikzpicture}[x=0.56cm,y=1cm,font=\footnotesize,>=stealth]
-            \foreach \k/\t in {0/trap,1/leak} {
-            \begin{scope}[xshift=\k*2.5cm]
-            \node[anchor=south] at (1.45,0.32) {\t};
-            \foreach \r in {0,1,2,3} \draw[gray] (0,-0.42*\r) -- (3.0,-0.42*\r);
-            \foreach \i in {1,2,3} {
-                \pgfmathsetmacro{\a}{0.95*\i-0.65}
-                \pgfmathsetmacro{\b}{0.95*\i-0.2}
-                \ifnum\k=1 \fill[gray!50] (\b-0.15,-0.42*\i+0.09) rectangle (\b+0.49,-1.35); \fi
-                \node[above] at (\a,0) {\scriptsize $x_{\i}$};
-                \foreach \r in {1,2,3} {
-                \pgfmathsetmacro{\c}{\b+0.34*\k*mod(\r-\i,2)}
-                \pgfmathsetmacro{\d}{\b+0.34*\k*mod(\r-\i+1,2)}
-                \ifnum\r<\i \draw[->,gray] (\a,-0.42*\r+0.36) -- (\a,-0.42*\r+0.06); \fi
-                \ifnum\r=\i \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\a,-0.42*\r+0.42) -- (\b,-0.42*\r); \fi
-                \ifnum\r>\i \draw[->,gray,shorten <=2pt,shorten >=2pt] (\d,-0.42*\r+0.42) -- (\c,-0.42*\r); \fi
-                }
-                \foreach \l in {0,1,2,3} {
-                \pgfmathsetmacro{\c}{\b+0.34*\k*mod(\l-\i,2)}
-                \ifnum\l<\i \fill (\a,-0.42*\l) circle (1.4pt); \else \fill (\c,-0.42*\l) circle (1.4pt); \fi
-                }
-            }
-            \end{scope}}
-            \foreach \r in {1,2,3} \node[left] at (-0.02,-0.42*\r+0.21) {\scriptsize $f_{\r}$};
-            \node[below left] at (2.5cm+3.0*0.56cm,-1.32) {\scriptsize shaded: an atom lost};
-            \end{tikzpicture}}%
-    By equivariance, each $f_j$ is an endomorphism of $X$ that generically fixes $\Orbit_A(x)$.
-    So $x_i f_1 f_2 \cdots f_{i-1} = x_i f_2 \cdots f_{i-1} = \cdots = x_i$,
-    and we now show that $x_i f_1 f_2 \cdots f_{i-1} f_i f_{i+1} f_{i+2} \cdots f_n \neq x_i$ by cases.
-    \begin{itemize}
-        \item 
-        If $f$ is a trap, then each $f_j$ also generically fixes $\Orbit_A(x f)$;
-        thus $(x_i f_i) f_{i+1} f_{i+2} \cdots f_n = (x_i f_i) f_{i+2} \cdots f_n = \cdots = x_i f_i$.
-        So $x_i f_1 \cdots f_n = (x_i f_i) f_{i+1} f_{i+2} \cdots f_n = x_i f_i \neq x_i$.
-
-        \item 
-        If $f$ is a leak, then some atom $a_i \in \supp_A(x_i)$ is not in $\supp_A(x_i f_i)$,
-        as $(x_i, f_i) \in \Orbit_A((x, f))$.
-        Nor is $a_i$ in $\supp_A(f_j)$ for $j \neq i$, as $\supp_A(x_i)$ is disjoint from $\supp_A(f_j)$.
-        So $a_i$ is not in $\supp_A(x_i f_i) \cup \supp_A(f_{i+1}) \cup \cdots \cup \supp_A(f_n)
-        \supseteq \supp_A(x_i f_1 \cdots f_n)$, but it is in $\supp_A(x_i)$.
-        So $x_i f_1 \cdots f_n \neq x_i$.
-    \end{itemize}
-
-    On the other hand,
-    by the \FixL~(b), $f_1 \cdots f_n$ generically fixes $\Orbit_A(x)$,
-    i.e.~it is the identity on $\Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$.
-    Therefore $x_i \notin \Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$ for $i = 1, \dots, n$,
-    which means $\supp(f_1 \cdots f_n)$ intersects each $\supp_A(x_i)$ non-trivially
-    -- so $\sizeOf{\supp(f_1 \cdots f_n)} \geqslant n$,
-    as the sets $\supp_A(x_i) \subseteq \supp_A((x_i, f_i))$ are pairwise disjoint.
-    As $n$ was arbitrary, by Lemma~\ref{lem:of-iff-bdd-supp} we see that $\gen{\Sigma}$ is orbit-infinite.
-\end{proof}
-
-We also record a handy lemma that allows traps and leaks to be moved along suitable injections.
-\begin{translemma}\phantomsection\label{lem:transfer}
-    Let $X \xrightarrow{f} X$ and $X' \xrightarrow{f'} X'$ be endomorphisms (in $\gen{\Sigma}$ and in some other $\gen{\Sigma'}$), and let:
-    \begin{itemize}
-        \item $A \supseteq \supp(X) \cup \supp(X')$ be finite,
-        \item $Y \subseteq X$ a subset supported by $A$, and
-        \item
-        $\ulcorner - \urcorner : Y \to X'; y \mapsto \ulcorner y \urcorner$
-                \marginnote{That is, the square below commutes:\par\smallskip
-                \begin{tikzcd}[ampersand replacement=\&, column sep=large, row sep=2.4em]
-                Y \ar[r, "f"] \ar[d, "\ulcorner - \urcorner"'] \& Y \ar[d, "\ulcorner - \urcorner"] \\
-                X' \ar[r, "f'"'] \& X'
-                \end{tikzcd}\par\smallskip
-                \emph{Typical use:} a tagged copy $X' = \{z\} \times X$,
-                with $Y = X$ and $\ulcorner y \urcorner = (z, y)$.
-                Then $\ulcorner - \urcorner$ is supported by $\supp(z) \cup \supp(X)$.}%
-        an injection supported by $A$, such that for every $y \in Y$ we have:
-        \[
-            y f \in Y \qquad \text{and} \qquad \ulcorner y f \urcorner = \ulcorner y \urcorner f'.
-        \]
-    \end{itemize}
-    If $f'$ is a trap (respectively, a leak) witnessed by $(\ulcorner x \urcorner, A)$, where $x \in Y$,
-    then $f$ is a trap (respectively, a leak) witnessed by $(x, A)$.
-\end{translemma}
-\begin{proof}
-    As $y \mapsto \ulcorner y \urcorner$ is injective and supported by $A$,
-    we have $\supp_A(\ulcorner y \urcorner) = \supp_A(y)$ for $y \in Y$;
-    so it maps $\Gen{B} \Orbit_A(y)$ into $\Gen{B} \Orbit_A(\ulcorner y \urcorner)$,
-    for every $y \in Y$ and every finite $B$.
-
-    Let $B = \supp(f) \cup \supp(f')$. We check that:
-    \begin{itemize}
-        \item $\ulcorner x f \urcorner = \ulcorner x \urcorner f' \neq \ulcorner x \urcorner$, so $x f \neq x$.
-        \item Pick $y \in \Gen{B} \Orbit_A(x)$.
-        Then $y \in Y$, as $x \in Y$ and $Y$ is supported by $A$,
-        and $\ulcorner y \urcorner \in \Gen{B} \Orbit_A(\ulcorner x \urcorner)$,
-        so $\ulcorner y \urcorner f' = \ulcorner y \urcorner$ by the \FixL~(a) and our choice of $B$;
-        hence $\ulcorner y f \urcorner = \ulcorner y \urcorner$, and $y f = y$.
-        Again by the \FixL~(a) and our choice of $B$, we see that $f$ generically fixes $\Orbit_A(x)$.
-        \item For a trap, $f'$ also generically fixes
-        $\Orbit_A(\ulcorner x \urcorner f') = \Orbit_A(\ulcorner x f \urcorner)$;
-        so the same argument, with $x f$ in place of $x$, shows that $f$ generically fixes $\Orbit_A(x f)$.
-        \item For a leak, $\supp_A(\ulcorner x \urcorner) \not\subseteq \supp_A(\ulcorner x \urcorner f')$;
-        as $\supp_A(\ulcorner x \urcorner) = \supp_A(x)$ and
-        $\supp_A(\ulcorner x \urcorner f') = \supp_A(\ulcorner x f \urcorner) = \supp_A(x f)$,
-        we get $\supp_A(x) \not\subseteq \supp_A(x f)$.
-    \end{itemize}
-    So $f$ is a trap (respectively, a leak) witnessed by $(x, A)$, as $f'$ is.
-\end{proof}
-
-
-
-%==========================================================================
-\section{Completeness: the induction}\label{sec:induction}
-Call a category \emph{trapless} if it contains no traps (respectively, \emph{leakless} if it contains no leaks).
-So Lemma~\ref{lem:trap-then-oinf} says that an orbit-finite $\gen{\Sigma}$ is trapless and leakless.
-We now prove the converse:
-\begin{theorem}\label{thm:trapless-leakless-then-of}
-    If $\gen{\Sigma}$ is trapless and leakless, then it is orbit-finite.
+    \begin{enumerate}[(i)]
+        \item $\gen{\Sigma}$ is orbit-finite;
+        \item $\gen{\Sigma}$ is returning;
+        \item $\gen{\Sigma}$ is trapless and leakless;
+        \item $\gen{\Sigma}$ is trapless.
+    \end{enumerate}
+\end{theorem}
+We have seen $\text{(i)} \Rightarrow \text{(ii)} \Rightarrow \text{(iii)}$
+in Lemmas~\ref{lem:no-return-then-oinf} and~\ref{lem:traps-never-return},
+and $\text{(iii)} \Rightarrow \text{(iv)}$ is trivial.
+We will prove $\text{(iv)} \Rightarrow \text{(ii)}$ in~\S\ref{sec:back-to-traps},
+by composing sufficiently many copies of an endomorphism with a point of no return.
+Until then, we forget about traps and leaks, and prove $\text{(ii)} \Rightarrow \text{(i)}$:
+\begin{theorem}\label{thm:returning-then-of}
+    If $\gen{\Sigma}$ is returning, then it is orbit-finite.
 \end{theorem}
 
-We prove Theorem~\ref{thm:trapless-leakless-then-of} by induction on the \emph{Morley's} of $\Sigma$,
+We prove Theorem~\ref{thm:returning-then-of} by induction on the \emph{Morley's} of $\Sigma$,
 \[
     \mu(\Sigma) = \max_{X \in \text{objects of $\gen{\Sigma}$}} \mu(X),
 \]
@@ -797,14 +853,14 @@ For the inductive step, fix $(r, d) \geqslant (1, 1)$,
         \node[above=1.5mm of S2,inner sep=0pt] (dots) {$\vdots$};
         \node[call,above=1.5mm of dots] (B) {\textcolor{sketchpoint}{Base case:} $\mu(\Sigma) < (1, 1)$};
         \end{tikzpicture}}%
-and assume as the \emph{inductive hypothesis} (IH) that Theorem~\ref{thm:trapless-leakless-then-of} holds
+and assume as the \emph{inductive hypothesis} (IH) that Theorem~\ref{thm:returning-then-of} holds
 for every $\Sigma'$ with $\mu(\Sigma') < (r, d)$.
 We must show that $\gen{\Sigma}$ is orbit-finite for every $\Sigma$
-with $\mu(\Sigma) = (r, d)$ and $\gen{\Sigma}$ trapless and leakless.
+with $\mu(\Sigma) = (r, d)$ and $\gen{\Sigma}$ returning.
 These assumptions stand until the end of~\S\ref{sec:low}.
 
 We first do this in a special case (\S\ref{sec:trivial}):
-every object has the full Morley's $(r, d)$,
+every object has the full dimension $r$,
 every endomorphism fixes sufficiently generic points,
 and whenever there is a morphism $X \to Y$ there is also some $Y \to X$.
 The generic points can then be quotiented away, which lowers the Morley's.
@@ -831,7 +887,7 @@ Say that an endomorphism $X \xrightarrow{f} X$
 \end{itemize}
 If the second does not imply the first, then we have found a trap or a leak:
 \begin{lemma}\label{lem:canonical-endo}
-    Let $\gen{\Sigma}$ be trapless and leakless.
+    Let $\gen{\Sigma}$ be returning.
     If $(X \xrightarrow{f} X) \in \gen{\Sigma}$ acts semi-canonically, then it acts canonically.
 \end{lemma}
 \begin{proof}
@@ -853,7 +909,8 @@ If the second does not imply the first, then we have found a trap or a leak:
         so to have $\supp_X(x_0) \subseteq \supp_X(x_0 f)$ is impossible
         -- and $f$ must be a leak witnessed by $(x_0, \supp(X))$.
     \end{itemize}
-    Either way, this contradicts the assumption that $\gen{\Sigma}$ is trapless and leakless;
+    Either way, $(x_0, \supp(X))$ is a point of no return of $f$ by Lemma~\ref{lem:traps-never-return},
+    contradicting the assumption that $\gen{\Sigma}$ is returning;
     so $x f = x$ for all $x \in \Gen{\varnothing} X$, and $f$ acts canonically.
 \end{proof}
 
@@ -872,7 +929,7 @@ Throughout this subsection,
 let $\gen{\Delta}$ have only one object $X$, i.e.~let it be a monoid,
 where $\Delta \neq \varnothing$ is equivariant and orbit-finite
 -- so $X$ is equivariant too.
-Let $\mu(\Delta) = \mu(X) = (r, d) \geqslant (1, 1)$, and let $\gen{\Delta}$ be trapless and leakless.
+Let $\dim(X) = r \geqslant 1$, and let $\gen{\Delta}$ be returning.
 Finally, let every $f \in \gen{\Delta}$ act semi-canonically, and hence canonically by Lemma~\ref{lem:canonical-endo}.
 
 So all of $\gen{\Delta}$ acts trivially on $\Gen{\varnothing} X$, and we collapse it to a point.
@@ -894,33 +951,31 @@ If $x f \in \Gen{\varnothing} X$, then $x f g = x f \in \Gen{\varnothing} X$ for
 \]
 Let $\Delta / X = \{ f / X : f \in \Delta \}$; then $\gen{\Delta / X} = \{ f / X : f \in \gen{\Delta} \}$.
 It is clear that $\Delta / X$ is equivariant and orbit-finite,
-and $\mu(\Delta / X) < (r, d)$ because the points of $X \smallsetminus \Gen{\varnothing} X$ and $\bot$ all have fewer than $r$ atoms.
+and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} X$ and $\bot$ all have fewer than $r$ atoms.
 
-\begin{claim}\label{cl:monoid-trapless}
-    As $\gen{\Delta}$ is trapless and leakless, so is $\gen{\Delta / X}$.
+\begin{claim}\label{cl:monoid-returning}
+    As $\gen{\Delta}$ is returning, so is $\gen{\Delta / X}$.
 \end{claim}
 \begin{proof}
-    Suppose that we had a trap (respectively, a leak) $f / X$ witnessed by $(x, A)$, where $f \in \gen{\Delta}$.
-    As $x (f / X) \neq x$, we have $x \neq \bot$ and $x f \neq x$.
-    Now $f / X$ and $f$ agree on any point that $f / X$ does not send to $\bot$;
+    Suppose that $f / X$ had a point of no return $(x, A)$, where $f \in \gen{\Delta}$.
+    As $f / X$ fixes $\bot$, we have $x \in X \smallsetminus \Gen{\varnothing} X$.
             \marginnote{\emph{Example.}
-            On the same $X$, let $q_{ab}$ flip all pairs, send $a \mapsto (a, b)$, and fix all other atoms.
-            Then $f = q_{ab} q_{ab}$ fixes everything but $a \mapsto (b, a)$, so acts canonically;
+            On the same $X$, take $\theta_{ab}$ from~\S\ref{sec:traps}.
+            Then $f = \theta_{ab} \theta_{ab}$ fixes everything but $a \mapsto (b, a)$, so acts canonically;
             but $f / X$ is $\del_a$ on $\A \sqcup \{\bot\}$, a trap.
             So is $f$, as witnessed by $(a, \varnothing)$.}%
-    so whenever $y \in (X/X) \smallsetminus \{\bot\}$
-    and $f / X$ generically fixes $\Orbit_A(y) \subseteq (X/X) \smallsetminus \{\bot\}$, so does $f$.
-    In particular $f$ generically fixes $\Orbit_A(x)$, and:
-    \begin{itemize}
-        \item
-        if $x (f / X) = \bot$, then $x f \in \Gen{\varnothing} X$ and $f$ fixes every point of
-        $\Orbit_A(x f) \subseteq \Gen{\varnothing} X$, so $f$ is a trap witnessed by $(x, A)$;
+    We show that $(x, A)$ is a point of no return of $f$, contradicting that $\gen{\Delta}$ is returning.
 
-        \item
-        otherwise $x (f / X) = x f$,
-        and $f$ is a trap (respectively, a leak) witnessed by $(x, A)$, just as $f / X$ is.
-    \end{itemize}
-    But $\gen{\Delta}$ is trapless and leakless; therefore so is $\gen{\Delta / X}$.
+    First, $f$ agrees with $f / X$ on any point that $f / X$ does not send to $\bot$;
+    so, as $f / X$ generically fixes $\Orbit_A(x) \subseteq X \smallsetminus \Gen{\varnothing} X$, so does $f$.
+
+    Now let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$;
+    then $f_1 / X, f_2 / X, \dots$ are fresh copies of $f / X$, as $\supp_A(f_j / X) \subseteq \supp_A(f_j)$.
+    If we had $x f_1 \cdots f_n = x$ for some $n \geqslant 1$, then, as $x \notin \Gen{\varnothing} X$, also
+    \[
+        x (f_1 / X) \cdots (f_n / X) = x \bigl( (f_1 \cdots f_n) / X \bigr) = x f_1 \cdots f_n = x,
+    \]
+    a contradiction.
 \end{proof}
 
 \begin{claim}\label{cl:monoid-of}
@@ -939,10 +994,10 @@ and $\mu(\Delta / X) < (r, d)$ because the points of $X \smallsetminus \Gen{\var
             \marginnote[-6\baselineskip]{In the running example,
             $X / X = \A \sqcup \{\bot\}$ and
             \begin{mitems}
-                \item $(\delta_a \delta_b) / X$ is $h_a$ if $a = b$,
+                \item $(\delta_a \delta_b) / X$ is the $h_a$ of~\S\ref{sec:prelim} if $a = b$,
                 \item and constantly $\bot$ if $a \neq b$.
             \end{mitems}
-            So $\gen{\Delta / X}$ has $3$ orbits, and is trapless and leakless.
+            So $\gen{\Delta / X}$ has $3$ orbits.
             For $b \neq a$, the exit sets of $(\delta_a \delta_a) (\delta_b \delta_c)$ are
             $\varnothing \subsetneq \A \smallsetminus \{a\} \subsetneq \A$:\par\smallskip
             \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
@@ -964,7 +1019,7 @@ and $\mu(\Delta / X) < (r, d)$ because the points of $X \smallsetminus \Gen{\var
             \end{tikzpicture}}%
 
     If $i < j$ and $h_j = h_i^\pi$ for some $\pi$, then $Y_j = Y_i^\pi$, which forces $Y_i = Y_j$:
-    we may choose $\pi \in \Aut(\A)$ to be finitary, with $\pi^e = \id_\A$, and obtain
+    we may choose $\pi \in \Aut(\A)$ to be finitary, with $\pi^e = \id_\A$ for some $e \geqslant 1$, and obtain
     \[
         Y_i \subseteq Y_j = Y_i^\pi \subseteq Y_i^{\pi^2} \subseteq \cdots \subseteq Y_i^{\pi^e} = Y_i.
     \]
@@ -988,9 +1043,9 @@ and $\mu(\Delta / X) < (r, d)$ because the points of $X \smallsetminus \Gen{\var
     so $\gen{\Delta}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-By the inductive hypothesis $\gen{\Delta / X}$ is orbit-finite, and we have proved:
+As $\mu(\Delta / X) < (r, d)$, by the inductive hypothesis $\gen{\Delta / X}$ is orbit-finite, and we have proved:
 \begin{lemma}\label{lem:monoid}
-    Under the assumptions of this subsection, the monoid $\gen{\Delta}$ is orbit-finite.
+    Under the assumptions of this subsection and the IH, the monoid $\gen{\Delta}$ is orbit-finite.
 \end{lemma}
 
 
@@ -1053,10 +1108,11 @@ For the rest of this section, $\Delta$
             with the leftovers swapping roles: $(b, b'') \mapsto (a'', c'')$ and $(a, c) \mapsto (b'', b)$
             (if $b'' \neq b$, otherwise $(a, c) \mapsto (a'', c'')$).
             So every endomorphism is an identity, and every composite is supported by $\{a, b, c, a'', b'', c''\}$.
-            Thus $\gen{\Delta}$ is semi-canonical, trapless and leakless, and orbit-finite.}%
+            As there are morphisms between any two objects,
+            $\gen{\Delta}$ is semi-canonical; it is orbit-finite, and so returning.}%
 is a nonempty equivariant orbit-finite set of morphisms,
-every object of $\gen{\Delta}$ has Morley's $(r, d) \geqslant (1, 1)$,
-and $\gen{\Delta}$ is semi-canonical, trapless and leakless.
+every object of $\gen{\Delta}$ has dimension $r \geqslant 1$,
+and $\gen{\Delta}$ is semi-canonical and returning.
 By Lemma~\ref{lem:canonical-endo}, every endomorphism $X \to X$ in $\gen{\Delta}$ then acts canonically,
 i.e.~fixes every point of $\Gen{\varnothing} X$.
 
@@ -1076,11 +1132,12 @@ As there is some such $h$, this $z_x$ is unique.
 \begin{claim}\label{cl:unique}
     Let $X \to Z$ be as above.
             \marginnote{\emph{Cautionary remark.} For~(a) we \emph{do} need
-            $\gen{\Delta}$ to be trapless and leakless.
+            $\gen{\Delta}$ to be returning.
             Given $a \neq b$, let $t_{ab} : \A \smallsetminus \{a\} \to \A \smallsetminus \{b\}$ send $b$ to $a$,
             fixing all else;
             consider $\Delta = \{t_{ab} : a \neq b\}$.
-            Each morphism fixes the atoms outside its support, so $\gen{\Delta}$ is semi-canonical.
+            Each morphism fixes the atoms outside its support, and $t_{ba}$ goes back,
+            so $\gen{\Delta}$ is semi-canonical.
             But $t_{ab}$ and $t_{ac} t_{cb}$ send $c$ to $c$ and to $a$, respectively.
             And $t_{ab} t_{bc} t_{ca}$ swaps $b$ and $c$ on $\A \smallsetminus \{a\}$:
             a trap and a leak, witnessed by $(b, \{a\})$.\par\smallskip
@@ -1152,20 +1209,20 @@ For $(X \xrightarrow{f} Y) \in \gen{\Delta}$ and $Z$ with some $Y \to Z$ in $\ge
 \end{align*}
 By Claim~\ref{cl:unique}(b), we again have
         \marginnote[-5\baselineskip]{In the running example,
-        consider $(L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}) \in \Delta$ with $a' = b$, and another object $Z = L_{def}$
+        consider $(L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}) \in \Delta$ with $a' = b$, and another object $Z = L_{uvw}$
         (the other letters are all distinct).
-        The only $L_{abc} \to L_{def}$ in $\gen{\Delta}$ sends:
+        The only $L_{abc} \to L_{uvw}$ in $\gen{\Delta}$ sends:
         \begin{mitems}
-            \item $(b, x) \mapsto (e, x)$ for $x \neq b, e$;
-            \item $(b, e) \mapsto (d, f)$ and $(a, c) \mapsto (e, b)$.
+            \item $(b, x) \mapsto (v, x)$ for $x \neq b, v$;
+            \item $(b, v) \mapsto (u, w)$ and $(a, c) \mapsto (v, b)$.
         \end{mitems}
-        So $(b, d)$, $(b, e)$, $(b, f)$ survive, and $q_{a'b'c'} / Z$ is:\par\smallskip
+        So $(b, u)$, $(b, v)$, $(b, w)$ survive, and $q_{a'b'c'} / Z$ is:\par\smallskip
         \noindent\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
         \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}}} {
             \draw[gray] (0,-0.7*\r) -- (2.75,-0.7*\r);
             \node[left] at (-0.05,-0.7*\r) {$\l$};
         }
-        \foreach \x/\l in {0.12/a,0.4/b,0.68/c,0.96/b',1.24/c',1.52/d,1.8/e,2.08/f} \node[above] at (\x,0.02) {$\l$};
+        \foreach \x/\l in {0.12/a,0.4/b,0.68/c,0.96/b',1.24/c',1.52/u,1.8/v,2.08/w} \node[above] at (\x,0.02) {$\l$};
         \foreach \x in {0.12,0.68,1.24,2.35,2.62} \draw[->,gray!60] (\x,-0.07) -- (\x,-0.63);
         \draw[->,gray!60,shorten <=2pt,shorten >=2pt] (0.96,0) -- (3.1,-0.7);
         \draw[->,gray!60,shorten <=2pt,shorten >=2pt] (3.1,0) -- (0.4,-0.7);
@@ -1178,9 +1235,9 @@ By Claim~\ref{cl:unique}(b), we again have
         \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} \node[right,font=\scriptsize] at (3.12,-0.7*\r) {$\l$};
         \end{tikzpicture}\par\smallskip
         with the gray points collapsed to $\bot$.
-        So $\mu(\Delta') = (0, 4) < (1, 1) = \mu(\Delta)$.\par\smallskip
+        Every $X / Z$ has $4$ points, so $\mu(\Delta') = (0, 4) < (1, 1) = \mu(\Delta)$.\par\smallskip
         Collapsing only $\Gen{\supp(Z)} X$ would not give a functor:
-        $(b, b')$ is $\{d, e, f\}$-generic, but its image $(a', c')$ is not.}%
+        $(b, b')$ is $\{u, v, w\}$-generic, but its image $(a', c')$ is not.}%
 \[
     (f / Z) (g / Z) = (f g) / Z
 \]
@@ -1198,7 +1255,7 @@ The tags make composable generators of $\Delta'$ agree on $Z$;
 so every morphism of $\gen{\Delta'}$ is of the form $f / Z$ with $f \in \gen{\Delta}$.
 
 \begin{claim}\label{cl:quotient-measure}
-    $\Delta'$ is equivariant and orbit-finite with $\mu(\Delta') < (r, d)$.
+    $\Delta'$ is equivariant and orbit-finite, and every object of $\gen{\Delta'}$ has dimension less than $r$.
 \end{claim}
 \begin{proof}
     $\Delta'$ is defined equivariantly from $\Delta$ and the objects of $\gen{\Delta}$, so it is equivariant and orbit-finite.
@@ -1208,146 +1265,9 @@ so every morphism of $\gen{\Delta'}$ is of the form $f / Z$ with $f \in \gen{\De
     So $\dim(X / Z) < r$.\marginnote{Model theorists will recognise this as a standard property of Morley rank.}
 \end{proof}
 
-\paragraph{Points of no return.}
-For monoids, $f$ itself was a trap whenever $f / X$ sent a witness to $\bot$, as $f$ fixes every point of $\Gen{\varnothing} X$.
-But an endomorphism of $X$ can move the points of $\Gen{\to Z} X$ around;
-all we know is that they never leave $\Gen{\to Z} X$.
-This is still enough for a trap, if we compose sufficiently many copies of $f$:
-\begin{lemma}[No return]\label{lem:no-return}
-    Let $(X \xrightarrow{f} X) \in \gen{\Sigma}$ generically fix $\Orbit_A(x)$, where $x \in X$ and $A \supseteq \supp(X)$ is finite.
-            \marginnote{Here $\Sigma$ can be \emph{any} equivariant orbit-finite set of morphisms, trapless or not.}%
-    Let $f_1 = f$, and pick fresh copies
-    \[
-        f_j \in \Gen{\supp(x, f_1, \dots, f_{j-1})} \Orbit_A(f) \qquad \text{for $j = 2, 3, \dots$}
-    \]
-    If $x f_1 \cdots f_n \neq x$ for all $n \geqslant 1$, then $\gen{\Sigma}$ contains a trap.
-\end{lemma}
-\begin{proof}
-    The sets $B_j = \supp_A(f_j)$ are pairwise disjoint, and disjoint from $\supp(x)$ for $j \geqslant 2$.
-    As the $f_j$ all lie in $\Orbit_A(f)$,
-            \marginnote{These copies need not be consecutive, just distinct.
-            Model theorists will recognise this as a \emph{Morley sequence}.}%
-    any $m$ consecutive copies $f_{i+1}, \dots, f_{i+m}$ can be mapped to any other
-    $f_{j+1}, \dots, f_{j+m}$ by a single $\pi \in \Aut_A(\A)$.
-    By a \emph{block} of length $m$ we mean the composite $e = f_{i+1} \cdots f_{i+m}$ of $m$ consecutive copies;
-    a set of atoms \emph{avoids} $e$ if it is disjoint from $B_{i+1} \cup \cdots \cup B_{i+m}$.
-
-    \paragraph{Coordinates.}
-    From each $A$-orbit $O \subseteq X$ pick a point $o$, and an enumeration $\vec o$ of $\supp_A(o)$.
-    Every point of $O$ is of the form
-    \[
-        o[\vec a] = o^\sigma \qquad \text{where $\sigma \in \Aut_A(\A)$ and $\vec{o}^{\,\sigma} = \vec a$,}
-    \]
-    for some tuple $\vec a$ of $\sizeOf{\supp_A(o)}$ distinct atoms outside $A$.
-
-    \paragraph{Step 1: long blocks keep some coordinates and overwrite the others.}
-    If $y \in O$ and $\supp(y)$ avoids $f_j$, then $\Orbit_A(y f_j)$ depends on neither $y$ nor $j$;
-    call it $\beta(O)$.
-    So $\beta$ is a function on the finite set of $A$-orbits of $X$.
-    Now let $o'$ be the point picked from $\beta(O)$, let $\vec a$ avoid $f_j$,
-    and say $o[\vec a] f_j = o'[\vec b]$:
-    each coordinate $b_p$ is either $a_{q(p)}$ for a unique position $q(p)$, or an atom of $B_j$.
-    By equivariance, the partial injection $q = q_O$ can be chosen to be the same for all $j$,
-    and $q$ and the atoms of $B_j$ to be the same for all $\vec a$ avoiding $f_j$.
-
-    Such pairs $(\beta, (q_O)_O)$ compose,
-            \marginnote{$(\beta, (q_O)_O)$ followed by $(\beta', (q'_O)_O)$ has $q_O \circ q'_{\beta(O)}$ at $O$.}%
-    and they form a finite monoid;
-    a block of length $m$ acts by the $m$-th power of this one.
-    So fix $L$, larger than the number of $A$-orbits of $X$,
-    such that the $L$-th power, written $(\beta^L, (q^L_O)_O)$, is idempotent.
-    If $O$ is on a cycle of $\beta$, then $\beta^L(O) = O$,
-            \marginnote{If $q$ is injective and $q \circ q = q$, then $q(p) = p$ whenever $q(p)$ is defined.}%
-    and $q^L_O$ is an idempotent partial injection on the positions of $O$:
-    the identity on some set $P$ of positions, and undefined elsewhere.
-    For a block $e$ of length $L$,
-            \marginnote{\emph{Step 2}, on $(\vec a_P, \vec c\,)$: the atoms at $P$ are kept, the others are overwritten.\par\smallskip
-            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-            \foreach \X/\hd in {0/{from $x$},2.35/{from $z$}} \node[anchor=south] at (\X+0.55,0.72) {\hd};
-            % column 1: x -> xE0 -> xE0E1 -> xh ; column 2: z -> ... -> z
-            \node at (0.55,0.45) {$x$};
-            \foreach \r/\c in {1/0,2/1,3/2} {
-                \filldraw[draw=gray,fill=sketchfill] (0,-0.75*\r+0.27) rectangle (0.55,-0.75*\r+0.63);
-                \node at (0.275,-0.75*\r+0.45) {$\vec a_P$};
-                \draw[gray] (0.55,-0.75*\r+0.27) rectangle (1.1,-0.75*\r+0.63);
-            }
-            \node at (0.825,-0.3) {$\ast$};
-            \node[sketchpoint] at (0.825,-1.05) {$\vec c_1$};
-            \node[sketchpoint] at (0.825,-1.8) {$\vec c_2$};
-            \foreach \r/\c in {0/2,1/0,2/1,3/2} {
-                \filldraw[draw=gray,fill=sketchfill] (2.35,-0.75*\r+0.27) rectangle (2.9,-0.75*\r+0.63);
-                \node at (2.625,-0.75*\r+0.45) {$\vec a'_P$};
-                \draw[gray] (2.9,-0.75*\r+0.27) rectangle (3.45,-0.75*\r+0.63);
-                \node[sketchpoint] at (3.175,-0.75*\r+0.45) {$\vec c_{\c}$};
-            }
-            \foreach \r/\e in {0/0,1/1,2/2} {
-                \draw[->] (0.55,-0.75*\r+0.24) -- (0.55,-0.75*\r-0.09);
-                \draw[->] (2.9,-0.75*\r+0.24) -- (2.9,-0.75*\r-0.09);
-                \node at (1.72,-0.75*\r+0.08) {$e_{\e}$};
-            }
-            \end{tikzpicture}}%
-    there are thus atoms $\vec c$ from the copies in $e$ with
-    \[
-        o[\vec a] e = o[\vec a_P, \vec c\,] \qquad \text{for all $\vec a$ avoiding $e$,}
-    \]
-    i.e.~the atoms of $\vec a$ at the positions in $P$ are kept, and all others are overwritten by $\vec c$.
-    Here $P$ only depends on $O$, and $\vec c$ only on $O$ and $e$.
-
-    \paragraph{Step 2: three long blocks make a trap.}
-    Let $e_0, e_1, e_2$ be the first three consecutive blocks of length $L$,
-    so $e_0$ starts with $f_1 = f$, and put
-    \[
-        h = e_0 e_1 e_2 \in \gen{\Sigma}.
-    \]
-    As $L$ exceeds the number of $A$-orbits,
-    $O = \Orbit_A(x e_0) = \beta^{L - 1}(\Orbit_A(x f_1))$ is on a cycle of $\beta$.
-    Let $\vec c_0, \vec c_1, \vec c_2$ be the atoms that $e_0, e_1, e_2$ write on $O$.
-    Now $x e_0 = o[\vec a]$ for some $\vec a$ avoiding $e_1$ and $e_2$, so
-    \[
-        x h = o[\vec a] e_1 e_2 = o[\vec a_P, \vec c_1] e_2 = o[\vec a_P, \vec c_2].
-    \]
-    We show that $h$ is a trap witnessed by $(x, A')$, where $A' = A \cup \vec c_2$.
-    \begin{itemize}
-        \item
-        $h$ generically fixes $\Orbit_{A'}(x)$:
-        each $f_j$ generically fixes $\Orbit_A(x)$, and hence so does $h$ by the \FixL~(b).
-        As $\vec c_2$ is disjoint from $\supp(x)$, $\Orbit_{A'}(x) \subseteq \Orbit_A(x)$ has the same dimension; apply the \FixL~(c).
-
-        \item
-        $x h \neq x$ by assumption, as $h = f_1 \cdots f_{3L}$.
-
-        \item
-        $h$ generically fixes $\Orbit_{A'}(x h)$:
-        let $\vec a'_P$ consist of fresh atoms, outside $A$ and avoiding $e_0$, $e_1$ and $e_2$.
-        Then $z = o[\vec a'_P, \vec c_2] \in \Orbit_{A'}(x h)$, and
-        \[
-            z h = o[\vec a'_P, \vec c_2] e_0 e_1 e_2 = o[\vec a'_P, \vec c_0] e_1 e_2 = o[\vec a'_P, \vec c_1] e_2 = o[\vec a'_P, \vec c_2] = z,
-        \]
-        as $(\vec a'_P, \vec c_2)$ avoids $e_0$, $(\vec a'_P, \vec c_0)$ avoids $e_1$, and $(\vec a'_P, \vec c_1)$ avoids $e_2$.
-        Apply the \FixL~(a).
-    \end{itemize}
-    Therefore $h \in \gen{\Sigma}$ is a trap.
-\end{proof}
-So points that never return give traps.
-Conversely, traps and leaks never return:
-if $f$ is a trap or a leak witnessed by $(x, A)$, and $f_1 = f, f_2, f_3, \dots$ are as above, then
-\[
-    x f_1 \cdots f_n \neq x \qquad \text{for all $n \geqslant 1$.}
-\]
-\begin{itemize}
-    \item If $f$ is a trap, then $f_2, \dots, f_n$ all fix $x f$, so $x f_1 \cdots f_n = x f \neq x$.
-
-    \item If $f$ is a leak, then some $a \in \supp_A(x)$ is not in $\supp_A(x f)$.
-    Nor is $a$ in $\supp_A(f_j)$ for $j \geqslant 2$, so it is not in
-    \[
-        \supp_A(x f) \cup \supp_A(f_2) \cup \cdots \cup \supp_A(f_n) \supseteq \supp_A(x f_1 \cdots f_n).
-    \]
-\end{itemize}
-In particular, every leak yields a trap; so $\gen{\Sigma}$ is trapless and leakless iff it is trapless.
-
 \needspace{10\baselineskip}
-\begin{claim}\label{cl:quotient-trapless}
-    As $\gen{\Delta}$ is trapless and leakless, so is $\gen{\Delta'}$.
+\begin{claim}\label{cl:quotient-returning}
+    As $\gen{\Delta}$ is returning, so is $\gen{\Delta'}$.
 \end{claim}
 \begin{proof}
     Suppose
@@ -1366,36 +1286,31 @@ In particular, every leak yields a trap; so $\gen{\Sigma}$ is trapless and leakl
             \node[below] at (3.5,0.9) {$x$};
             \end{tikzpicture}\par\smallskip
             Once in $\Gen{\to Z} X$, the run of $x$ never leaves.
-            Until then, $\ulcorner - \urcorner$ takes it to the run of $\ulcorner x \urcorner$.}%
-    that we had a trap or a leak $X / Z \xrightarrow{f / Z} X / Z$,
-    where $(X \xrightarrow{f} X) \in \gen{\Delta}$.
-    Write only $\ulcorner - \urcorner$ for $\ulcorner - \urcorner^X_Z$,
-    and let it be witnessed by $(\ulcorner x \urcorner, A)$;
-    so $A \supseteq \supp(X) \cup \supp(Z)$, and $x \neq \bot$ as $f / Z$ fixes $\ulcorner \bot \urcorner$.
+            So if $x$ returns, then its run was never there, and $\ulcorner x \urcorner$ returns with it.}%
+    that $X / Z \xrightarrow{f / Z} X / Z$ had a point of no return $(\ulcorner x \urcorner, A)$,
+    where $(X \xrightarrow{f} X) \in \gen{\Delta}$, and we write only $\ulcorner - \urcorner$ for $\ulcorner - \urcorner^X_Z$.
+    So $A \supseteq \supp(X) \cup \supp(Z)$, and $x \neq \bot$ as $f / Z$ fixes $\ulcorner \bot \urcorner$.
+    As in Claim~\ref{cl:monoid-returning},
+    we show that $(x, A)$ is a point of no return of $f$, contradicting that $\gen{\Delta}$ is returning.
 
+    First, $f$ generically fixes $\Orbit_A(x)$.
     By Claim~\ref{cl:unique}(c), $\Gen{\to Z} X$ is supported by $A$, so it is disjoint from $\Orbit_A(x)$.
-    Hence $f$ generically fixes $\Orbit_A(x)$ (keep the \FixL~(a) in mind):
-    if $y \in \Orbit_A(x)$ is sufficiently generic,
+    If $y \in \Orbit_A(x)$ is sufficiently generic,
     then so is $\ulcorner y \urcorner \in \Orbit_A(\ulcorner x \urcorner)$,
     as $\ulcorner - \urcorner$ is injective and supported by $A$;
-    thus $\ulcorner y \urcorner (f / Z) = \ulcorner y \urcorner \neq \ulcorner \bot \urcorner$, so $y f = y$.
+    thus $\ulcorner y \urcorner (f / Z) = \ulcorner y \urcorner \neq \ulcorner \bot \urcorner$, and $y f = y$.
+    Now apply the \FixL~(a).
 
-    Now let $f_1 = f, f_2, f_3, \dots$ be as in Lemma~\ref{lem:no-return}.
-    Then $f_1 / Z = f / Z, f_2 / Z, f_3 / Z, \dots$ are fresh copies of $f / Z$ in the same sense,
-    as $\supp_A(f_j / Z) \subseteq \supp_A(f_j)$.
-    As $f / Z$ is a trap or a leak, $\ulcorner x \urcorner$ never returns:
+    Next, let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$.
+    Then $f_1 / Z, f_2 / Z, \dots$ are fresh copies of $f / Z$:
+    they lie in $\Orbit_A(f / Z)$ as $\Aut_A(\A)$ fixes $Z$, and $\supp_A(f_j / Z) \subseteq \supp_A(f_j)$.
+    If we had $x f_1 \cdots f_n = x$ for some $n \geqslant 1$, then, as $x \notin \Gen{\to Z} X$, also
     \[
-        \ulcorner x \urcorner (f_1 / Z) \cdots (f_n / Z) \neq \ulcorner x \urcorner \qquad \text{for all $n \geqslant 1$.}
+        \ulcorner x \urcorner (f_1 / Z) \cdots (f_n / Z)
+        = \ulcorner x \urcorner \bigl( (f_1 \cdots f_n) / Z \bigr)
+        = \ulcorner x f_1 \cdots f_n \urcorner = \ulcorner x \urcorner,
     \]
-    Neither does $x$.
-    Indeed, suppose $x f_1 \cdots f_n = x$.
-    The $f_j$ map $\Gen{\to Z} X$ to itself by Claim~\ref{cl:unique}(b), and $x \notin \Gen{\to Z} X$;
-    so none of $x f_1, x f_1 f_2, \dots, x f_1 \cdots f_n$ is in $\Gen{\to Z} X$,
-    and $\ulcorner x \urcorner (f_1 / Z) \cdots (f_n / Z) = \ulcorner x f_1 \cdots f_n \urcorner = \ulcorner x \urcorner$
-    -- a contradiction.
-
-    By Lemma~\ref{lem:no-return}, $\gen{\Delta}$ contains a trap.
-    But $\gen{\Delta}$ is trapless and leakless; therefore so is $\gen{\Delta'}$.
+    a contradiction.
 \end{proof}
 
 \begin{claim}\label{cl:quotient-of}
@@ -1410,7 +1325,7 @@ In particular, every leak yields a trap; so $\gen{\Sigma}$ is trapless and leakl
     Each $X_i$ has a morphism to $X_n$;
     so let $h_i = (f_1 \cdots f_i) / X_n$ for $0 \leqslant i \leqslant n$,
     and define the exit sets
-            \marginnote[-6\baselineskip]{%
+            \marginnote[-9\baselineskip]{%
             How $f_1 \cdots f_n$ can map $X_0$, part by part.\par\smallskip
             \begin{tikzpicture}[font=\scriptsize,>=stealth,
                 tag/.style={sketchpoint,dashed,semithick},
@@ -1466,6 +1381,8 @@ In particular, every leak yields a trap; so $\gen{\Sigma}$ is trapless and leakl
     As in Claim~\ref{cl:monoid-of}, we have $\varnothing = Y_0 \subseteq Y_1 \subseteq \cdots \subseteq Y_n$;
     each $Y_i$ is supported by $\supp(h_i)$;
     and $Y_i \subsetneq Y_{i+1}$ happens for at most $M' - 1$ indices $i$.
+    (If $h_j = h_i^\pi$, then $\pi$ fixes their common domain $X_0 / X_n$, and with it the tag $(X_0, X_n)$;
+    so $Y_j = Y_i^\pi$ again.)
     Now $f_1 \cdots f_n$ acts as follows.
     \begin{itemize}
         \item
@@ -1495,12 +1412,13 @@ In particular, every leak yields a trap; so $\gen{\Sigma}$ is trapless and leakl
     which does not depend on the composite; so $\gen{\Delta}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-By the inductive hypothesis $\gen{\Delta'}$ is orbit-finite, and hence so is $\gen{\Delta}$.
-Altogether, under the inductive hypothesis, we have proved:
+As $\mu(\Delta') < (r, d)$, by the inductive hypothesis $\gen{\Delta'}$ is orbit-finite, and hence so is $\gen{\Delta}$.
+Altogether we have proved:
 \begin{theorem}\label{thm:trivial}
+    Assume the inductive hypothesis for $(r, d) \geqslant (1, 1)$.
     Let $\Delta$ be a \textbf{nonempty} equivariant orbit-finite set of morphisms,
-    such that every object of $\gen{\Delta}$ has Morley's $(r, d)$.
-    If $\gen{\Delta}$ is semi-canonical, trapless and leakless,
+    such that every object of $\gen{\Delta}$ has dimension $r$.
+    If $\gen{\Delta}$ is semi-canonical and returning,
     then $\gen{\Delta}$ is orbit-finite.
 \end{theorem}
 
@@ -1509,8 +1427,8 @@ Altogether, under the inductive hypothesis, we have proved:
 \section{Top generators}\label{sec:top}
 Let $\Sigma \neq \varnothing$.
 We call 
-        \marginnote{\emph{Example.}
-        Consider $\{\del_a, \const_a : a \in \A\}$ from the running example. 
+        \marginnote[-3\baselineskip]{\emph{Example.}
+        Consider $\{\del_a, \const_a : a \in \A\}$ from the first page.
         Then $\del_a$ is top:
         its image $(\A \smallsetminus \{a\}) \sqcup \{\bot\}$ still has Morley's $(1, 1)$.
         The constant map $\const_a$ on $\A \sqcup \{\bot\}$ is low:
@@ -1717,9 +1635,9 @@ and if it is an endomorphism, then $Y = Z$ and $[f g] = [f]$.
 \begin{lemma}[Tagging]\label{lem:tagging}
     For the set $\Stil$ of tagged generators:
     \begin{enumerate}[(a)]
-        \item $\Stil$ is equivariant and orbit-finite, every object of $\gen{\Stil}$ has Morley's $(r, d)$,
+        \item $\Stil$ is equivariant and orbit-finite, every object of $\gen{\Stil}$ has dimension $r$,
         and every endomorphism in $\gen{\Stil}$ acts semi-canonically.
-        \item If $\gen{\Sigma}$ is trapless and leakless, then so is $\gen{\Stil}$.
+        \item If $\gen{\Sigma}$ is returning, then so is $\gen{\Stil}$.
         \item If $\gen{\Stil}$ is orbit-finite, then so is $\gen{\Sigma}$.
     \end{enumerate}
 \end{lemma}
@@ -1727,7 +1645,7 @@ and if it is an endomorphism, then $Y = Z$ and $[f g] = [f]$.
     (a) $\Stil$ is the equivariant image of a set of pairs $([f], g)$,
     which is orbit-finite by Claim~\ref{cl:germs}(a).
     As $y \mapsto \ulcorner y \urcorner^{[f]}$ is an injection supported by $\supp(X) \cup \supp(Y)$,
-    we have $\mu(\ulcorner Y \urcorner^{[f]}) = \mu(Y) = (r, d)$.
+    we have $\dim(\ulcorner Y \urcorner^{[f]}) = \dim(Y) = r$.
 
     Now consider an endomorphism $\ulcorner g \urcorner$ of $\ulcorner Y \urcorner^{[f]}$ in $\gen{\Stil}$.
     As $[f g] = [f]$, $g$ acts semi-canonically by Claim~\ref{cl:germs}(c).
@@ -1736,11 +1654,10 @@ and if it is an endomorphism, then $Y = Z$ and $[f g] = [f]$.
     so $y \in \Gen{\supp(g)} Y$, and $y g = y$.
     Therefore $\ulcorner g \urcorner$ acts semi-canonically.
 
-    (b) If an endomorphism $\ulcorner g \urcorner$ of $\ulcorner Y \urcorner^{[f]}$ in $\gen{\Stil}$
-    is a trap or a leak witnessed by $(\ulcorner y \urcorner^{[f]}, A)$,
-    then so is $(Y \xrightarrow{g} Y) \in \gen{\Sigma}$,
-    witnessed by $(y, A)$, by the \TransL{} applied to the bijection $y \mapsto \ulcorner y \urcorner^{[f]}$.
-    Thus $\gen{\Stil}$ is trapless and leakless as $\gen{\Sigma}$ is.
+    (b) Let $(\ulcorner y \urcorner^{[f]}, A)$ be a point of no return
+    of an endomorphism $\ulcorner g \urcorner$ of $\ulcorner Y \urcorner^{[f]}$ in $\gen{\Stil}$.
+    By the \TransL{}, applied to the bijection $y \mapsto \ulcorner y \urcorner^{[f]}$,
+    $(y, A)$ is a point of no return of $(Y \xrightarrow{g} Y) \in \gen{\Sigma}$.
 
     (c) Forgetting the tags, $\ulcorner g \urcorner \mapsto g$,
     is an equivariant map from the morphisms of $\gen{\Stil}$ to those of $\gen{\Sigma}$.
@@ -1752,7 +1669,7 @@ and if it is an endomorphism, then $Y = Z$ and $[f g] = [f]$.
         \ulcorner X_i \urcorner^{[f_1 \cdots f_i]}
     \]
     of $\Stil$ compose to $\ulcorner f_1 \cdots f_n \urcorner$, which is sent to $f_1 \cdots f_n$
-    (and identities are sent to identities).
+    (and the identity on a tagged copy of $X$ is sent to $\id_X$).
     Therefore $\gen{\Sigma}$ is orbit-finite whenever $\gen{\Stil}$ is.
 \end{proof}
 
@@ -1766,78 +1683,82 @@ So $\gen{\Stil}$ is almost semi-canonical, but it may have morphisms $\widetilde
             \item But there is nothing back.
         \end{mitems}}%
 with no way back $\widetilde{Y} \to \widetilde{X}$.
-Let $\Delta \subseteq \Stil$ consist of those generators $\widetilde{X} \to \widetilde{Y}$
-for which $\gen{\Stil}$ has some $\widetilde{Y} \to \widetilde{X}$; note $\Delta$ is equivariant.
+Luckily, a composite can use only boundedly many generators without a way back:
 
-\begin{claim}\label{cl:ways-back}
-    If $\gen{\Delta}$ is orbit-finite, then so is $\gen{\Stil}$.
-\end{claim}
+\begin{lemma}[Ways back]\label{lem:ways-back}
+    Let $\Sigma'$ be \emph{any} equivariant orbit-finite set of morphisms,
+    and let $\Delta \subseteq \Sigma'$ consist of those generators $X \to Y$ for which $\gen{\Sigma'}$ has some $Y \to X$.
+    Then $\Delta$ is equivariant, and:
+    \begin{enumerate}[(a)]
+        \item whenever there is a morphism $X \to Y$ in $\gen{\Delta}$, there is also some $Y \to X$ in $\gen{\Delta}$;
+        \item if $\gen{\Delta}$ is orbit-finite, then so is $\gen{\Sigma'}$.
+    \end{enumerate}
+\end{lemma}
 \begin{proof}
-    First, let $\widetilde{X} \xrightarrow{h} \widetilde{Y}$ be a morphism of $\gen{\Stil}$
+    (a) It is enough to consider a generator $(X \to Y) \in \Delta$.
+    By definition, $\gen{\Sigma'}$ has some $Y \to X$.
+    Any generator $(X' \to Y') \in \Sigma'$ on the way has a way back, too:
+    \[
+        Y' \to X \to Y \to X';
+    \]
+    so it lies in $\Delta$, and this $Y \to X$ is in $\gen{\Delta}$.
+
+    (b) First, let $X \xrightarrow{h} Y$ be a morphism of $\gen{\Sigma'}$
     between objects \textbf{in the same orbit};
             \marginnote{%
             \begin{tikzpicture}[font=\footnotesize, >=stealth]
-            \node (X) at (90:1.2) {$\widetilde{X}$};
-            \node (Y) at (18:1.2) {$\widetilde{Y} = \widetilde{X}^{\pi}$};
-            \node (Y2) at (-54:1.2) {$\widetilde{X}^{\pi^2}$};
+            \node (X) at (90:1.2) {$X$};
+            \node (Y) at (18:1.2) {$Y = X^{\pi}$};
+            \node (Y2) at (-54:1.2) {$X^{\pi^2}$};
             \node (D) at (-126:1.2) {$\cdots$};
-            \node (Yn) at (162:1.2) {$\widetilde{X}^{\pi^{e-1}}$};
+            \node (Yn) at (162:1.2) {$X^{\pi^{e-1}}$};
             \draw[->, thick, sketchpoint] (X) to[bend left=20] node[above right=-3pt] {$h$} (Y);
             \draw[->, sketch] (Y) to[bend left=20] node[right] {$h^{\pi}$} (Y2);
             \draw[->, sketch] (Y2) to[bend left=20] (D);
             \draw[->, sketch] (D) to[bend left=20] (Yn);
             \draw[->, sketch] (Yn) to[bend left=20] node[above left=-3pt] {$h^{\pi^{e-1}}$} (X);
             \end{tikzpicture}}%
-    we show that there is also some $\widetilde{Y} \to \widetilde{X}$.
-    We have $\widetilde{Y} = \widetilde{X}^\pi$ for some $\pi \in \Aut(\A)$,
+    we show that there is also some $Y \to X$.
+    We have $Y = X^\pi$ for some $\pi \in \Aut(\A)$,
     which can furthermore be taken to be finitary -- so $\pi^e = \id_\A$ for some $e \geqslant 1$.
     Now compose
     \[
-        \widetilde{Y} = \widetilde{X}^\pi \xrightarrow{h^\pi} \widetilde{X}^{\pi^2}
+        Y = X^\pi \xrightarrow{h^\pi} X^{\pi^2}
         \xrightarrow{h^{\pi^2}} \cdots
-        \xrightarrow{h^{\pi^{e-1}}} \widetilde{X}^{\pi^e} = \widetilde{X}.
+        \xrightarrow{h^{\pi^{e-1}}} X^{\pi^e} = X.
     \]
 
     Consider an arbitrary composite of generators
-    $(\widetilde{X}_{i-1} \xrightarrow{g_i} \widetilde{X}_i) \in \Stil$ for $i = 1, \dots, n$.
-    If $\widetilde{X}_j$ and $\widetilde{X}_k$ lie in the same orbit for some $j < k$,
-    then there is some $\widetilde{X}_k \to \widetilde{X}_j$; so for $j < i \leqslant k$ we have
+    $(X_{i-1} \xrightarrow{g_i} X_i) \in \Sigma'$ for $i = 1, \dots, n$.
+    If $X_j$ and $X_k$ lie in the same orbit for some $j < k$,
+    then there is some $X_k \to X_j$; so for $j < i \leqslant k$ we have
     \[
-        \widetilde{X}_i \to \widetilde{X}_k \to \widetilde{X}_j \to \widetilde{X}_{i-1}
+        X_i \to X_k \to X_j \to X_{i-1}
     \]
-    in $\gen{\Stil}$, and $g_i \in \Delta$.
+    in $\gen{\Sigma'}$, and $g_i \in \Delta$.
     So if $g_i \notin \Delta$ happens for $i = i_1 < \cdots < i_t$,
-    then $\widetilde{X}_{i_1 - 1}, \dots, \widetilde{X}_{i_t - 1}, \widetilde{X}_{i_t}$ lie in distinct orbits;
-    hence $t < K$, where $K$ is the number of orbits of objects of $\gen{\Stil}$.
+    then $X_{i_1 - 1}, \dots, X_{i_t - 1}, X_{i_t}$ lie in distinct orbits;
+    hence $t < K$, where $K$ is the number of orbits of objects of $\gen{\Sigma'}$.
 
-    Let $I$ consist of the morphisms of $\gen{\Delta}$ and the identities of $\gen{\Stil}$,
+    Let $I$ consist of the morphisms of $\gen{\Delta}$ and the identities of $\gen{\Sigma'}$,
     which is orbit-finite.
-    We have shown that every morphism of $\gen{\Stil}$ lies in $\bigcup_{t < K} I (\Stil I)^t$;
-    therefore $\gen{\Stil}$ is orbit-finite.
+    We have shown that every morphism of $\gen{\Sigma'}$ lies in $\bigcup_{t < K} I (\Sigma' I)^t$;
+    therefore $\gen{\Sigma'}$ is orbit-finite.
 \end{proof}
 
 \begin{theorem}\label{thm:top}
-    Let $\Sigma$ be top, with $\mu(\Sigma) = (r, d)$ and $\gen{\Sigma}$ trapless and leakless.
+    Assume the inductive hypothesis for $(r, d) \geqslant (1, 1)$.
+    Let $\Sigma$ be nonempty and top, with $\mu(\Sigma) = (r, d)$ and $\gen{\Sigma}$ returning.
     Then $\gen{\Sigma}$ is orbit-finite.
 \end{theorem}
 \begin{proof}
-    By Lemma~\ref{lem:tagging}(c) and Claim~\ref{cl:ways-back},
-    it suffices to show that $\gen{\Delta}$ is orbit-finite.
+    Apply Lemma~\ref{lem:ways-back} to $\Stil$, and let $\Delta \subseteq \Stil$ be as there.
+    By~(b) and Lemma~\ref{lem:tagging}(c), it suffices to show that $\gen{\Delta}$ is orbit-finite.
     This is trivial if $\Delta = \varnothing$.
-    Otherwise we apply Theorem~\ref{thm:trivial}, at $(r, d)$ itself.
-    By Lemma~\ref{lem:tagging}(a) and~(b), $\Delta \subseteq \Stil$ is orbit-finite,
-    every object of $\gen{\Delta} \subseteq \gen{\Stil}$ has Morley's $(r, d)$,
-    every endomorphism acts semi-canonically, and $\gen{\Delta}$ is trapless and leakless.
-
-    It remains to find ways back in $\gen{\Delta}$, and it is enough to do so
-    for a generator $(\widetilde{X} \to \widetilde{Y}) \in \Delta$.
-    By definition, $\gen{\Stil}$ has some $\widetilde{Y} \to \widetilde{X}$.
-    Any generator $(\widetilde{X}' \to \widetilde{Y}') \in \Stil$ on the way has a way back, too:
-    \[
-        \widetilde{Y}' \to \widetilde{X} \to \widetilde{Y} \to \widetilde{X}';
-    \]
-    so it lies in $\Delta$, and this $\widetilde{Y} \to \widetilde{X}$ is in $\gen{\Delta}$.
-    Therefore $\gen{\Delta}$ is semi-canonical, and hence orbit-finite.
+    Otherwise we apply Theorem~\ref{thm:trivial}, at $(r, d)$ itself:
+    by Lemma~\ref{lem:tagging}(a) and~(b), every object of $\gen{\Delta} \subseteq \gen{\Stil}$ has dimension $r$,
+    every endomorphism acts semi-canonically, and $\gen{\Delta}$ is returning;
+    and by Lemma~\ref{lem:ways-back}(a), $\gen{\Delta}$ is semi-canonical.
 \end{proof}
 
 
@@ -1886,15 +1807,16 @@ Finally, let
         \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} \node[right,font=\scriptsize] at (2.75,-0.6*\r) {$\l$};
         \end{tikzpicture}
         \end{mitems}
-        These restrictions have smaller Morley's $(1, 1) < (2, 1)$.}%
-$\gen{\Sigma}$ be trapless and leakless, with $\mu(\Sigma) = (r, d)$.
+        These restrictions have smaller Morley's $(1, 1) < (2, 1)$.
+        (With a single object $\A^{(2)}$, all the tags below are the same, and we omit them.)}%
+$\gen{\Sigma}$ be returning, with $\mu(\Sigma) = (r, d)$.
 Group $\Sigma$ into the top morphisms $\Stop$ and the low morphisms $\Slow$.
 Then $\Stop$ is equivariant, as being top is an equivariant property, and orbit-finite.
 If $\Stop \neq \varnothing$, then $\mu(\Stop) = \mu(\Sigma)$:
 for any $(X \xrightarrow{f} Y) \in \Stop$ we have
 $\mu(\Sigma) = \mu(Xf) \leqslant \mu(X) \leqslant \mu(\Stop) \leqslant \mu(\Sigma)$.
 So the morphisms in $\Stop$ are top in $\Stop$ as well, i.e.~$\Stop$ is top;
-and $\gen{\Stop} \subseteq \gen{\Sigma}$ is trapless and leakless.
+and $\gen{\Stop} \subseteq \gen{\Sigma}$ is returning.
 Hence $\gen{\Stop}$ is orbit-finite, by Theorem~\ref{thm:top} (trivially if $\Stop = \varnothing$).
 
 This means that the equivariant set
@@ -1911,9 +1833,9 @@ The apparent problem is that $\mu(\Gamma)$ need not be smaller than $\mu(\Sigma)
 And the trick here is to consider the set of restricted generators
 \[
     \Gamma' = \left\{
-        \ulcorner Xf \urcorner^{(X, f, Y)}
+        \ulcorner Xf \urcorner^Y
         \xrightarrow{\ulcorner \id_{Xf} g \urcorner}
-        \ulcorner Yg \urcorner^{(Y, g, Z)}
+        \ulcorner Yg \urcorner^Z
         : (X \xrightarrow{f} Y), (Y \xrightarrow{g} Z) \in \Gamma
     \right\},
 \]
@@ -1932,21 +1854,20 @@ And the trick here is to consider the set of restricted generators
         \draw[->,sketchpoint,thick] (2.05,-0.35) -- node[below] {\scriptsize $\id_{Xf} g$} (3.27,-0.35);
         \end{tikzpicture}}%
 which is still equivariant and orbit-finite.
-Here a point $y$ of the image $Xf$ is tagged with the morphism $(X \xrightarrow{f} Y)$
-as $\ulcorner y \urcorner^{(X, f, Y)} = (y, (X, f, Y))$,
-and $\ulcorner Xf \urcorner^{(X, f, Y)} = \{ \ulcorner y \urcorner^{(X, f, Y)} : y \in Xf \}$;
+Here a point $y$ of an image $Xf \subseteq Y$ is tagged with the codomain
+as $\ulcorner y \urcorner^Y = (Y, y)$,
+and $\ulcorner Xf \urcorner^Y = \{ \ulcorner y \urcorner^Y : y \in Xf \}$;
 the generator $\ulcorner \id_{Xf} g \urcorner$
-sends $\ulcorner y \urcorner^{(X, f, Y)}$ to $\ulcorner y g \urcorner^{(Y, g, Z)}$.
+sends $\ulcorner y \urcorner^Y$ to $\ulcorner y g \urcorner^Z$.
 We view $\id_{Xf}$ and $g$ as graphs of total functions,
 so that their composite $\id_{Xf} g$ is the restriction of $g$ to $Xf \subseteq Y$, which maps into $Yg$.
 Note that one should \emph{not} compose these restrictions $\id_{Xf}g$ as graphs of partial functions:
 doing that may create smaller and smaller domains of unbounded support size.
 
-But importantly $\mu(\ulcorner Xf \urcorner^{(X, f, Y)}) = \mu(Xf) < \mu(\Sigma)$
+But importantly $\mu(\ulcorner Xf \urcorner^Y) = \mu(Xf) < \mu(\Sigma)$
 for $(X \xrightarrow{f} Y) \in \Gamma$
-(as $y \mapsto \ulcorner y \urcorner^{(X, f, Y)}$ is an injection on $Xf$
-supported by $\supp(f) \cup \supp(Y)$).
-The objects of $\gen{\Gamma'}$ are sets of the form $\ulcorner Xf \urcorner^{(X, f, Y)}$,
+(as $y \mapsto \ulcorner y \urcorner^Y$ is an injection supported by $\supp(Y)$).
+The objects of $\gen{\Gamma'}$ are sets of the form $\ulcorner Xf \urcorner^Y$,
 so $\mu(\Gamma') < \mu(\Sigma)$.
 For $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$, $i = 1, \dots, n$,
 the diagram below commutes:
@@ -1970,51 +1891,47 @@ the diagram below commutes:
 \end{tikzcd}\]
 Tagging the restricted maps in its bottom row gives, for $i = 1, \dots, n - 1$, the generators
 \[
-    \ulcorner X_{i-1} f_i \urcorner^{(X_{i-1}, f_i, X_i)}
+    \ulcorner X_{i-1} f_i \urcorner^{X_i}
     \xrightarrow{\ulcorner \id_{X_{i-1} f_i} f_{i+1} \urcorner}
-    \ulcorner X_i f_{i+1} \urcorner^{(X_i, f_{i+1}, X_{i+1})}
+    \ulcorner X_i f_{i+1} \urcorner^{X_{i+1}}
 \]
 of $\Gamma'$, whose composite in $\gen{\Gamma'}$ is
 \[
-    \ulcorner X_0 f_1 \urcorner^{(X_0, f_1, X_1)}
+    \ulcorner X_0 f_1 \urcorner^{X_1}
     \xrightarrow{\ulcorner g \urcorner}
-    \ulcorner X_{n-1} f_n \urcorner^{(X_{n-1}, f_n, X_n)},
+    \ulcorner X_{n-1} f_n \urcorner^{X_n},
 \]
 where $g$ is the restriction of $f_2 \cdots f_n$ to $X_0 f_1$, as the diagram commutes,
-and $\ulcorner g \urcorner$
-sends $\ulcorner y \urcorner^{(X_0, f_1, X_1)}$ to $\ulcorner y g \urcorner^{(X_{n-1}, f_n, X_n)}$.
-A nonempty object $\ulcorner Xf \urcorner^{(X, f, Y)}$ of $\gen{\Gamma'}$ determines its tag $(X, f, Y)$;
-so every composite of generators of $\Gamma'$ with nonempty domain arises in this way,
-from the path $f_1, \dots, f_n$ read off its tags.
+and $\ulcorner g \urcorner$ sends $\ulcorner y \urcorner^{X_1}$ to $\ulcorner y g \urcorner^{X_n}$.
+Conversely, every composite of generators of $\Gamma'$ with nonempty domain arises in this way.
+Indeed, let its $i$-th generator come from $f'_i$ and $f_{i+1}$ in $\Gamma$, for $i = 1, \dots, n - 1$.
+A nonempty object $\ulcorner X f \urcorner^Y$ determines its tag $Y$ and the image $X f$;
+so the codomain of each $f_{i+1}$ is the domain of $f_{i+2}$,
+and the composite is the one for the path $f_1 = f'_1, f_2, \dots, f_n$.
 
-\begin{claim}\label{cl:restriction-cannot-create-traps}
-    As $\gen{\Gamma}$ is trapless and leakless, so is $\gen{\Gamma'}$.
+\begin{claim}\label{cl:restriction-returning}
+    As $\gen{\Gamma}$ is returning, so is $\gen{\Gamma'}$.
 \end{claim}
 \begin{proof}
-    Let a morphism of $\gen{\Gamma'}$ be a trap or a leak, witnessed by $(z, A)$.
-    It is not an identity, and its domain contains $z$;
-    so it is a composite as above, with $(X_{n-1}, f_n, X_n) = (X_0, f_1, X_1)$.
-    In particular $X_n = X_1$ and $X_{n-1} f_n = X_0 f_1$, which we call $Y_1$.
-    So $z = \ulcorner y_0 \urcorner^{(X_0, f_1, X_1)}$ for some $y_0 \in Y_1$,
-    and $A \supseteq \supp(\ulcorner Y_1 \urcorner^{(X_0, f_1, X_1)})
-    = \supp(Y_1) \cup \supp(f_1) \cup \supp(X_1)$.
-    Then $(X_1 \xrightarrow{f_2 \cdots f_n} X_1) \in \gen{\Gamma}$ is one too, witnessed by $(y_0, A)$.
-    Indeed, the \TransL{} applies to $f = f_2 \cdots f_n$ on $X_1$,
-    \marginnote[-1\baselineskip]{The square of the \TransL{}, for $Y = Y_1$,
-    with vertical maps $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$;
-    it commutes, as $f_2 \cdots f_n$ agrees on $Y_1 = X_0 f_1$ with $g$,
-    which maps into $X_{n-1} f_n = Y_1$.\par\smallskip
-\begin{tikzcd}[ampersand replacement=\&, column sep=large, row sep=2.4em]
-  Y_1 \ar[r, "f_2 \cdots f_n"] \ar[d] \& Y_1 \ar[d] \\
-  X' \ar[r, "f'"'] \& X'
-\end{tikzcd}}%
-to $f' = \ulcorner g \urcorner$ on $X' = \ulcorner Y_1 \urcorner^{(X_0, f_1, X_1)}$,
-and to the tagging $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$ from $Y_1 \subseteq X_1$ onto $X'$.
-    It is supported by $A$,
-    and $\ulcorner y \urcorner^{(X_0, f_1, X_1)} f' = \ulcorner y g \urcorner^{(X_0, f_1, X_1)}
-    = \ulcorner y f_2 \cdots f_n \urcorner^{(X_0, f_1, X_1)}$ for $y \in Y_1$,
-    where $y f_2 \cdots f_n = y g \in X_{n-1} f_n = Y_1$.
-    So, as $\gen{\Gamma}$ is trapless and leakless, so is $\gen{\Gamma'}$.
+    Suppose that a morphism of $\gen{\Gamma'}$ had a point of no return.
+    It is not an identity, and its domain is nonempty;
+    so it is a composite $\ulcorner g \urcorner$ as above,
+    with $\ulcorner X_{n-1} f_n \urcorner^{X_n} = \ulcorner X_0 f_1 \urcorner^{X_1}$.
+    That is, $X_n = X_1$ and $X_{n-1} f_n = X_0 f_1$, which we call $Y_1$.
+    So the point of no return is $(\ulcorner y_0 \urcorner^{X_1}, A)$ for some $y_0 \in Y_1$
+    and $A \supseteq \supp(\ulcorner Y_1 \urcorner^{X_1}) = \supp(Y_1) \cup \supp(X_1)$.
+
+    The \TransL{} applies to $f_2 \cdots f_n$ on $X_1$, to $\ulcorner g \urcorner$ on $\ulcorner Y_1 \urcorner^{X_1}$,
+            \marginnote[-1\baselineskip]{The square of the \TransL{}:\par\smallskip
+            \begin{tikzcd}[ampersand replacement=\&, column sep=large, row sep=2.4em]
+            Y_1 \ar[r, "f_2 \cdots f_n"] \ar[d, "\ulcorner - \urcorner"'] \& Y_1 \ar[d, "\ulcorner - \urcorner"] \\
+            \ulcorner Y_1 \urcorner^{X_1} \ar[r, "\ulcorner g \urcorner"'] \& \ulcorner Y_1 \urcorner^{X_1}
+            \end{tikzcd}}%
+    and to the tagging $y \mapsto \ulcorner y \urcorner^{X_1}$ of $Y_1 \subseteq X_1$:
+    for $y \in Y_1 = X_0 f_1$ we have $y f_2 \cdots f_n = y g \in X_{n-1} f_n = Y_1$,
+    and $\ulcorner y g \urcorner^{X_1} = \ulcorner y \urcorner^{X_1} \ulcorner g \urcorner$.
+    So $(y_0, A)$ is a point of no return of $(X_1 \xrightarrow{f_2 \cdots f_n} X_1) \in \gen{\Gamma}$.
+    But $\gen{\Gamma}$ is returning; therefore so is $\gen{\Gamma'}$.
 \end{proof}
 
 \begin{claim}\label{cl:restriction-cannot-create-unbounded-supp}
@@ -2034,9 +1951,10 @@ and to the tagging $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$ from $Y_1
     and $\gen{\Gamma}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-\needspace{20\baselineskip}
+\needspace{9\baselineskip}
 \begin{theorem}\label{thm:all}
-    Let $\gen{\Sigma}$ be trapless and leakless, with $\mu(\Sigma) = (r, d)$.
+    Assume the inductive hypothesis for $(r, d) \geqslant (1, 1)$.
+    Let $\gen{\Sigma}$ be returning, with $\mu(\Sigma) = (r, d)$.
     Then $\gen{\Sigma}$ is orbit-finite.
 \end{theorem}
 \begin{proof}
@@ -2048,17 +1966,145 @@ and to the tagging $y \mapsto \ulcorner y \urcorner^{(X_0, f_1, X_1)}$ from $Y_1
         \node[anchor=west] (c) at (0,-2.2) {Thm.~\ref{thm:all}: all generators};
         \node[anchor=west,sketchpoint] at (0.2,0.4) {\scriptsize IH for $\Delta'$};
         \node[anchor=west,sketchpoint] at (0.2,-2.6) {\scriptsize IH for $\Gamma'$};
-        \draw[<-,sketch] (0.4,-0.22) -- node[right,align=left] {\scriptsize Lemma~\ref{lem:tagging} (Tagging),\\[-2pt]\scriptsize Claim~\ref{cl:ways-back} (ways back)} (0.4,-1.03);
+        \draw[<-,sketch] (0.4,-0.22) -- node[right,align=left] {\scriptsize Lemma~\ref{lem:tagging} (Tagging),\\[-2pt]\scriptsize Lemma~\ref{lem:ways-back} (Ways back)} (0.4,-1.03);
         \draw[<-,sketch] (0.4,-1.47) -- node[right] {\scriptsize applied to $\Stop$} (0.4,-1.98);
         \end{tikzpicture}\par\smallskip}%
 saw above that $\gen{\Stop}$ and $\Gamma$ are orbit-finite,
     and that $\Gamma'$ is an equivariant orbit-finite set of morphisms with $\mu(\Gamma') < (r, d)$.
-    And by Claim~\ref{cl:restriction-cannot-create-traps} $\gen{\Gamma'}$ is trapless and leakless,
+    And by Claim~\ref{cl:restriction-returning} $\gen{\Gamma'}$ is returning,
     as $\gen{\Gamma} \subseteq \gen{\Sigma}$ is so.
     Hence $\gen{\Gamma'}$ is orbit-finite by the inductive hypothesis; by Claim~\ref{cl:restriction-cannot-create-unbounded-supp}, so is $\gen{\Gamma}$.
     It follows that $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$ is orbit-finite.
 \end{proof}
-This completes the inductive step, and with it the proof of Theorem~\ref{thm:trapless-leakless-then-of}.
+This completes the inductive step, and with it the proof of Theorem~\ref{thm:returning-then-of}.
+
+
+%==========================================================================
+\section{From points of no return to traps}\label{sec:back-to-traps}
+Finally we prove $\text{(iv)} \Rightarrow \text{(ii)}$ of Theorem~\ref{thm:main}:
+a trapless $\gen{\Sigma}$ is returning.
+A point of no return of $f$ does not make $f$ itself a trap;
+but it makes a trap out of sufficiently many copies of $f$.
+        \marginnote[-5\baselineskip]{\emph{Example.}
+        We saw that $\theta_{ab}$ from~\S\ref{sec:traps} is not a trap, although $(a, \varnothing)$ is a point of no return.
+        But for distinct $a, b, a', b'$, the composite $\theta_{ab} \theta_{a'b'}$ sends $a \mapsto (b, a)$ and $a' \mapsto (a', b')$,
+        and fixes all else: a trap, witnessed by $(a, \varnothing)$.}%
+
+\begin{lemma}[No return]\label{lem:no-return}
+    If some $(X \xrightarrow{f} X) \in \gen{\Sigma}$ has a point of no return, then $\gen{\Sigma}$ contains a trap.
+\end{lemma}
+\begin{proof}
+    Let $(x, A)$ be a point of no return of $f$, and let $f_1 = f, f_2, f_3, \dots$ be fresh copies.
+    The sets $B_j = \supp_A(f_j)$ are pairwise disjoint, and disjoint from $\supp(x)$ for $j \geqslant 2$.
+    As the $f_j$ all lie in $\Orbit_A(f)$,
+    any $m$ consecutive copies $f_{i+1}, \dots, f_{i+m}$ can be mapped to any other
+    $f_{j+1}, \dots, f_{j+m}$ by a single $\pi \in \Aut_A(\A)$.
+    By a \emph{block} of length $m$ we mean the composite $e = f_{i+1} \cdots f_{i+m}$ of $m$ consecutive copies;
+    a set of atoms \emph{avoids} $e$ if it is disjoint from $B_{i+1} \cup \cdots \cup B_{i+m}$.
+
+    \paragraph{Coordinates.}
+    From each $A$-orbit $O \subseteq X$ pick a point $o$, and an enumeration $\vec o$ of $\supp_A(o)$.
+    Every point of $O$ is of the form
+    \[
+        o[\vec a] = o^\sigma \qquad \text{where $\sigma \in \Aut_A(\A)$ and $\vec{o}^{\,\sigma} = \vec a$,}
+    \]
+    for some tuple $\vec a$ of $\sizeOf{\supp_A(o)}$ distinct atoms outside $A$.
+
+    \paragraph{Step 1: long blocks keep some coordinates and overwrite the others.}
+    If $y \in O$ and $\supp(y)$ avoids $f_j$, then $\Orbit_A(y f_j)$ depends on neither $y$ nor $j$;
+    call it $\beta(O)$.
+    So $\beta$ is a function on the finite set of $A$-orbits of $X$.
+    Now let $o'$ be the point picked from $\beta(O)$, let $\vec a$ avoid $f_j$,
+    and say $o[\vec a] f_j = o'[\vec b]$:
+    each coordinate $b_p$ is either $a_{\kappa(p)}$ for a unique position $\kappa(p)$, or an atom of $B_j$.
+    We can choose the partial injection $\kappa = \kappa_O$ to be the same for all $j$,
+    and the atoms of $B_j$ in $\vec b$ to be the same for all $\vec a$ avoiding $f_j$.
+    Indeed, choose $\vec b$ for $j = 1$ and one $\vec a$, and fix $\pi_j \in \Aut_A(\A)$ with $f_1^{\pi_j} = f_j$ for each $j$.
+    For any other $j$, and $\vec a'$ avoiding $f_j$, some $\pi \in \Aut_A(\A)$ agrees with $\pi_j$ on $B_1$ and takes $\vec a$ to $\vec a'$;
+    now choose $\vec b^\pi$.
+
+    Such pairs $(\beta, (\kappa_O)_O)$ compose,
+            \marginnote[-4\baselineskip]{First $(\beta, (\kappa_O)_O)$ and then $(\beta', (\kappa'_O)_O)$
+            keeps, at the positions $p$ of $\beta'(\beta(O))$, the coordinates $\kappa_O(\kappa'_{\beta(O)}(p))$.}%
+    and they form a finite monoid;
+    a block of length $m$ acts by the $m$-th power of this one.
+    So fix $\ell$, larger than the number of $A$-orbits of $X$,
+    such that the $\ell$-th power, written $(\beta^\ell, (\kappa^\ell_O)_O)$, is idempotent.
+    If $O$ is on a cycle of $\beta$, then $\beta^\ell(O) = O$,
+            \marginnote[-4\baselineskip]{If $\kappa$ is injective and $\kappa(\kappa(p)) = \kappa(p)$, then $\kappa(p) = p$.}%
+    and $\kappa^\ell_O$ is an idempotent partial injection on the positions of $O$:
+    the identity on some set $P$ of positions, and undefined elsewhere.
+    For a block $e$ of length $\ell$,
+            \marginnote[-4\baselineskip]{\emph{Step 2}, on $(\vec a_P, \vec c\,)$: the atoms at $P$ are kept, the others are overwritten.\par\smallskip
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \X/\hd in {0/{from $x$},2.35/{from $z$}} \node[anchor=south] at (\X+0.55,0.72) {\hd};
+            % column 1: x -> xE0 -> xE0E1 -> xh ; column 2: z -> ... -> z
+            \node at (0.55,0.45) {$x$};
+            \foreach \r/\c in {1/0,2/1,3/2} {
+                \filldraw[draw=gray,fill=sketchfill] (0,-0.75*\r+0.27) rectangle (0.55,-0.75*\r+0.63);
+                \node at (0.275,-0.75*\r+0.45) {$\vec a_P$};
+                \draw[gray] (0.55,-0.75*\r+0.27) rectangle (1.1,-0.75*\r+0.63);
+            }
+            \node at (0.825,-0.3) {$\ast$};
+            \node[sketchpoint] at (0.825,-1.05) {$\vec c_1$};
+            \node[sketchpoint] at (0.825,-1.8) {$\vec c_2$};
+            \foreach \r/\c in {0/2,1/0,2/1,3/2} {
+                \filldraw[draw=gray,fill=sketchfill] (2.35,-0.75*\r+0.27) rectangle (2.9,-0.75*\r+0.63);
+                \node at (2.625,-0.75*\r+0.45) {$\vec a'_P$};
+                \draw[gray] (2.9,-0.75*\r+0.27) rectangle (3.45,-0.75*\r+0.63);
+                \node[sketchpoint] at (3.175,-0.75*\r+0.45) {$\vec c_{\c}$};
+            }
+            \foreach \r/\e in {0/0,1/1,2/2} {
+                \draw[->] (0.55,-0.75*\r+0.24) -- (0.55,-0.75*\r-0.09);
+                \draw[->] (2.9,-0.75*\r+0.24) -- (2.9,-0.75*\r-0.09);
+                \node at (1.72,-0.75*\r+0.08) {$e_{\e}$};
+            }
+            \end{tikzpicture}}%
+    there are thus atoms $\vec c$ from the copies in $e$ with
+    \[
+        o[\vec a] e = o[\vec a_P, \vec c\,] \qquad \text{for all $\vec a$ avoiding $e$,}
+    \]
+    i.e.~the atoms of $\vec a$ at the positions in $P$ are kept, and all others are overwritten by $\vec c$.
+    Here $P$ only depends on $O$, and $\vec c$ only on $O$ and $e$.
+
+    \paragraph{Step 2: three long blocks make a trap.}
+    Let $e_0, e_1, e_2$ be the first three consecutive blocks of length $\ell$,
+    so $e_0$ starts with $f_1 = f$, and put
+    \[
+        h = e_0 e_1 e_2 \in \gen{\Sigma}.
+    \]
+    As $\ell$ exceeds the number of $A$-orbits,
+    $O = \Orbit_A(x e_0) = \beta^{\ell - 1}(\Orbit_A(x f_1))$ is on a cycle of $\beta$.
+    Let $\vec c_0, \vec c_1, \vec c_2$ be the atoms that $e_0, e_1, e_2$ write on $O$.
+    Now $x e_0 = o[\vec a]$ for some $\vec a$ avoiding $e_1$ and $e_2$, so
+    \[
+        x h = o[\vec a] e_1 e_2 = o[\vec a_P, \vec c_1] e_2 = o[\vec a_P, \vec c_2].
+    \]
+    We show that $h$ is a trap witnessed by $(x, A')$, where $A' = A \cup \vec c_2$.
+    \begin{itemize}
+        \item
+        $h$ generically fixes $\Orbit_{A'}(x)$:
+        each $f_j$ generically fixes $\Orbit_A(x)$, and hence so does $h$ by the \FixL~(b).
+        As $\vec c_2$ is disjoint from $\supp(x)$, $\Orbit_{A'}(x) \subseteq \Orbit_A(x)$ has the same dimension; apply the \FixL~(c).
+
+        \item
+        $x h \neq x$ by assumption, as $h = f_1 \cdots f_{3 \ell}$.
+
+        \item
+        $h$ generically fixes $\Orbit_{A'}(x h)$:
+        let $\vec a'_P$ consist of fresh atoms, outside $A$ and avoiding $e_0$, $e_1$ and $e_2$.
+        Then $z = o[\vec a'_P, \vec c_2] \in \Orbit_{A'}(x h)$, and
+        \[
+            z h = o[\vec a'_P, \vec c_2] e_0 e_1 e_2 = o[\vec a'_P, \vec c_0] e_1 e_2 = o[\vec a'_P, \vec c_1] e_2 = o[\vec a'_P, \vec c_2] = z,
+        \]
+        as $(\vec a'_P, \vec c_2)$ avoids $e_0$, $(\vec a'_P, \vec c_0)$ avoids $e_1$, and $(\vec a'_P, \vec c_1)$ avoids $e_2$.
+        Apply the \FixL~(a).
+    \end{itemize}
+    Therefore $h \in \gen{\Sigma}$ is a trap.
+\end{proof}
+
+So if $\gen{\Sigma}$ is trapless, then it is returning.
+This completes the proof of Theorem~\ref{thm:main}.
 \qed
 
 

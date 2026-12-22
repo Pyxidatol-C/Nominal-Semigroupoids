@@ -13,16 +13,27 @@ The user asked: fold §4.2 into §4.1, work with monoids again there, and show a
 
 ## `MT26-s4-simplified.tex` / `.pdf` (2026-12-22, at the user's request)
 
-A separate copy of MT26-s4 with five simplifications (30 -> 26 pages). §1, the rest of §2, §4.1, Claims 19-20 (old 21-22) and §6 (old §7, bar one margin note) are verbatim.
+A separate, shorter version of the whole proof (30 -> 26 pages), built around one notion.
 
-1. §4.2: no strong objects, no rebasing. "Semi-canonical" = every X -> Y has some Y -> X, and endomorphisms act semi-canonically.
-   Claim 13(a): x h = x (h g) h' = x h', by Lemma 8 for h g and g h'.
-2. Claim 16 (old 18): one case, by "traps and leaks never return" and Lemma 15.
-3. Lemma 15 (old 17), Step 1: an idempotent power in the finite monoid of pairs (beta, (q_O)_O); no L_0, cycle lengths or dim(X)!.
-4. §5: germs, tags and ways back replace dagger, Factorisation and Nominalising (old Claims 23-25, Lemma 26, Theorem 27, §6).
-5. §2, Transfer Lemma: only for injections Y -> X' with y f in Y and the square commuting on all of Y; one square instead of the cube.
-   Both uses (Lemma 22(b), Claim 25) are bijections Y -> X'.
+- **Point of no return** (Def 6): f generically fixes Orbit_A(x), and x f_1...f_n != x for all n >= 1, for fresh copies f_j of f. "Returning" = has none.
+- **Theorem 9:** orbit-finite <=> returning <=> trapless and leakless <=> trapless.
+  - Traps and leaks never return (Lemma 7), and a point of no return makes <Sigma> orbit-infinite (Lemma 8).
+  - Returning => orbit-finite is the induction (Theorem 10, sections 3-6), which no longer mentions traps and leaks, except in Lemma 11.
+  - Trapless => returning is the old "No return" lemma (Lemma 30), now section 7 and used once.
 
-`escape-idempotent.py`: escape.py with these shorter blocks, about 10,300 traps per seed (seeds 1-6), no failure.
-Status: checked by Claude only, including a separate Claude referee for §4.2 and §5 (no mathematical errors; its wording points and the Claim 17 figure are fixed here).
-The figure (Claim 19 there), the remark that Lemma 17 holds for any Sigma, and "distinct letters" in the running example are also in MT26-s4.tex, at the user's request.
+Other differences from MT26-s4:
+1. 4.2: no strong objects, no rebasing. "Semi-canonical" = every X -> Y has some Y -> X, and endomorphisms act semi-canonically. Only dim = r is needed, not the degree.
+2. Claims 12 and 18 (the quotient stays returning): one line, by functoriality of f -> f/Z.
+3. Lemma 30, Step 1: an idempotent power in the finite monoid of pairs (beta, (kappa_O)_O).
+4. Section 5: germs, tags and ways back replace dagger, Factorisation and Nominalising. Lemma 25 (Ways back) holds for any Sigma'.
+5. Transfer Lemma: for points of no return, with one commuting square instead of the cube.
+6. Section 6: an image Xf is tagged by its codomain Y only.
+7. The inductive hypothesis is in the statements of Theorems 20, 26 and 29.
+
+Tests: `escape-idempotent.py` (the blocks of Lemma 30, about 10,300 traps per seed, seeds 1-6) and
+`no-return-test.py` (Lemmas 7 and 30 on random f over constants + A + A^(2); `python3 no-return-test.py SEED 2500`,
+about 38,000 cases per seed, seeds 1-3). No failures.
+
+Status: checked by Claude only. Three independent Claude reviews of the previous version (commit 4139dd1) found no mathematical errors;
+their wording points are in. The restructuring around points of no return came after them and has not been reviewed independently.
+MT26-s4.tex has only the corrected figure in its Claim 19, the remark that Lemma 17 holds for any Sigma, and "distinct letters".
