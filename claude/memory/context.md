@@ -6,7 +6,7 @@ State, conventions and open items only. No history: git log has it, and `../v5/R
 
 - **Branch `jingjie/mt26-rewrite`** (the user's; the local checkout): `original/` (the source, never edited), `claude/v5/MT26.tex` and `MT26.pdf` (the notes), `claude/README.md` (a short pointer to this branch), `claude/memory/PLAN.md` (the user's own list), and the step-by-step calculator HTML. Nothing else of Claude's goes there.
 - **Branch `claude/mt26-rewrite`** (this one): everything Claude wrote. `experiment/` (start at its README.md), `memory/` (this file and `tools/`), `v5/README.md`. To work on it from the user's checkout, use `git worktree add <scratch path> claude/mt26-rewrite`, or `git show claude/mt26-rewrite:<path>`.
-- **Branch `main`**: one commit, holding MT26.tex, MT26.pdf and .gitignore at the root, copied from claude/v5/. Never check it out locally, as that would delete claude/ and original/. Rebuild it with git mktree / commit-tree. The user allows force-pushing it.
+- **Branch `main`**: MT26.tex, MT26.pdf and .gitignore at the root, copied from claude/v5/, and the calculator as index.html. Never check it out locally, as that would delete claude/ and original/. Add plain commits on top with git mktree / commit-tree.
 - **Older material** (v1–v4, the v2 review, proof-check.md, restructuring.md, quotient-alternatives/, …): `git show 7a1ed03:claude/<path>`.
 - Remote origin is public (github.com/Pyxidatol-C/Orbit-finite_Automata_Monoids_and_Categories). Commit or push only when the user asks.
 
@@ -55,4 +55,5 @@ State, conventions and open items only. No history: git log has it, and `../v5/R
   - a direct proof of Claim 10;
   - the wording of Lemma 21 (Brown's theorem, proved as Simon's is for groups; see `experiment/lemma21-simon-brown.md`).
 - Open questions Q1–Q4 from the last margin note: status in `experiment/README.md`. Q1, Q2 and Q3 have answers (unchecked by the user); Q4 has none.
+- §4 for monoids first: `experiment/section4-monoids/`. MT26-s4.tex is the user's to edit; MT26-s4-simplified.tex is a separate shorter version. Whether either replaces v5 is open; carry nothing over until they say so.
 - The proof as an algorithm: `experiment/algorithm-from-the-proof.{md,tex}`. The user values a slow algorithm that is loyal to the proof over efficiency. Their plan is to re-narrate the paper's examples as runs of it.
