@@ -1,4 +1,4 @@
-"""Random test of Claim 7 of MT26-s4-images (how long to wait for an exile), and of two side facts. Usage: SEED N.
+"""Random test of Claim 8 of MT26-s4-images (how long to wait for an exile), and of two side facts. Usage: SEED N.
 X = K constants + P copies of A + Q copies of A^(2); f has named atoms 0,1.  k = number of A-orbits of X.
 (1) x returns at some n <= 80  iff  x f_1...f_k = x;  (2) once y_j (j>=1) is in Orbit_A(x) it stays put;
 (3) home at a wrong point => f_1...f_m is a trap witnessed by (x,A);  (4) same verdict for A and A & supp(f)."""

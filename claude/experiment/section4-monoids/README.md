@@ -48,8 +48,8 @@ It follows a colleague's remark: a category is orbit-infinite because it has orb
 
 - **Def 5:** f *exiles* x over A if f generically fixes Orbit_A(x) but x f != x. The exile *returns* if x f_1...f_n = x for some n >= 1, for fresh copies f_j.
   A category is *returning* if all exiles of its endomorphisms return.
-- **Lemma 6:** two quick tests for "never returns": (a) f also generically fixes Orbit_A(x f); (b) an atom of supp_A(x) is missing from x f. These were traps and leaks.
-- **Claim 7:** an exile returns iff x f_1...f_k = x, where k is the number of A-orbits of X. So it is decidable, and orbit-infiniteness is semi-decidable without traps.
+- **Lemma 7:** two quick tests for "never returns": (a) f also generically fixes Orbit_A(x f); (b) an atom of supp_A(x) is missing from x f. These were traps and leaks.
+- **Claim 8:** an exile returns iff x f_1...f_k = x, where k is the number of A-orbits of X. So it is decidable, and orbit-infiniteness is semi-decidable without traps.
 - **Theorem 9:** orbit-finite <=> returning. The old Theorem 10 is merged into it, and the old section 7 (from points of no return to traps) is deleted.
 - **What this version no longer says:** trapless => orbit-finite, i.e. Q1. It is still in MT26-s4-simplified.tex, section 7.
 - The user's two closing questions about traps are reworded for exiles that never return.
@@ -66,13 +66,41 @@ It follows a colleague's remark: a category is orbit-infinite because it has orb
   - Claim 18: in a returning category, a top endomorphism maps #_0 X onto itself and keeps the atoms.
   - #_{->Z} X is now the set of points that every X -> Z sends to generic points, not necessarily to the same one.
   - Claims 20 and 25: the image Xf is #_0 Y plus the rest of the image of f/Y.
+- **§6** counts images too (Claim 29, then Theorem 14), since 2026-12-24.
 - **Gone:** exit sets, semi-canonical categories, the values z_x, germs, tags by germs (Tagging lemma).
 - **Length:** 25 pages, against 27 with traps and leaks and 26 for the simplified version.
 - Not simplified: that orbit-infinitely many images give an exile that never returns is still only shown by the induction, not directly.
 
-Tests: `exile-steps-test.py SEED N` (Claim 7, and shrinking A to A & supp(f), on random maps; seeds 1-3 with N = 1500 and 4-5 with N = 1000, about 199,000 cases),
+Tests: `exile-steps-test.py SEED N` (Claim 8, and shrinking A to A & supp(f), on random maps; seeds 1-3 with N = 1500 and 4-5 with N = 1000, about 199,000 cases),
 `two-ways-test.py SEED N` (Lemma 13 and Claim 18 on random maps, still in terms of traps and leaks; seeds 1-3 with N = 4000, about 36,000 cases) and
-`images-examples-test.py` (Claims 18, 20, 22, 25 on the two running examples, over a finite pool of atoms). No failures.
+`images-examples-test.py` (Claims 18, 20, 22, 25 and 29 on the running examples delta_a and rho_ab, over five atoms). No failures.
 
-Status: checked by Claude only, no independent review.
-The small fixes from the reviews of the simplified version that apply here too are in since 2026-12-24.
+Status: four independent Claude reviews of this file on 2026-12-24 (two re-derived the proofs, one computed the examples and looked for counterexamples, one read it as a newcomer).
+No false statement and no broken proof; one real gap, in the closure of Delta' under composites used by Claim 25, closed the same day.
+Changed since, at the user's request (2026-12-24); numbering unchanged:
+
+- Citations and reasons: Claim 18 cites Claim 16; both uses of the IH in §5 say why the category is returning; two steps of Theorem 14.
+- Roadmap in §3: says that §5 needs ways back, and how §6 works (it bounds supports, it does not count images).
+- §2: whether an exile returns can depend on A (example rho'_ab); "x returns" without A means A = supp(X).
+- §5.3: the main text now says why a single object Z is needed.
+
+A second round of three reviews the same day (notation, narrative, examples) found no error in a statement or proof. Changed after it, at the user's request:
+
+- §2 reordered: Lemma 6 is "not returning => orbit-infinite", then Lemma 7 (two quick tests) and Claim 8 (k steps). They were 8, 6 and 7. The Transfer Lemma is now in §6, next to its only use. All other numbers are unchanged.
+- Definition 5 says that all exiles (x, A) must return, for every A. The example rho'_ab is replaced by del_ab, which exiles nothing over the empty set.
+- Running examples: rho_ab (restricted to its images I_ab) replaces q_abc in §5.3 and §6; delta_a replaces (s, e_bc) in §5. The old ones assumed what the section proves.
+- "Generic" (B = empty) and "has ways back" are defined; the proof of Lemma 13 starts with its idea; the roadmap says why the IH applies.
+- Removed as unused: Fixing Lemma (c), and part (b) of "Generic points of a single orbit".
+
+A third round (correctness, three reviews) and a fourth (style, three reviews) read the text after these changes, the same day.
+Correctness: no error in a statement or proof; all proofs re-derived, all examples recomputed; nothing tested above dimension 2.
+Changed after them, at the user's request (numbering unchanged):
+
+- One false lead-in, before Claim 18: a top endomorphism maps generic points to generic points *in a returning category*.
+- Examples now stand where they are needed: Lemma 7 (new), Lemma 17 (delta'_a, from §5.2), the definition of #_{->Z} X in §5.3, and the note at the start of §6 (split in two).
+- §6: the warning about partial functions comes after mu(Gamma') < mu(Sigma), and the converse on composites says what it is for.
+- Pictures: in rho's (§2) a point that is away is not drawn, in §5.3 "back" is blue; labels of the squares in §1.
+- Small wording, also in passages that come from MT26-s4.tex; that file itself is unchanged.
+- Known and left alone, as harmless: empty objects in §6, identities in §4 and §5.3, I = empty in Claim 10.
+
+The small fixes from the reviews of the simplified version that apply here too are in as well.

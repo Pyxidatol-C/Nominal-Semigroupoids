@@ -1,0 +1,1 @@
+{"fam":"clock","args":[3,3],"verdict":"budget","ms":120091,"stats":{"compositions":343872,"records":19308,"tests":0,"cuts":3456},"nodes":4,"certLen":null,"certStep":null,"checks":null,"stepKinds":{"input":1,"measure":2,"split":2,"gamma":1,"gamma-prime":1,"nominalise":1,"dagger":1,"round":2,"cut":1}}

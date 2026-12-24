@@ -25,6 +25,7 @@ The open questions are the last margin note of [../v5/MT26.tex](../v5/MT26.tex),
   - **At the top.** Lemma 14 with the dagger's period (Claims 18 and 20, Lemma 19) finds traps of length e by repeated squaring. On L1 and L3 this is provably superpolynomially faster.
   - **One level down.** The engine's §7 recursion beats naive on N3, P_3 and the clock machine, with a polynomial gap as measured.
   - Elsewhere it does not help, nor in the orbit-finite case. Start at REPORT.md; VERIFY.md lists the independent checks and the corrections.
+  - `exiles/` (2026-12-24): the same question for exiles instead of traps and leaks. Never later, exponentially earlier on one family, no help on N3; the reductions still win there. Start at its README.md.
 
 - `single-object-and-monoids/` (2026-12-21, the user's question; not one of Q1–Q4): a running example of dimension ≥ 2 on one equivariant object, to be run in "find out along the way" mode; and going back from categories to monoids, via (a) transport or (b) End(X). Rounds 1, 3 and 4 have results (End(X) orbit-finite ⇒ category orbit-finite, in general); round 2 was stopped. Start at README.md.
 - `section4-monoids/` (2026-12-21/22, the user's question): MT26 with §4 rewritten to start from monoids, with a new quotient and the "No return" lemma (`MT26-s4`, edited by the user),

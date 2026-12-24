@@ -1,0 +1,1 @@
+{"name":"N3(2,5)","mode":"tl","levels":[1,2,5,15,45,107,212,359,570,841,1156,1484,1842,2229,"…"],"compositions":1143359,"checks":278218,"checkMs":70320.1,"kind":"infinite","hit":{"level":50,"len":50,"kind":"trap","x":{"key":"1|1","o":1,"t":[1]},"A":[],"ok":true},"orbits":278219,"ms":269518.3}

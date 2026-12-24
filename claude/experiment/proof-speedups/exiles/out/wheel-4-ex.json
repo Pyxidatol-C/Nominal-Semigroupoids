@@ -1,0 +1,1 @@
+{"name":"wheel(4)","mode":"ex","levels":[1,1],"compositions":1,"checks":1,"checkMs":0.8,"kind":"infinite","hit":{"level":1,"len":1,"N":1,"x":{"key":"0|1","o":0,"t":[1]},"A":[],"steps":5,"ok":true},"orbits":2,"ms":5.5}

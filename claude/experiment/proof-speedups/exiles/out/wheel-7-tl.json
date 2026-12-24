@@ -1,0 +1,1 @@
+{"name":"wheel(7)","mode":"tl","levels":[1,1,2,4,8,16,32,1],"compositions":113,"checks":64,"checkMs":34.4,"kind":"infinite","hit":{"level":7,"len":7,"kind":"trap","x":{"key":"0|1","o":0,"t":[1]},"A":[],"ok":true},"orbits":65,"ms":71.7}
