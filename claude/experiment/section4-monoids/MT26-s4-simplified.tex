@@ -155,9 +155,9 @@ for $(X_0 \xrightarrow{f_1} X_1), (X_1 \xrightarrow{f_2} X_2), \dots,
 (X_{n-1} \xrightarrow{f_n} X_n) \in \Sigma$;
 if $\Sigma = \varnothing$, then $\gen{\Sigma} = \varnothing$.
 Note there are only orbit-finitely many objects
--- and if there is only one object, we speak of an orbit-finitely generated monoid.
+-- and if there is only one object, we speak of an orbit-finitely generated monoid;
+for instance, the alphabet of an automaton acts on its states and generates its transition monoid.
 The question is: (when) are there orbit-finitely many morphisms?
-For instance, the letters of an automaton act on its states, and generate its transition monoid.
 
 We will show that $\gen{\Sigma}$ is orbit-finite iff it contains no \emph{traps} (Theorem~\ref{thm:main}).
 
@@ -199,7 +199,7 @@ We use freely the standard facts:
     \item If $X$ is finite, then $\bigcup_{x \in X} \supp(x) = \supp(X)$
     -- similarly $\supp(x) \cup \supp(x') = \supp(x, x')$.
     \item If $X$ is nonempty, then $\bigcap_{x \in X} \supp(x) \subseteq \supp(X)$.
-    \item Particularly we have 
+    \item In particular, we have 
                 \marginnote[-7\baselineskip]{\emph{Example.}
                 For $x = (a, b) \in \A^{(2)}$:
                 \begin{mitems}
@@ -314,7 +314,7 @@ Clearly we have:
     \item 
     $\Gen{}$ is equivariant:
     $(\Gen{B} X)^\pi = \Gen{B^\pi} X^\pi$ for every $\pi \in \Aut(\A)$.
-    And $\Gen{B} X \subseteq X$ is supported by $B \cup \supp(X)$ so is still orbit-finite.
+    And $\Gen{B} X \subseteq X$ is supported by $B \cup \supp(X)$ so it is still orbit-finite.
 \end{itemize}
 
 
@@ -368,7 +368,7 @@ Moreover:
         then \[
             \Gen{B} \Orbit_{A'}(x') \subseteq \Gen{B} \Orbit_A(x).
         \]
-        Particularly, this applies when $x' = x$ and $A' \supseteq A$ with $A' \smallsetminus A$ disjoint from $\supp(x)$.
+        In particular, this applies when $x' = x$ and $A' \supseteq A$ with $A' \smallsetminus A$ disjoint from $\supp(x)$.
     \end{enumerate}
 \end{plainlemma}
 \begin{proof}
@@ -601,7 +601,7 @@ Similarly, an endomorphism $X \xrightarrow{f} X$ is a \emph{leak},
 \end{definition}
 
 So $f$ fixes the sufficiently generic points of $\Orbit_A(x)$, but moves $x$ itself.
-What is special about traps and leaks is that no further copies of $f$ can then bring $x$ back:
+What is special about traps and leaks is that no fresh copies of $f$ can then bring $x$ back:
 
 \needspace{12\baselineskip}
 \begin{definition}\label{def:no-return}
@@ -632,6 +632,8 @@ And the choice of copies does not matter:
 if $(x', f'_1) \in \Orbit_A((x, f))$ and $f'_2, f'_3, \dots$ are fresh copies of $f'_1$ (with respect to $x'$ and $A$),
 then for every $n$ some $\pi \in \Aut_A(\A)$ takes $(x, f_1, \dots, f_n)$ to $(x', f'_1, \dots, f'_n)$.
 This is by induction on $n$, as $\Gen{B} \Orbit_A(f)$ is a single $(A \cup B)$-orbit for every finite $B$.
+Note also that every subcategory of a returning category is returning,
+as the definition only involves the endomorphisms themselves.
 
 \begin{lemma}\label{lem:traps-never-return}
     If $f$ is a trap or a leak witnessed by $(x, A)$, then $(x, A)$ is a point of no return of $f$.
@@ -779,6 +781,8 @@ Our main result is:
                 as $\supp(y) \cap \supp(f) \subseteq A$;
                 so if $f$ generically fixes $\Orbit_A(x')$, then it fixes such a $y$
                 and generically fixes $\Orbit_{A \cap \supp(f)}(x')$ by the \FixL~(a).
+                And an atom of $\supp_A(x)$ missing from $\supp(x f)$
+                is also in $\supp_{A \cap \supp(f)}(x)$.
                 (Requiring $A \subseteq \supp(f)$ doesn't simplify proofs
                 or add to the semi-effective search procedure, though.)
             \end{mitems}
@@ -795,7 +799,7 @@ in Lemmas~\ref{lem:no-return-then-oinf} and~\ref{lem:traps-never-return},
 and $\text{(iii)} \Rightarrow \text{(iv)}$ is trivial.
 We will prove $\text{(iv)} \Rightarrow \text{(ii)}$ in~\S\ref{sec:back-to-traps},
 by composing sufficiently many copies of an endomorphism with a point of no return.
-Until then, we forget about traps and leaks, and prove $\text{(ii)} \Rightarrow \text{(i)}$:
+Until then, we can almost forget about traps and leaks, and prove $\text{(ii)} \Rightarrow \text{(i)}$:
 \begin{theorem}\label{thm:returning-then-of}
     If $\gen{\Sigma}$ is returning, then it is orbit-finite.
 \end{theorem}
@@ -872,7 +876,7 @@ and in~\S\ref{sec:low} we drop the assumption that the generators are top.
 
 %==========================================================================
 \section{Endomorphisms acting canonically}\label{sec:trivial}
-We start with the case of a single object, and then allow many.
+We warm up with the case of a single object, and then allow many.
 
 \subsection{One object: a monoid}\label{sec:one-object}
 Say that an endomorphism $X \xrightarrow{f} X$
@@ -970,7 +974,7 @@ and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} 
     so, as $f / X$ generically fixes $\Orbit_A(x) \subseteq X \smallsetminus \Gen{\varnothing} X$, so does $f$.
 
     Now let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$;
-    then $f_1 / X, f_2 / X, \dots$ are fresh copies of $f / X$, as $\supp_A(f_j / X) \subseteq \supp_A(f_j)$.
+    then the $f_j / X \in \Orbit_A(f / X)$ are fresh copies of $f / X$, as $\supp_A(f_j / X) \subseteq \supp_A(f_j)$.
     If we had $x f_1 \cdots f_n = x$ for some $n \geqslant 1$, then, as $x \notin \Gen{\varnothing} X$, also
     \[
         x (f_1 / X) \cdots (f_n / X) = x \bigl( (f_1 \cdots f_n) / X \bigr) = x f_1 \cdots f_n = x,
@@ -1044,7 +1048,7 @@ and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} 
 \end{proof}
 
 As $\mu(\Delta / X) < (r, d)$, by the inductive hypothesis $\gen{\Delta / X}$ is orbit-finite, and we have proved:
-\begin{lemma}\label{lem:monoid}
+\begin{lemma}[Warm-up]\label{lem:monoid}
     Under the assumptions of this subsection and the IH, the monoid $\gen{\Delta}$ is orbit-finite.
 \end{lemma}
 
@@ -1131,12 +1135,13 @@ Let $X$ and $Z$ be objects with some morphism $X \to Z$ in $\gen{\Delta}$, and p
 As there is some such $h$, this $z_x$ is unique.
 \begin{claim}\label{cl:unique}
     Let $X \to Z$ be as above.
-            \marginnote{\emph{Cautionary remark.} For~(a) we \emph{do} need
+            \marginnote[-1\baselineskip]{\emph{Cautionary remark.} For~(a) we \emph{do} need
             $\gen{\Delta}$ to be returning.
             Given $a \neq b$, let $t_{ab} : \A \smallsetminus \{a\} \to \A \smallsetminus \{b\}$ send $b$ to $a$,
             fixing all else;
             consider $\Delta = \{t_{ab} : a \neq b\}$.
-            Each morphism fixes the atoms outside its support, and $t_{ba}$ goes back,
+            Each morphism is a bijection, so it fixes the atoms outside its support;
+            and $t_{ba}$ goes back,
             so $\gen{\Delta}$ is semi-canonical.
             But $t_{ab}$ and $t_{ac} t_{cb}$ send $c$ to $c$ and to $a$, respectively.
             And $t_{ab} t_{bc} t_{ca}$ swaps $b$ and $c$ on $\A \smallsetminus \{a\}$:
@@ -1252,7 +1257,8 @@ Finally, let
     \right\}.
 \]
 The tags make composable generators of $\Delta'$ agree on $Z$;
-so every morphism of $\gen{\Delta'}$ is of the form $f / Z$ with $f \in \gen{\Delta}$.
+and $Y \to Y' \to Z$ gives some $Y \to Z$.
+So $\gen{\Delta'} = \{ f / Z : f \in \gen{\Delta} \}$.
 
 \begin{claim}\label{cl:quotient-measure}
     $\Delta'$ is equivariant and orbit-finite, and every object of $\gen{\Delta'}$ has dimension less than $r$.
@@ -1323,7 +1329,7 @@ so every morphism of $\gen{\Delta'}$ is of the form $f / Z$ with $f \in \gen{\De
     Consider an arbitrary composite $X_0 \xrightarrow{f_1 \cdots f_n} X_n$ of
     generators $(X_{i-1} \xrightarrow{f_i} X_i) \in \Delta$.
     Each $X_i$ has a morphism to $X_n$;
-    so let $h_i = (f_1 \cdots f_i) / X_n$ for $0 \leqslant i \leqslant n$,
+    so let $h_i = (f_1 \cdots f_i) / X_n \in \gen{\Delta'}$ for $0 \leqslant i \leqslant n$,
     and define the exit sets
             \marginnote[-9\baselineskip]{%
             How $f_1 \cdots f_n$ can map $X_0$, part by part.\par\smallskip
@@ -1379,7 +1385,8 @@ so every morphism of $\gen{\Delta'}$ is of the form $f / Z$ with $f \in \gen{\De
         = \ulcorner \bot \urcorner^{X_i}_{X_n} \}.
     \]
     As in Claim~\ref{cl:monoid-of}, we have $\varnothing = Y_0 \subseteq Y_1 \subseteq \cdots \subseteq Y_n$;
-    each $Y_i$ is supported by $\supp(h_i)$;
+    each $Y_i$ is supported by $\supp(h_i)$,
+    as $h_i$ sends $\ulcorner \bot \urcorner$ to $\ulcorner \bot \urcorner$;
     and $Y_i \subsetneq Y_{i+1}$ happens for at most $M' - 1$ indices $i$.
     (If $h_j = h_i^\pi$, then $\pi$ fixes their common domain $X_0 / X_n$, and with it the tag $(X_0, X_n)$;
     so $Y_j = Y_i^\pi$ again.)
@@ -1996,9 +2003,7 @@ but it makes a trap out of sufficiently many copies of $f$.
 \begin{proof}
     Let $(x, A)$ be a point of no return of $f$, and let $f_1 = f, f_2, f_3, \dots$ be fresh copies.
     The sets $B_j = \supp_A(f_j)$ are pairwise disjoint, and disjoint from $\supp(x)$ for $j \geqslant 2$.
-    As the $f_j$ all lie in $\Orbit_A(f)$,
-    any $m$ consecutive copies $f_{i+1}, \dots, f_{i+m}$ can be mapped to any other
-    $f_{j+1}, \dots, f_{j+m}$ by a single $\pi \in \Aut_A(\A)$.
+    As the $f_j$ all lie in $\Orbit_A(f)$, any of them can be mapped to any other by some $\pi \in \Aut_A(\A)$.
     By a \emph{block} of length $m$ we mean the composite $e = f_{i+1} \cdots f_{i+m}$ of $m$ consecutive copies;
     a set of atoms \emph{avoids} $e$ if it is disjoint from $B_{i+1} \cup \cdots \cup B_{i+m}$.
 
@@ -2019,8 +2024,10 @@ but it makes a trap out of sufficiently many copies of $f$.
     each coordinate $b_p$ is either $a_{\kappa(p)}$ for a unique position $\kappa(p)$, or an atom of $B_j$.
     We can choose the partial injection $\kappa = \kappa_O$ to be the same for all $j$,
     and the atoms of $B_j$ in $\vec b$ to be the same for all $\vec a$ avoiding $f_j$.
-    Indeed, choose $\vec b$ for $j = 1$ and one $\vec a$, and fix $\pi_j \in \Aut_A(\A)$ with $f_1^{\pi_j} = f_j$ for each $j$.
-    For any other $j$, and $\vec a'$ avoiding $f_j$, some $\pi \in \Aut_A(\A)$ agrees with $\pi_j$ on $B_1$ and takes $\vec a$ to $\vec a'$;
+    Indeed, choose $\vec b$ for $j = 1$ and one $\vec a$, and fix $\pi_j \in \Aut_A(\A)$ with $f_1^{\pi_j} = f_j$ for each $j$,
+    where $\pi_1 = \id$.
+    For any other pair of $j$ and $\vec a'$ avoiding $f_j$,
+    some $\pi \in \Aut_A(\A)$ agrees with $\pi_j$ on $B_1$ and takes $\vec a$ to $\vec a'$;
     now choose $\vec b^\pi$.
 
     Such pairs $(\beta, (\kappa_O)_O)$ compose,
@@ -2098,7 +2105,7 @@ but it makes a trap out of sufficiently many copies of $f$.
             z h = o[\vec a'_P, \vec c_2] e_0 e_1 e_2 = o[\vec a'_P, \vec c_0] e_1 e_2 = o[\vec a'_P, \vec c_1] e_2 = o[\vec a'_P, \vec c_2] = z,
         \]
         as $(\vec a'_P, \vec c_2)$ avoids $e_0$, $(\vec a'_P, \vec c_0)$ avoids $e_1$, and $(\vec a'_P, \vec c_1)$ avoids $e_2$.
-        Apply the \FixL~(a).
+        Apply the \FixL~(a) with $B = A \cup B_1 \cup \cdots \cup B_{3 \ell}$.
     \end{itemize}
     Therefore $h \in \gen{\Sigma}$ is a trap.
 \end{proof}

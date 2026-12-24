@@ -34,6 +34,45 @@ Tests: `escape-idempotent.py` (the blocks of Lemma 30, about 10,300 traps per se
 `no-return-test.py` (Lemmas 7 and 30 on random f over constants + A + A^(2); `python3 no-return-test.py SEED 2500`,
 about 38,000 cases per seed, seeds 1-3). No failures.
 
-Status: checked by Claude only. Three independent Claude reviews of the previous version (commit 4139dd1) found no mathematical errors;
-their wording points are in. The restructuring around points of no return came after them and has not been reviewed independently.
+Status: checked by Claude only, not yet reread by the user. Three independent Claude reviews of this structure (commit eca0092:
+line by line; logical architecture; counterexamples, with their own code) found no mathematical errors.
+Their small gaps and wording points are in since 2026-12-24. By hand only, no code: Claims 18-19, Lemmas 24-25 and section 6.
 MT26-s4.tex has only the corrected figure in its Claim 19, the remark that Lemma 17 holds for any Sigma, and "distinct letters".
+
+## `MT26-s4-images.tex` / `.pdf` (2026-12-22, at the user's request)
+
+A copy of MT26-s4-simplified with §4 and §5 rewritten to count images, and (later the same day) without traps and leaks.
+It follows a colleague's remark: a category is orbit-infinite because it has orbit-infinitely many images, or orbit-infinitely many morphisms between two images.
+
+**Exiles instead of traps and leaks** (the user's choice of name; "point of no return" is gone too).
+
+- **Def 5:** f *exiles* x over A if f generically fixes Orbit_A(x) but x f != x. The exile *returns* if x f_1...f_n = x for some n >= 1, for fresh copies f_j.
+  A category is *returning* if all exiles of its endomorphisms return.
+- **Lemma 6:** two quick tests for "never returns": (a) f also generically fixes Orbit_A(x f); (b) an atom of supp_A(x) is missing from x f. These were traps and leaks.
+- **Claim 7:** an exile returns iff x f_1...f_k = x, where k is the number of A-orbits of X. So it is decidable, and orbit-infiniteness is semi-decidable without traps.
+- **Theorem 9:** orbit-finite <=> returning. The old Theorem 10 is merged into it, and the old section 7 (from points of no return to traps) is deleted.
+- **What this version no longer says:** trapless => orbit-finite, i.e. Q1. It is still in MT26-s4-simplified.tex, section 7.
+- The user's two closing questions about traps are reworded for exiles that never return.
+  The upper bound of Q2 carries over; the lower bounds of Q3 have not been rechecked for exiles.
+
+**Counting images.**
+
+- **New §4.** Theorem 14: if <Sigma> is returning and has orbit-finitely many images, then it is orbit-finite. No inductive hypothesis.
+  - Claim 10: a surjection I -> I has finite order. So morphisms between images are invertible as soon as there is a way back.
+  - Lemma 13 (No extra atoms): if f in End(Y) maps I onto I, then f on I is supported by supp(I) and supp(Y).
+    Otherwise f f'^{-1}, for a fresh copy f', has an exile that never returns. This is the analogue of "orbit-finite groups are finite".
+  - Lemma 11 (Ways back) is Lemma 25 of the simplified version, moved. It is used twice: for the images, and for the top generators.
+- **New §5.** For top generators, the induction only counts images.
+  - Claim 18: in a returning category, a top endomorphism maps #_0 X onto itself and keeps the atoms.
+  - #_{->Z} X is now the set of points that every X -> Z sends to generic points, not necessarily to the same one.
+  - Claims 20 and 25: the image Xf is #_0 Y plus the rest of the image of f/Y.
+- **Gone:** exit sets, semi-canonical categories, the values z_x, germs, tags by germs (Tagging lemma).
+- **Length:** 25 pages, against 27 with traps and leaks and 26 for the simplified version.
+- Not simplified: that orbit-infinitely many images give an exile that never returns is still only shown by the induction, not directly.
+
+Tests: `exile-steps-test.py SEED N` (Claim 7, and shrinking A to A & supp(f), on random maps; seeds 1-3 with N = 1500 and 4-5 with N = 1000, about 199,000 cases),
+`two-ways-test.py SEED N` (Lemma 13 and Claim 18 on random maps, still in terms of traps and leaks; seeds 1-3 with N = 4000, about 36,000 cases) and
+`images-examples-test.py` (Claims 18, 20, 22, 25 on the two running examples, over a finite pool of atoms). No failures.
+
+Status: checked by Claude only, no independent review.
+The small fixes from the reviews of the simplified version that apply here too are in since 2026-12-24.
