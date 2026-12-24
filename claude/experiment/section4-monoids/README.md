@@ -16,10 +16,17 @@ The user asked: fold §4.2 into §4.1, work with monoids again there, and show a
 A separate, shorter version of the whole proof (30 -> 24 pages), built around one notion: *exiles*.
 Since 2026-12-24 (the user's request) it has the exile terminology of MT26-s4-images, and no traps, leaks or "points of no return".
 
-- **Def 5, Lemmas 6 and 7, Claim 8, Theorem 9** are those of MT26-s4-images, with the same numbers. See there.
+- **Def 5, Lemmas 6 and 7, Claim 8, Theorem 9** say the same as in MT26-s4-images, with the same numbers.
+  But Def 5 is worded differently since 2026-12-24, evening (next item); MT26-s4-images still has the old wording.
+- **Fresh pairs (§1.4, Def 4, Fresh Pairs Lemma) and the new Def 5.** The old definition was followed by many small remarks
+  ("this only depends on the orbit", "copies of f fix x, too"). They all are one fact, now stated once, before the definition:
+  *if x, y are fresh for each other over A, and so are x' in Orbit_A(x) and y' in Orbit_A(y), then (x', y') is in Orbit_A((x, y)).*
+  Now f *exiles* x over A if x f != x, but x' f' = x' for all x' in Orbit_A(x) and f' in Orbit_A(f) that are fresh for each other over A.
+  This is equivalent to the old definition. "Generically fixes" and the Fixing Lemma are gone; the proofs that used them
+  (Lemmas 6, 7 and 10, Claims 8, 11, 17 and 22, the Transfer Lemma, the remark at Theorem 9) are adapted.
 - The Transfer Lemma stays in section 2, as sections 5 and 6 both use it.
 - **Removed:** the old section 7 ("No return" lemma: an exile that never returns gives a trap), which is redundant now that one can decide whether an exile returns (Claim 8);
-  and what only it used: Fixing Lemma (c), and part (b) of "Generic points of a single orbit". The old Theorem 10 is merged into Theorem 9.
+  and what only it used, such as part (b) of "Generic points of a single orbit". The old Theorem 10 is merged into Theorem 9.
 - **What it no longer says:** trapless => orbit-finite, i.e. Q1.
 - **The version before this** is `MT26-s4-simplified-traps.pdf` (26 pages); its source is `MT26-s4-simplified.tex` at commit e54f864.
   There, Theorem 9 is: orbit-finite <=> returning <=> trapless and leakless <=> trapless.
@@ -46,13 +53,24 @@ After the change to exiles: three independent Claude reviews on 2026-12-24 (proo
 - Proofs: every statement re-derived; nothing relies on the removed parts.
 - Computation (own exact code, not kept here): 512 checks of the examples and figures; Lemmas 6, 7, 10, 23 and 24, the Fixing and Transfer Lemmas, Claims 8, 11, 12, 15-18, 20-22, 26 and 27 on random maps or categories; Theorem 9 on random generator sets.
   Not covered: dimension 3 or more (but for one summand A^(3) at Claim 8), and about 2,100 generator sets that hit the size limits. These are undecided, not counterexamples.
-- An example it found, not in the text: on A + A^(2), let f_ab send x to (b, a) for x not in {a, b}, send (x, y) to (x, a) if x, y are not in {a, b}, and fix the rest.
-  No f_ab exiles anything, but the category is orbit-infinite: f_cu f_dc f_vd f_uv exiles (c, u) over {u, v}, and it never returns.
+- It found an example where no generator exiles anything, but the category is orbit-infinite.
+  It is in section 2 now (just before Lemma 7), in a simpler form: phi_ab on A^(2) fixes the pairs that contain a or b, and sends all other (x, y) to (b, y).
 - Changed after them, at the user's request (numbering unchanged): the example rho'_ab in section 2 (whether an exile returns can depend on A);
   the lead-in of the Transfer Lemma; "By the theorem" in the remark at Theorem 9; the plan at the end of section 3's first page; both uses of the IH in section 4 say why the category is returning;
   "the run x, x f_1, x f_1 f_2, ..."; why the restrictions in section 6 compose; small wording.
 - Known and left alone, as harmless: in section 5, that every object has a tagged copy, and in section 6, <Sigma> = <Sigma_top> + <Gamma> + <Gamma><Sigma_top>, are stated without a reason; identities in <Delta'> = {f/Z};
-  Claim 8 does not say that testing whether (x, A) is an exile uses the Fixing Lemma (a).
+  Claim 8 does not say how to test whether (x, A) is an exile (now the text after Def 5 does: one fresh pair is enough).
+
+Then, the same evening, at the user's request (numbering and length unchanged):
+
+- §1.4 and the new Def 5, see above. The sentence that a subcategory of a returning category is returning is gone (unused).
+- The example phi_ab, and two conceptual sketches in the margin: the fates of an exile (at Def 5), and the proof of Claim 8.
+  The picture for rho_ab has moved to Lemma 6, as the contrast to an exile that never returns.
+- Checked by Claude only: two rounds with a proof referee each, who re-derived every changed proof. One gap in the first round (closed), only wording in the second.
+  The final wording changes after the second round (in §1.4, section 2 and its examples) were not refereed again.
+  Old and new definition agree on 137,500 random cases (code not kept). `phi-example-test.py` checks the example: among the composites of at most 4 factors,
+  phi_ab phi_bc phi_cd phi_da is, up to renaming, the only one with an exile that never returns.
+- Blind first-time readers (Claude) rated how easy section 2 is to follow: 5 and 6 out of 10 for the old text, 7 and 7 for the new one. Only two readers each.
 
 Before the change to exiles (old numbering): three independent Claude reviews of this structure (commit eca0092:
 line by line; logical architecture; counterexamples, with their own code) found no mathematical errors.

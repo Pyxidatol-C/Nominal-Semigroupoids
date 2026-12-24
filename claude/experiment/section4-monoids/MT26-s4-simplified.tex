@@ -42,7 +42,7 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem*{plainlemma}{Lemma}
-\newtheorem*{fixlemma}{Fixing Lemma}
+\newtheorem*{freshlemma}{Fresh Pairs Lemma}
 \newtheorem*{translemma}{Transfer Lemma}
 
 \let\oldproof\proof
@@ -60,7 +60,7 @@
 \colorlet{sketchpoint}{BrickRed}
 
 \usepackage{hyperref}
-\newcommand{\FixL}{\hyperref[lem:fixing]{Fixing Lemma}}
+\newcommand{\FreshL}{\hyperref[lem:fresh]{Fresh Pairs Lemma}}
 \newcommand{\TransL}{\hyperref[lem:transfer]{Transfer Lemma}}
 
 \usepackage{datetime}
@@ -466,18 +466,22 @@ So $\mu(X)$ can be computed from the $A$-orbits of $X$, and one can easily check
     \end{enumerate}
 \end{plainlemma}
 
-\subsection{Generically fixing}
-Finally, we are ready to introduce the key notion that we will use to study morphisms. 
-Let $X \xrightarrow{f} X$ be an endomorphism of an orbit-finite $X$, let $x \in X$, and let $A \supseteq \supp(X)$ be finite;
-so $\Orbit_A(x) \subseteq X$.
-\begin{definition}
-    We say that $f$ \emph{generically fixes} $\Orbit_A(x)$
+\subsection{Fresh pairs}\label{subsec:fresh}
+\begin{definition}\label{def:fresh}
+    Let $A$ be a finite set of atoms.
+    Finitely supported $x$ and $y$ are \emph{fresh for each other} over $A$
+    if they share no atoms outside $A$, i.e.~$\supp_A(x) \cap \supp_A(y) = \varnothing$.
+\end{definition}
+All such pairs from two given $A$-orbits look the same over $A$ -- and this is the one fact that we will need again and again:
+
+\begin{freshlemma}\phantomsection\label{lem:fresh}
+    Let $x$ and $y$ be fresh for each other over $A$,
             \marginnote{\emph{Examples.}
-            The running example $\del_a$ generically fixes $\Orbit_\varnothing(a) = \A$
-            as it fixes $\Gen{\{a\}} \A = \A \smallsetminus \{a\}$.
+            Over $\varnothing$, an atom $b$ and $\del_a$ are fresh for each other iff $b \neq a$;
+            and $b \, \del_a = b$ for all such pairs.
 
             Consider another endomorphism $h_a$ on $\A \sqcup \{\bot\}$ that sends $\A \smallsetminus \{a\} \to \{\bot\}$ but fixes $a$ and $\bot$.
-            It (generically) fixes $\Orbit_{\{a\}}(a) = \{a\}$.\par\smallskip
+            Now $b \, h_a = \bot$ for all such pairs.\par\smallskip
             \begin{tikzpicture}[font=\footnotesize, >=stealth]
             \draw[thick] (0,0) -- (1.9,0);
             \fill (0.8,0) circle (1.5pt) node[above] {$a$};
@@ -494,56 +498,30 @@ so $\Orbit_A(x) \subseteq X$.
                 \node at (0.95,0.6) {$h_a$};
             \end{scope}
             \end{tikzpicture}}%
-    if $f$ is the identity on $\Gen{\supp(f)} \Orbit_A(x)$.
-\end{definition}
-
-This notion is again equivariant: if $f$ generically fixes $\Orbit_A(x)$,
-then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\pi$.
-
-\begin{fixlemma}\phantomsection\label{lem:fixing}
-    Let $X \xrightarrow{f} X$, $x$ and $A$ be as above.
-    \begin{enumerate}[(a)]
-        \item The following are equivalent:
-        \begin{enumerate}[(i)]
-            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for all finite $B \supseteq \supp(f)$;
-            \item $f$ fixes all points of $\Gen{\supp(f)} \Orbit_A(x)$, i.e.~generically fixes $\Orbit_A(x)$;
-            \item $f$ fixes all points of $\Gen{B} \Orbit_A(x)$ for some finite $B \supseteq \supp(f)$;
-            \item $f$ fixes some point of $\Gen{B} \Orbit_A(x)$ for some finite $B \supseteq \supp(f)$.
-        \end{enumerate}
-        \item If endomorphisms $f_1, \dots, f_n$ of $X$ all generically fix $\Orbit_A(x)$,
-        then so does their composite $f_1 \cdots f_n$.
-    \end{enumerate}
-\end{fixlemma}
+    and let $x' \in \Orbit_A(x)$ and $y' \in \Orbit_A(y)$ be fresh for each other over $A$, too.
+    Then $(x', y') \in \Orbit_A((x, y))$.
+\end{freshlemma}
 \begin{proof}
-    (a) Clearly $\text{(i)} \Rightarrow \text{(ii)} \Rightarrow \text{(iii)} \Rightarrow \text{(iv)}$;
-    we will show $\text{(iv)} \Rightarrow \text{(ii)} \Rightarrow \text{(i)}$.
-    Suppose $f$ fixes some $y \in \Gen{B_0} \Orbit_A(x)$ for some finite $B_0 \supseteq \supp(f)$.
-    As $\Gen{B_0} \Orbit_A(x) \subseteq \Gen{\supp(f)} \Orbit_A(x)$ and the latter is a single $(\supp(f) \cup A)$-orbit,
-    we see that $\Orbit_{\supp(f) \cup A}(y) = \Gen{\supp(f)} \Orbit_A(x)$; 
-    for every element $y^\pi$, where $\pi \in \Aut_{\supp(f) \cup A}(\A)$, we have \[
-        y^\pi f = y^\pi f^\pi = (y f)^\pi = y^\pi.
-    \]
-    So $f$ fixes every point of $\Gen{\supp(f)} \Orbit_A(x)$, and therefore every point of the subset $\Gen{B} \Orbit_A(x)$ for any finite $B \supseteq \supp(f)$.
-
-
-    (b) Put $B = \supp(f_1) \cup \cdots \cup \supp(f_n)$.
-    By~(a), every $f_j$ fixes all points of $\Gen{B} \Orbit_A(x)$, hence so does $f_1 \cdots f_n$;
-    as $B \supseteq \supp(f_1 \cdots f_n)$, by~(a) again, $f_1 \cdots f_n$ generically fixes $\Orbit_A(x)$.
+    Applying some element of $\Aut_A(\A)$ to $(x', y')$, we may assume that $x' = x$.
+    Then $y$ and $y'$ both lie in $\Gen{\supp(x)} \Orbit_A(y)$, the set of those points of $\Orbit_A(y)$ that are fresh for $x$ over $A$;
+    and this is a single $(A \cup \supp(x))$-orbit by~\S\ref{subsec:dim-n-gen}.
+    So some $\pi \in \Aut_{A \cup \supp(x)}(\A)$ takes $y$ to $y'$, and hence $(x, y)$ to $(x, y')$.
 \end{proof}
 
 
+%==========================================================================
+\needspace{18\baselineskip}
 \section{Exiles}\label{sec:exiles}
 \begin{definition}\label{def:exile}
-    Let $X \xrightarrow{f} X$ generically fix $\Orbit_A(x)$, where $x \in X$ and $A \supseteq \supp(X)$ is finite.
-            \marginnote[-3\baselineskip]{\emph{Examples.}
+    Let $X \xrightarrow{f} X$ and $x \in X$,
+            \marginnote[-2\baselineskip]{\emph{Examples}, over $\varnothing$:
             \begin{mitems}
                 \item
-                $\del_a$ exiles $a$ over $\varnothing$ (and over any $A \not\ni a$).
-                And $a$ never returns: the copies fix $\bot$.
+                $\del_a$ exiles $a$, as $b \, \del_c = b$ for all $b \neq c$.
+                And $a$ never returns: the fresh copies fix $\bot$, too.
 
                 \item
-                Any transposition $(a \; b) : \A \to \A$ exiles both $a$ and $b$ over $\varnothing$.
-                Neither returns.
+                Any transposition $(a \; b)$ exiles both $a$ and $b$, which then stay swapped.
                 \[\begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
                 \foreach \r in {0,1} \draw[gray] (0,-0.55*\r) -- (2.6,-0.55*\r);
                 \foreach \x in {0.2,1.9,2.4} \draw[->,gray] (\x,-0.07) -- (\x,-0.48);
@@ -554,26 +532,88 @@ then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\
                 \node[above] at (1.4,0) {$b$};
                 \end{tikzpicture}\]
 
-                \item $h_a$ above exiles nothing, over any $A$.
+                \item $h_a$ exiles nothing: the atoms that it moves are fresh for it.
             \end{mitems}}%
-    If $x f \neq x$, we say that $f$ \emph{exiles} $x$ (over $A$), and call $(x, A)$ an \emph{exile} of $f$.
-
-    Let $f_1 = f$, and pick \emph{fresh copies}
+    and let $A \supseteq \supp(X)$ be finite.
+    We say that $f$ \emph{exiles} $x$ (over $A$), and call $(x, A)$ an \emph{exile} of $f$,
+    if $x f \neq x$, although for all $x' \in \Orbit_A(x)$ and $f' \in \Orbit_A(f)$ that are fresh for each other over $A$ we have
     \[
-        f_j \in \Gen{\supp(x, f_1, \dots, f_{j-1})} \Orbit_A(f) \qquad \text{for $j = 2, 3, \dots$}
+        x' f' = x'. \tag{$\ast$}\label{eq:fresh}
     \]
-    The exile $(x, A)$ \emph{returns} if $x f_1 f_2 \cdots f_n = x$ for some $n \geqslant 1$,
-    and otherwise it \emph{never returns}.
+    The exile
+            \marginnote{\emph{Fates of an exile.}
+            $X$ and its $A$-orbits; $\Orbit_A(x)$ is shaded, and its gray points are fresh for $f$.
+            Red: $x$ and its final place.\par\smallskip
+            \noindent\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=stealth,
+                first/.style={->,sketchpoint,thick,shorten <=2.2pt,shorten >=1.8pt},
+                later/.style={->,sketch,thick,shorten <=1.8pt,shorten >=1.8pt},
+                home/.style={shorten >=2.6pt}]
+            \newcommand{\coast}{plot[smooth cycle,tension=0.75] coordinates
+                {(0.02,1.1) (0.1,1.83) (0.5,2.1) (1.0,2.03) (1.4,1.93) (1.53,1.35) (1.45,0.6) (1.2,0.13) (0.7,0.04) (0.22,0.25)}}
+            \newcommand{\border}{(-0.1,1.25) .. controls (0.2,1.35) and (0.5,1.3) .. (0.8,1.24) .. controls (1.1,1.18) and (1.4,1.25) .. (1.7,1.35)}
+            \foreach \i in {0,1,2} {
+                \begin{scope}[xshift=1.75*\i cm]
+                \begin{scope}
+                    \clip \coast;
+                    \fill[sketchfill] \border -- (1.7,2.2) -- (-0.1,2.2) -- cycle;
+                    \draw[sketch!60] \border;
+                    \draw[sketch!60] (0.8,1.24) .. controls (0.93,0.9) and (0.68,0.5) .. (0.8,0);
+                \end{scope}
+                \draw[sketch] \coast;
+                \foreach \p in {(0.2,1.5),(0.75,1.92),(0.86,1.5),(1.36,1.5)} \fill[gray] \p circle (1.1pt);
+                \coordinate (x\i) at (0.48,1.66);
+                \node[sketchpoint] at (0.29,1.79) {$x$};
+                \end{scope}
+            }
+            % returns
+            \draw[first] (x0) -- (0.48,0.62);
+            \draw[later] (0.48,0.62) -- (1.18,0.5);
+            \draw[later,home] (1.18,0.5) -- (x0);
+            \fill[sketch] (0.48,0.62) circle (1.2pt) (1.18,0.5) circle (1.2pt);
+            \fill[sketchpoint] (x0) circle (1.7pt);
+            \node[sketchpoint] at (0.24,0.95) {$f_1$};
+            \node at (0.6,0.34) {$f_2$};
+            \node at (1.22,0.95) {$f_3$};
+            % stuck
+            \begin{scope}[xshift=1.75cm]
+            \draw[first] (x1) -- (0.48,0.6);
+            \draw[later,home] (0.48,0.6) -- (1.14,1.74);
+            \fill[sketch] (0.48,0.6) circle (1.2pt);
+            \fill[sketchpoint] (1.14,1.74) circle (1.7pt);
+            \draw[sketchpoint,fill=white] (x1) circle (1.7pt);
+            \end{scope}
+            % abroad
+            \begin{scope}[xshift=3.5cm]
+            \draw[first] (x2) -- (0.48,0.98);
+            \draw[later] (0.48,0.98) -- (1.2,0.95);
+            \draw[later] (1.2,0.95) -- (0.42,0.5);
+            \draw[later] (0.42,0.5) -- (1.0,0.45);
+            \node[sketch,inner sep=0pt] at (1.18,0.43) {$\cdots$};
+            \fill[sketch] (0.48,0.98) circle (1.2pt) (1.2,0.95) circle (1.2pt) (0.42,0.5) circle (1.2pt);
+            \draw[sketchpoint,fill=white] (x2) circle (1.7pt);
+            \end{scope}
+            \draw[sketch!60] (0.05,2.27) -- (1.5,2.27) (1.8,2.27) -- (5,2.27);
+            \node[above] at (0.78,2.24) {returns};
+            \node[above] at (3.4,2.24) {never returns};
+            \node[align=center,below] at (0.78,0.03) {\strut back in\\[-2pt] its place};
+            \node[align=center,below] at (2.53,0.03) {\strut stuck in the\\[-2pt] wrong place};
+            \node[align=center,below] at (4.28,0.03) {\strut away\\[-2pt] for ever};
+            \end{tikzpicture}}%
+    \emph{returns} if $x f_1 f_2 \cdots f_n = x$ for some $n \geqslant 1$,
+    where $f_1 = f$ and $f_2, f_3, \dots$ are \emph{fresh copies} of $f$ (with respect to $x$ and $A$):
+    each $f_j \in \Orbit_A(f)$ is fresh for $(x, f_1, \dots, f_{j-1})$ over $A$.
+    Otherwise it \emph{never returns}.
+
     We call $f$ \emph{returning} if all of its exiles $(x, A)$ return, for every $x$ and every $A$,
     and a category \emph{returning} if all of its endomorphisms are.
 \end{definition}
-So $f$ fixes the sufficiently generic points of $\Orbit_A(x)$, but moves $x$ itself.
-The copies $f_2, f_3, \dots$ would all have left $x$ alone:
-            \marginnote[-4\baselineskip]{\emph{Examples.}
+So $f$ moves $x$ only because the two share atoms outside $A$:
+by~\eqref{eq:fresh}, $f$ fixes all those points of $\Orbit_A(x)$ that are fresh for it.
+            \marginnote{\emph{Examples.}
             \begin{mitems}
                 \item
                 On $X = \A \sqcup \A^{(2)}$, let $\theta_{ab}$ send $a \mapsto (a, b)$, fix all other atoms, and flip all pairs.
-                It exiles $a$ over $\varnothing$, and $a$ never returns:
+                It exiles $a$, and $a$ never returns:
                 \[\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=1.35em]
                 a \ar[r, "f_1"] \& (a, b) \ar[r, "f_2"] \& (b, a) \ar[r, "f_3"] \& (a, b) \ar[r, "f_4"] \& \cdots
                 \end{tikzcd}\]
@@ -584,51 +624,35 @@ The copies $f_2, f_3, \dots$ would all have left $x$ alone:
                 \[\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=1.35em]
                 a \ar[r, "f_1"] \& (a, b) \ar[r, "f_2"] \& a \ar[r, "f_3"] \& a \ar[r, "f_4"] \& \cdots
                 \end{tikzcd}\]
-                So if all $a_i, b_i$ are distinct, then after $\rho_{a_1 b_1} \cdots \rho_{a_n b_n}$ only $a_n$ is still away;
-                and the support is just $\{a_n, b_n\}$:\par\smallskip
-                \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
-                \foreach \r in {0,1,2,3} \draw[gray] (0.1,-0.55*\r) -- (2.2,-0.55*\r);
-                \foreach \x/\i in {0.4/1,1.05/2,1.7/3} \node[above] at (\x,0) {$a_{\i}$};
-                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} {
-                    \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,-0.55*\k+0.55) -- (2.6,-0.55*\k);
-                    \ifnum\k<3 \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (2.6,-0.55*\k) -- (\x,-0.55*\k-0.55); \fi
-                    \fill (2.6,-0.55*\k) circle (1.5pt) node[right,font=\scriptsize] {$(a_{\k},b_{\k})$};
-                }
-                \draw[->,gray] (1.05,-0.07) -- (1.05,-0.48);
-                \draw[->,gray] (1.7,-0.07) -- (1.7,-0.48);
-                \draw[->,gray] (1.7,-0.62) -- (1.7,-1.03);
-                \draw[->,gray] (0.4,-1.17) -- (0.4,-1.58);
-                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} \foreach \r in {0,1,2,3} {
-                    \ifnum\r=\k \else \fill (\x,-0.55*\r) circle (1.5pt); \fi}
-                \end{tikzpicture}
-
-                \item
-                On $\A^{(2)} \sqcup \{\bot\}$, let $\del_{ab}$ fix the pairs $(a, d)$ with $d \neq b$, and send all else to $\bot$.
-                Over $\varnothing$ it exiles nothing; but over $\{a\}$ it exiles $(a, b)$, which never returns.
-
-                \item
-                Let $\rho'_{ab}$ be like $\rho_{ab}$, but fix $(c, d)$ if $d \neq b$.
-                Then $a$ returns over $\{b\}$, not over $\varnothing$.
             \end{mitems}\par\smallskip
             Model theorists will recognise the fresh copies as a \emph{Morley sequence}.}%
-like $f$, they generically fix $\Orbit_A(x)$, and $\supp_A(x)$ avoids their supports.
-The question is whether they ever bring $x$ back.
-Whether $f$ exiles $x$ can depend on $A$, and so can whether $x$ returns;
-in both cases, if we do not mention $A$, we mean $A = \supp(X)$.
-Note that $(x, A)$ is an exile of $f$ that never returns iff $f$ generically fixes $\Orbit_A(x)$ and
-\[
-    x f_1 f_2 \cdots f_n \neq x \qquad \text{for all $n \geqslant 1$,}
-\]
-as $n = 1$ says that $x f \neq x$.
+Also by~\eqref{eq:fresh}, $f_2, f_3, \dots$ would all have left $x$ alone;
+the question is whether they bring $x$ back, once $f_1$ has moved it.
+And if they bring it to any point $y = x f_1 \cdots f_n$ of $\Orbit_A(x)$, then there it stays, even if $y \neq x$:
+$f_{n+1}, f_{n+2}, \dots$ are fresh for $y$ over $A$, as $\supp(y) \subseteq \supp(x, f_1, \dots, f_n)$,
+so they fix $y$ by~\eqref{eq:fresh}.
 
-The choice of copies does not matter:
-if $(x', f'_1) \in \Orbit_A((x, f))$ and $f'_2, f'_3, \dots$ are fresh copies of $f'_1$ (with respect to $x'$ and $A$),
-then for every $n$ some $\pi \in \Aut_A(\A)$ takes $(x, f_1, \dots, f_n)$ to $(x', f'_1, \dots, f'_n)$.
-This is by induction on $n$, as $\Gen{B} \Orbit_A(f)$ is a single $(A \cup B)$-orbit for every finite $B$.
-Note also that every subcategory of a returning category is returning,
-as the definition only involves the endomorphisms themselves.
+By the \FreshL, \eqref{eq:fresh} holds for all such pairs $(x', f')$ if it holds for one, for instance for $(x, f_2)$.
+Nor does it matter which fresh copies we pick:
+by the lemma for $(x, f_1, \dots, f_{n-1})$ and $f_n$, and by induction on $n$,
+the $A$-orbit of $(x, f_1, \dots, f_n)$ only depends on that of $(x, f)$;
+so $x f_1 \cdots f_n = x$ holds for all choices or for none.
+But the choice of $A$ can matter;
+            \marginnote{\emph{Examples} where $A$ matters:
+            \begin{mitems}
+                \item
+                On $\A^{(2)} \sqcup \{\bot\}$, let $\del_{ab}$ fix the pairs $(a, d)$ with $d \neq b$, and send all else to $\bot$.
+                Over $\varnothing$ it exiles nothing.
+                Over $\{a\}$ it exiles $(a, b)$, which never returns.
 
-\needspace{15\baselineskip}
+                \item
+                On $\A \sqcup \A^{(2)}$, let $\rho'_{ab}$ send $a \mapsto (a, b)$ and all $(c, b) \mapsto c$, and fix all else.
+                Then $a$ returns over $\{b\}$, as $a \mapsto (a, b) \mapsto a$;
+                but not over $\varnothing$, as $a \mapsto (a, b) \mapsto (a, b)$.
+            \end{mitems}}%
+if we do not mention it, we mean $A = \supp(X)$.
+
+\needspace{22\baselineskip}
 An exile that never returns forces large supports:
 \begin{lemma}\label{lem:no-return-then-oinf}
     If $\gen{\Sigma}$ is not returning, then it is orbit-infinite.
@@ -644,7 +668,7 @@ An exile that never returns forces large supports:
                 \pgfmathsetmacro{\d}{\b+0.27*mod(\r-\i+1,2)}
                 \ifnum\r<\i \draw[->,gray] (\a,-0.5*\r+0.43) -- (\a,-0.5*\r+0.07); \fi
                 \ifnum\r=\i \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\a,-0.5*\r+0.5) -- (\b,-0.5*\r); \fi
-                \ifnum\r>\i \draw[->,gray,shorten <=2pt,shorten >=2pt] (\d,-0.5*\r+0.5) -- (\c,-0.5*\r); \fi
+                \ifnum\r>\i \draw[->,sketch,shorten <=2pt,shorten >=2pt] (\d,-0.5*\r+0.5) -- (\c,-0.5*\r); \fi
                 }
                 \foreach \l in {0,1,2,3} {
                 \pgfmathsetmacro{\c}{\b+0.27*mod(\l-\i,2)}
@@ -652,7 +676,25 @@ An exile that never returns forces large supports:
                 }
             }
             \foreach \r in {1,2,3} \node[left] at (-0.02,-0.5*\r+0.25) {$f_{\r}$};
-            \end{tikzpicture}}%
+            \end{tikzpicture}\par\smallskip
+            But for $\rho_{ab}$, where $a$ does return: if all $a_i, b_i$ are distinct,
+            then after $\rho_{a_1 b_1} \cdots \rho_{a_n b_n}$ only $a_n$ is still away;
+                and the support is just $\{a_n, b_n\}$:\par\smallskip
+                \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+                \foreach \r in {0,1,2,3} \draw[gray] (0.1,-0.55*\r) -- (2.2,-0.55*\r);
+                \foreach \x/\i in {0.4/1,1.05/2,1.7/3} \node[above] at (\x,0) {$a_{\i}$};
+                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} {
+                    \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,-0.55*\k+0.55) -- (2.6,-0.55*\k);
+                    \ifnum\k<3 \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (2.6,-0.55*\k) -- (\x,-0.55*\k-0.55); \fi
+                    \fill (2.6,-0.55*\k) circle (1.5pt) node[right,font=\scriptsize] {$(a_{\k},b_{\k})$};
+                }
+                \draw[->,gray] (1.05,-0.07) -- (1.05,-0.48);
+                \draw[->,gray] (1.7,-0.07) -- (1.7,-0.48);
+                \draw[->,gray] (1.7,-0.62) -- (1.7,-1.03);
+                \draw[->,gray] (0.4,-1.17) -- (0.4,-1.58);
+                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} \foreach \r in {0,1,2,3} {
+                    \ifnum\r=\k \else \fill (\x,-0.55*\r) circle (1.5pt); \fi}
+                \end{tikzpicture}}%
 \end{lemma}
 \begin{proof}
     Let $(x, A)$ be an exile of $(X \xrightarrow{f} X) \in \gen{\Sigma}$ that never returns.
@@ -664,51 +706,59 @@ An exile that never returns forces large supports:
         \qquad \text{for $i = 2, \dots, n$;}
     \]
     so the sets $\supp_A((x_i, f_i)) = \supp_A(x_i) \cup \supp_A(f_i)$ are pairwise disjoint.
-    By equivariance, each $f_j$ is an endomorphism of $X$ that generically fixes $\Orbit_A(x)$.
     So for every $i$:
     \begin{itemize}
-        \item if $j \neq i$, then $x_i \in \Gen{\supp(f_j)} \Orbit_A(x)$ is fixed by $f_j$;
+        \item if $j \neq i$, then $x_i$ and $f_j$ are fresh for each other over $A$, and $x_i f_j = x_i$ by~\eqref{eq:fresh};
         in particular $x_i f_1 \cdots f_{i-1} = x_i$;
 
-        \item $f_i, f_{i+1}, \dots, f_n$ are fresh copies of $f_i$ with respect to $x_i$ and $A$,
-        where $(x_i, f_i) \in \Orbit_A((x, f))$;
-        so $x_i f_i f_{i+1} \cdots f_n \neq x_i$, as $(x, A)$ never returns.
+        \item as $(x_i, f_i) \in \Orbit_A((x, f))$, $(x_i, A)$ is an exile of $f_i$ that never returns;
+        and $f_{i+1}, \dots, f_n$ are fresh copies of $f_i$ with respect to $x_i$, so $x_i f_i f_{i+1} \cdots f_n \neq x_i$.
     \end{itemize}
-    Altogether $x_i f_1 \cdots f_n \neq x_i$ for $i = 1, \dots, n$.
+    Altogether $g = f_1 \cdots f_n$ moves every $x_i$.
 
-    On the other hand,
-    by the \FixL~(b), $f_1 \cdots f_n$ generically fixes $\Orbit_A(x)$,
-    i.e.~it is the identity on $\Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$.
-    Therefore $x_i \notin \Gen{\supp(f_1 \cdots f_n)} \Orbit_A(x)$ for $i = 1, \dots, n$,
-    which means $\supp(f_1 \cdots f_n)$ intersects each $\supp_A(x_i)$ non-trivially
-    -- so $\sizeOf{\supp(f_1 \cdots f_n)} \geqslant n$,
-    as the sets $\supp_A(x_i)$ are pairwise disjoint.
-    As $n$ was arbitrary, by Lemma~\ref{lem:of-iff-bdd-supp} we see that $\gen{\Sigma}$ is orbit-infinite.
+    On the other hand, pick some $x' \in \Orbit_A(x)$ that is fresh for $(f_1, \dots, f_n)$ over $A$, and hence for $g$.
+    By~\eqref{eq:fresh}, every $f_j$ fixes $x'$, so $g$ does, too.
+    By the \FreshL, $g$ then fixes every point of $\Orbit_A(x)$ that is fresh for it over $A$.
+    So no $x_i$ is fresh for $g$, i.e.~$\supp(g)$ intersects each $\supp_A(x_i)$.
+    Therefore $\sizeOf{\supp(g)} \geqslant n$, as the sets $\supp_A(x_i)$ are pairwise disjoint.
+    As $n$ was arbitrary, $\gen{\Sigma}$ is orbit-infinite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-How can we tell that an exile never returns?
-Sometimes already from $x f$:
+To see whether $\gen{\Sigma}$ is returning,
+            \marginnote[-8\baselineskip]{\emph{Example.}
+            On $\A^{(2)}$, let $\varphi_{ab}$ fix the pairs that contain $a$ or $b$, and send all other $(x, y) \mapsto (b, y)$.
+            No $\varphi_{ab}$ exiles anything, over any $A$: the pairs that it moves are fresh for it.
+            But for distinct $a, b, c, d$, $f = \varphi_{ab} \varphi_{bc} \varphi_{cd} \varphi_{da}$ exiles $(a, b)$ over $\{a\}$,
+            and it never returns:
+            a fresh copy $f_2 = \varphi_{ab'} \varphi_{b'c'} \varphi_{c'd'} \varphi_{d'a}$ would fix $(a, b)$, but it only takes $(d, b)$ to $(d', b)$.
+            \[\scriptsize\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=0.8em, row sep=0.2em]
+            f_1 : \&[-0.8em] (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (d, b) \ar[r, mapsto] \& (d, b) \\
+            f_2 : \&[-0.8em] (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (c', b) \ar[r, mapsto] \& (c', b) \ar[r, mapsto] \& (a, b) \\
+            f_2 : \&[-0.8em] (d, b) \ar[r, mapsto] \& (b', b) \ar[r, mapsto] \& (b', b) \ar[r, mapsto] \& (d', b) \ar[r, mapsto] \& (d', b)
+            \end{tikzcd}\]
+            Then $f_3$ takes $(d', b)$ on to $(d'', b)$, etc.}%
+it is not enough to look at the generators in $\Sigma$:
+a composite can exile a point for good even if no generator exiles anything.
+
+Sometimes we can already tell from $x f$ that an exile never returns:
 \begin{lemma}\label{lem:never-return}
     Let $(x, A)$ be an exile of $f$.
             \marginnote{\emph{Examples}, for $x = a$ over $\varnothing$:
             \begin{mitems}
                 \item $\del_a$ and $(a \; b)$: both (a) and (b) apply.
                 \item $\theta_{ab}$: neither does, as $a \, \theta_{ab} = (a, b)$ still contains $a$,
-                and $\theta_{ab}$ flips all pairs. But $a$ never returns.
+                and the copies flip all pairs. But $a$ never returns.
             \end{mitems}}%
     It never returns if
     \begin{enumerate}[(a)]
-        \item $f$ also generically fixes $\Orbit_A(x f)$; or
+        \item the fresh copies fix $x f$, too, i.e.~$x f_1 f_2 = x f_1$; or
         \item some atom of $\supp_A(x)$ is missing from $\supp(x f)$,
         i.e.~$\supp_A(x) \not\subseteq \supp_A(x f)$.
     \end{enumerate}
 \end{lemma}
 \begin{proof}
-    Let $f_1 = f, f_2, f_3, \dots$ be fresh copies as above.
-
-    (a) Then $f_2, f_3, \dots$ also generically fix $\Orbit_A(x f)$,
-    and their supports avoid $\supp_A(x f) \subseteq \supp_A(x) \cup \supp_A(f)$.
-    So they fix $x f$, and $x f_1 \cdots f_n = x f \neq x$ for all $n \geqslant 1$.
+    (a) All of $f_2, f_3, \dots$ are fresh for $x f_1$ over $A$, as $\supp(x f_1) \subseteq \supp(x, f_1)$.
+    So by the \FreshL{} they all fix $x f_1$, like $f_2$ does, and $x f_1 \cdots f_n = x f_1 \neq x$ for all $n \geqslant 1$.
 
     (b) Say $a \in \supp_A(x)$ is not in $\supp_A(x f)$.
     Nor is $a$ in $\supp_A(f_j)$ for $j \geqslant 2$, so it is not in
@@ -731,9 +781,58 @@ In general, it is enough to wait for boundedly many steps -- so we can decide wh
 \end{claim}
 \begin{proof}
     Suppose that $x f_1 \cdots f_n = x$ for some $n \geqslant 1$; we show that $x f_1 \cdots f_k = x$.
+            \marginnote{\emph{Proof idea}, $m = 5$ and $k = 7$.
+            For $j \geqslant 1$, the orbit of $y_j$ determines that of $y_{j+1}$.
+            So a second visit to one (dashed) would mean circling for ever; hence $m \leqslant k$.
+            And once back, $x$ stays: so $y_k = x$, too.\par\medskip
+            \noindent\begin{tikzpicture}[x=0.98cm,y=0.95cm,font=\scriptsize,>=stealth,
+                first/.style={->,sketchpoint,thick,shorten <=2.2pt,shorten >=1.8pt},
+                later/.style={->,sketch,thick,shorten <=1.8pt,shorten >=1.8pt},
+                home/.style={shorten >=2.6pt}]
+            \newcommand{\coast}{plot[smooth cycle,tension=0.7] coordinates
+                {(0.02,1.3) (0.15,2.2) (0.9,2.5) (1.9,2.42) (2.9,2.55) (4.1,2.45) (4.85,2.1)
+                 (5.02,1.3) (4.8,0.5) (3.9,0.12) (2.9,0.2) (1.9,0.05) (0.9,0.08) (0.17,0.4)}}
+            \newcommand{\border}{(1.85,2.7) .. controls (1.65,2.1) and (1.75,1.7) .. (1.85,1.3) .. controls (1.95,0.9) and (1.9,0.5) .. (1.75,0)}
+            \begin{scope}
+                \clip \coast;
+                \fill[sketchfill] \border -- (-0.1,0) -- (-0.1,2.7) -- cycle;
+                \draw[sketch!60] \border;
+                \draw[sketch!60] (1.85,1.3) .. controls (2.3,1.2) and (2.7,1.3) .. (3.1,1.35)
+                    .. controls (3.6,1.42) and (3.9,1.32) .. (4.2,1.31) .. controls (4.5,1.3) and (4.8,1.35) .. (5.2,1.25);
+                \draw[sketch!60] (3.1,1.35) .. controls (2.95,1.8) and (3.2,2.2) .. (3.1,2.8);
+                \draw[sketch!60] (3.0,1.33) .. controls (3.2,0.9) and (2.95,0.5) .. (3.1,0);
+                \draw[sketch!60] (4.3,1.31) .. controls (4.15,1.8) and (4.4,2.2) .. (4.25,2.8);
+                \draw[sketch!60] (4.15,1.31) .. controls (4.35,0.9) and (4.1,0.5) .. (4.25,0);
+            \end{scope}
+            \draw[sketch] \coast;
+            \foreach \p in {(0.3,1.78),(0.95,1.82),(0.35,1.0),(1.55,1.95)} \fill[gray] \p circle (1.1pt);
+            \coordinate (x) at (1.05,1.35);
+            \coordinate (y1) at (2.45,1.93);
+            \coordinate (y2) at (3.65,1.93);
+            \coordinate (y3) at (3.65,0.72);
+            \coordinate (y4) at (2.45,0.72);
+            \coordinate (z) at (2.45,1.58);
+            \draw[first] (x) -- (y1);
+            \draw[later] (y1) -- (y2);
+            \draw[later] (y2) -- (y3);
+            \draw[later] (y3) -- (y4);
+            \draw[later,home] (y4) -- (x);
+            \draw[later,densely dashed] (y4) -- (z);
+            \foreach \p in {y1,y2,y3,y4} \fill[sketch] (\p) circle (1.2pt);
+            \draw[sketch,fill=white] (z) circle (1.3pt);
+            \fill[sketchpoint] (x) circle (1.7pt);
+            \node[left,inner sep=3pt] at (x) {\color{sketchpoint}$x$};
+            \node[sketchpoint] at (2.0,1.95) {$f_1$};
+            \node[above,inner sep=3pt] at (y1) {$y_1$};
+            \node[above,inner sep=3pt] at (y2) {$y_2$};
+            \node[below,inner sep=3pt] at (y3) {$y_3$};
+            \node[below,inner sep=3pt] at (y4) {$y_4$};
+            \node at (0.97,0.64) {$x = y_5 = \cdots$};
+            \node at (0.92,2.23) {$\Orbit_A(x)$};
+            \end{tikzpicture}}%
     Let $y_j = x f_1 \cdots f_j$ for $j \geqslant 1$.
-    As $\Gen{\supp(y_j)} \Orbit_A(f) \ni f_{j+1}$ is a single $(A \cup \supp(y_j))$-orbit,
-    the orbit $\Orbit_A(y_{j+1})$ only depends on $\Orbit_A(y_j)$.
+    As $f_{j+1} \in \Orbit_A(f)$ is fresh for $y_j$ over $A$,
+    by the \FreshL{} the orbit of $y_{j+1} = y_j f_{j+1}$ over $A$ only depends on that of $y_j$.
 
     Let $m \leqslant n$ be the least $m \geqslant 1$ with $y_m \in \Orbit_A(x)$.
     Then $y_1, \dots, y_m$ lie in distinct $A$-orbits:
@@ -741,8 +840,7 @@ In general, it is enough to wait for boundedly many steps -- so we can decide wh
     then so would $y_{i + (m - j)}$ and $y_m$ be, contradicting the choice of $m$.
     So $m \leqslant k$.
 
-    Now $f_{m+1}, f_{m+2}, \dots$ generically fix $\Orbit_A(x) \ni y_m$, and their supports avoid $\supp_A(y_m)$;
-    so they all fix $y_m$, and $y_m = y_{m+1} = y_{m+2} = \cdots$.
+    Once in $\Orbit_A(x)$, the run stays put: $y_m = y_{m+1} = \cdots$ by~\eqref{eq:fresh}.
     As $m \leqslant n$ and $m \leqslant k$, we conclude that $y_k = y_m = y_n = x$.
 \end{proof}
 
@@ -772,30 +870,21 @@ We will use this to see that tagged versions of a returning category are returni
     then $(x, A)$ is an exile of $f$ that never returns.
 \end{translemma}
 \begin{proof}
-    As $y \mapsto \ulcorner y \urcorner$ is injective and supported by $A$,
-    we have $\supp_A(\ulcorner y \urcorner) = \supp_A(y)$ for $y \in Y$;
-    so it maps $\Gen{B} \Orbit_A(y)$ into $\Gen{B} \Orbit_A(\ulcorner y \urcorner)$,
-    for every $y \in Y$ and every finite $B$.
-
-    First, $f$ generically fixes $\Orbit_A(x)$.
-    Indeed, let $B = \supp(f) \cup \supp(f')$ and pick $y \in \Gen{B} \Orbit_A(x)$.
-    Then $y \in Y$, as $x \in Y$ and $Y$ is supported by $A$;
-    and $\ulcorner y \urcorner \in \Gen{B} \Orbit_A(\ulcorner x \urcorner)$,
-    so $\ulcorner y f \urcorner = \ulcorner y \urcorner f' = \ulcorner y \urcorner$ by the \FixL~(a).
-    Hence $y f = y$; apply the \FixL~(a) again.
-
-    Now let $(f_1, f'_1) = (f, f')$, and pick
+    Let $(f_1, f'_1) = (f, f')$, and pick
     \[
         (f_j, f'_j) \in \Gen{\supp(x, f_1, f'_1, \dots, f_{j-1}, f'_{j-1})} \Orbit_A((f, f')) \qquad \text{for $j = 2, 3, \dots$}
     \]
-    Then the $f_j$ are fresh copies of $f$, and the $f'_j$ are fresh copies of $f'$.
+    Then the $f_j$ are fresh copies of $f$ (with respect to $x$ and $A$),
+    and the $f'_j$ are fresh copies of $f'$ (with respect to $\ulcorner x \urcorner$ and $A$),
+    as $\supp_A(\ulcorner x \urcorner) \subseteq \supp_A(x)$.
     As $Y$ and $\ulcorner - \urcorner$ are supported by $A$,
     the square commutes for each $f_j$ and $f'_j$, too; so
-    \[
-        \ulcorner x f_1 \cdots f_n \urcorner = \ulcorner x \urcorner f'_1 \cdots f'_n \neq \ulcorner x \urcorner
-        \qquad \text{for all $n \geqslant 1$,}
-    \]
-    and $x f_1 \cdots f_n \neq x$.
+    \begin{align*}
+        \ulcorner x f_2 \urcorner &= \ulcorner x \urcorner f'_2 = \ulcorner x \urcorner, \text{ and} \\
+        \ulcorner x f_1 \cdots f_n \urcorner &= \ulcorner x \urcorner f'_1 \cdots f'_n \neq \ulcorner x \urcorner
+        \qquad \text{for all $n \geqslant 1$.}
+    \end{align*}
+    Hence $x f_2 = x$, but $x f_1 \cdots f_n \neq x$ for all $n \geqslant 1$.
     Therefore $(x, A)$ is an exile of $f$ that never returns.
 \end{proof}
 
@@ -814,13 +903,8 @@ Our main result is:
 
                 \color{gray} 
                 \item and also $(x, A \cap \supp(f))$ of $X \xrightarrow{f} X$ itself:
-                every $y \in \Gen{\supp(f)} \Orbit_A(x)$
-                also lies in $\Gen{\supp(f)} \Orbit_{A \cap \supp(f)}(x)$,
-                as $\supp(y) \cap \supp(f) \subseteq A$;
-                $f$ fixes such a $y$,
-                so it generically fixes $\Orbit_{A \cap \supp(f)}(x)$ by the \FixL~(a);
-                and copies of $f$ that are fresh with respect to $x$ and $A$
-                are also fresh with respect to $x$ and $A \cap \supp(f)$.
+                fresh copies of $f$ over $A$ are also fresh copies over $A \cap \supp(f)$,
+                as $A \cap \supp(f_j) = A \cap \supp(f)$ for $f_j \in \Orbit_A(f)$.
                 (Requiring $A \subseteq \supp(f)$ doesn't simplify proofs
                 or add to the semi-effective search procedure, though.)
             \end{mitems}
@@ -928,15 +1012,13 @@ If the second does not imply the first, then we have found an exile that never r
     \[
         x_0 f \neq x_0.
     \]
-    Note that given any $y \in \Gen{\varnothing} X$,
-    $\Orbit_{\supp(X)}(y)$ is a $\supp(X)$-orbit of $X$ of dimension $\dim(X)$,
-    so $\Gen{\supp(f)} \Orbit_{\supp(X)}(y) \subseteq \Gen{\supp(f)} X$
-    and $f$ generically fixes $\Orbit_{\supp(X)}(y)$.
-    In particular, $f$ exiles $x_0$ over $\supp(X)$.
+    Let $f_1 = f, f_2, f_3, \dots$ be fresh copies over $\supp(X)$, with respect to $x_0$.
+    Like $f$, they act semi-canonically; so $f_2$ fixes all those points of $\Gen{\varnothing} X$ that are fresh for it over $\supp(X)$.
+    In particular $x_0 f_2 = x_0$, and $f$ exiles $x_0$ over $\supp(X)$.
     Now:
     \begin{itemize}
         \item
-        if $x_0 f \in \Gen{\varnothing} X$, then $f$ also generically fixes $\Orbit_{\supp(X)}(x_0 f)$,
+        if $x_0 f \in \Gen{\varnothing} X$, then also $x_0 f_1 f_2 = x_0 f_1$,
         and $(x_0, \supp(X))$ never returns by Lemma~\ref{lem:never-return}~(a);
 
         \item
@@ -1001,11 +1083,9 @@ and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} 
             So does $f$.}%
     We show that $(x, A)$ is an exile of $f$ that never returns, contradicting that $\gen{\Delta}$ is returning.
 
-    First, $f$ agrees with $f / X$ on any point that $f / X$ does not send to $\bot$;
-    so, as $f / X$ generically fixes $\Orbit_A(x) \subseteq X \smallsetminus \Gen{\varnothing} X$, so does $f$.
-
-    Now let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$;
+    Let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$;
     then the $f_j / X \in \Orbit_A(f / X)$ are fresh copies of $f / X$, as $\supp_A(f_j / X) \subseteq \supp_A(f_j)$.
+    So $x (f_2 / X) = x \neq \bot$, and $x f_2 = x$.
     If we had $x f_1 \cdots f_n = x$ for some $n \geqslant 1$, then, as $x \notin \Gen{\varnothing} X$, also
     \[
         x (f_1 / X) \cdots (f_n / X) = x \bigl( (f_1 \cdots f_n) / X \bigr) = x f_1 \cdots f_n = x,
@@ -1332,17 +1412,10 @@ So $\gen{\Delta'} = \{ f / Z : f \in \gen{\Delta} \}$.
     As in Claim~\ref{cl:monoid-returning},
     we show that $(x, A)$ is an exile of $f$ that never returns, contradicting that $\gen{\Delta}$ is returning.
 
-    First, $f$ generically fixes $\Orbit_A(x)$.
-    By Claim~\ref{cl:unique}~(c), $\Gen{\to Z} X$ is supported by $A$, so it is disjoint from $\Orbit_A(x)$.
-    If $y \in \Orbit_A(x)$ is sufficiently generic,
-    then so is $\ulcorner y \urcorner \in \Orbit_A(\ulcorner x \urcorner)$,
-    as $\ulcorner - \urcorner$ is injective and supported by $A$;
-    thus $\ulcorner y \urcorner (f / Z) = \ulcorner y \urcorner \neq \ulcorner \bot \urcorner$, and $y f = y$.
-    Now apply the \FixL~(a).
-
-    Next, let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$.
+    Let $f_1 = f, f_2, f_3, \dots$ be fresh copies of $f$.
     Then $f_1 / Z, f_2 / Z, \dots$ are fresh copies of $f / Z$:
     they lie in $\Orbit_A(f / Z)$ as $\Aut_A(\A)$ fixes $Z$, and $\supp_A(f_j / Z) \subseteq \supp_A(f_j)$.
+    So $\ulcorner x \urcorner (f_2 / Z) = \ulcorner x \urcorner \neq \ulcorner \bot \urcorner$, and $x f_2 = x$.
     If we had $x f_1 \cdots f_n = x$ for some $n \geqslant 1$, then, as $x \notin \Gen{\to Z} X$, also
     \[
         \ulcorner x \urcorner (f_1 / Z) \cdots (f_n / Z)
@@ -1506,7 +1579,7 @@ we have $\mu(\Sigma) \geqslant \mu(X) \geqslant \mu(Xf) \leqslant \mu(Y) \leqsla
 so a top morphism has $\mu(X) = \mu(Xf) = \mu(Y) = \mu(\Sigma)$.
 We call $\Sigma$ itself \emph{top} if all of its generators are top in $\Sigma$.
 
-\needspace{8\baselineskip}
+\needspace{14\baselineskip}
 Throughout this section, $\Sigma$ is top, with $\mu(\Sigma) = (r, d)$.
         \marginnote{\emph{RUNNING example.}
         On $X = \A^{(2)} \sqcup \{\top\}$, let $\Sigma$ consist of the endomorphisms 
@@ -1639,8 +1712,8 @@ and $[f]$ remembers the domain $X$ and the codomain $Y$.
     (c) Take a finite $A \supseteq \supp(f) \cup \supp(g)$ such that $f g$ and $f$ agree on $\Gen{A} X$.
     By Claim~\ref{cl:top-generic} we have $\Gen{A} Y = (\Gen{A} X) f$, so $g$ fixes every point of $\Gen{A} Y$.
     Now let $y \in \Gen{\supp(g)} Y$.
-    As $\varnothing \neq \Gen{A} \Orbit_{\supp(Y)}(y) \subseteq \Gen{A} Y$,
-    $g$ generically fixes $\Orbit_{\supp(Y)}(y)$ by the \FixL~(a); so $y g = y$.
+    Pick some $y' \in \Gen{A} \Orbit_{\supp(Y)}(y) \subseteq \Gen{A} Y$; then $g$ fixes $y'$.
+    As $y'$ and $y$ are both fresh for $g$ over $\supp(Y)$, by the \FreshL{} $y g = y$.
     Therefore $g$ acts semi-canonically.
 \end{proof}
 
