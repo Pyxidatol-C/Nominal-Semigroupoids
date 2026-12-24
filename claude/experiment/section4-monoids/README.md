@@ -40,8 +40,21 @@ about 38,000 cases per seed, seeds 1-3). No failures.
 
 The small fixes approved for MT26-s4-images on 2026-12-24 are in here too, where they apply (wording, labels of the squares in §1, the nonemptiness in the single-orbit lemma, two sentences of §6).
 
-Status: checked by Claude only, not yet reread by the user. The change to exiles has not had its own review; section 2 comes from MT26-s4-images, which has.
-Before it (old numbering): three independent Claude reviews of this structure (commit eca0092:
+Status: checked by Claude only, not yet reread by the user.
+After the change to exiles: three independent Claude reviews on 2026-12-24 (proofs; computation; a first-time reader). No error in a statement, proof, example or figure.
+
+- Proofs: every statement re-derived; nothing relies on the removed parts.
+- Computation (own exact code, not kept here): 512 checks of the examples and figures; Lemmas 6, 7, 10, 23 and 24, the Fixing and Transfer Lemmas, Claims 8, 11, 12, 15-18, 20-22, 26 and 27 on random maps or categories; Theorem 9 on random generator sets.
+  Not covered: dimension 3 or more (but for one summand A^(3) at Claim 8), and about 2,100 generator sets that hit the size limits. These are undecided, not counterexamples.
+- An example it found, not in the text: on A + A^(2), let f_ab send x to (b, a) for x not in {a, b}, send (x, y) to (x, a) if x, y are not in {a, b}, and fix the rest.
+  No f_ab exiles anything, but the category is orbit-infinite: f_cu f_dc f_vd f_uv exiles (c, u) over {u, v}, and it never returns.
+- Changed after them, at the user's request (numbering unchanged): the example rho'_ab in section 2 (whether an exile returns can depend on A);
+  the lead-in of the Transfer Lemma; "By the theorem" in the remark at Theorem 9; the plan at the end of section 3's first page; both uses of the IH in section 4 say why the category is returning;
+  "the run x, x f_1, x f_1 f_2, ..."; why the restrictions in section 6 compose; small wording.
+- Known and left alone, as harmless: in section 5, that every object has a tagged copy, and in section 6, <Sigma> = <Sigma_top> + <Gamma> + <Gamma><Sigma_top>, are stated without a reason; identities in <Delta'> = {f/Z};
+  Claim 8 does not say that testing whether (x, A) is an exile uses the Fixing Lemma (a).
+
+Before the change to exiles (old numbering): three independent Claude reviews of this structure (commit eca0092:
 line by line; logical architecture; counterexamples, with their own code) found no mathematical errors.
 Their small gaps and wording points are in since 2026-12-24. By hand only, no code: Claims 18-19, Lemmas 24-25 and section 6.
 MT26-s4.tex has only the corrected figure in its Claim 19, the remark that Lemma 17 holds for any Sigma, and "distinct letters".

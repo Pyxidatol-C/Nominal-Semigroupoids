@@ -554,7 +554,7 @@ then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\
                 \node[above] at (1.4,0) {$b$};
                 \end{tikzpicture}\]
 
-                \item $h_a$ from above exiles nothing, over any $A$.
+                \item $h_a$ above exiles nothing, over any $A$.
             \end{mitems}}%
     If $x f \neq x$, we say that $f$ \emph{exiles} $x$ (over $A$), and call $(x, A)$ an \emph{exile} of $f$.
 
@@ -569,7 +569,7 @@ then $f^\pi$ is an endomorphism of $X^\pi$ that generically fixes $\Orbit_A(x)^\
 \end{definition}
 So $f$ fixes the sufficiently generic points of $\Orbit_A(x)$, but moves $x$ itself.
 The copies $f_2, f_3, \dots$ would all have left $x$ alone:
-            \marginnote[-3\baselineskip]{\emph{Examples.}
+            \marginnote[-4\baselineskip]{\emph{Examples.}
             \begin{mitems}
                 \item
                 On $X = \A \sqcup \A^{(2)}$, let $\theta_{ab}$ send $a \mapsto (a, b)$, fix all other atoms, and flip all pairs.
@@ -605,6 +605,10 @@ The copies $f_2, f_3, \dots$ would all have left $x$ alone:
                 \item
                 On $\A^{(2)} \sqcup \{\bot\}$, let $\del_{ab}$ fix the pairs $(a, d)$ with $d \neq b$, and send all else to $\bot$.
                 Over $\varnothing$ it exiles nothing; but over $\{a\}$ it exiles $(a, b)$, which never returns.
+
+                \item
+                Let $\rho'_{ab}$ be like $\rho_{ab}$, but fix $(c, d)$ if $d \neq b$.
+                Then $a$ returns over $\{b\}$, not over $\varnothing$.
             \end{mitems}\par\smallskip
             Model theorists will recognise the fresh copies as a \emph{Morley sequence}.}%
 like $f$, they generically fix $\Orbit_A(x)$, and $\supp_A(x)$ avoids their supports.
@@ -742,7 +746,8 @@ In general, it is enough to wait for boundedly many steps -- so we can decide wh
     As $m \leqslant n$ and $m \leqslant k$, we conclude that $y_k = y_m = y_n = x$.
 \end{proof}
 
-We also record a handy lemma that allows exiles that never return to be moved along suitable injections.
+Finally, exiles that never return can be pulled back along suitable injections.
+We will use this to see that tagged versions of a returning category are returning, too:
 \begin{translemma}\phantomsection\label{lem:transfer}
     Let $X \xrightarrow{f} X$ and $X' \xrightarrow{f'} X'$ be endomorphisms (in $\gen{\Sigma}$ and in some other $\gen{\Sigma'}$), and let:
     \begin{itemize}
@@ -800,7 +805,7 @@ We also record a handy lemma that allows exiles that never return to be moved al
 Our main result is:
 \begin{theorem}\label{thm:main}
     For an equivariant orbit-finite set $\Sigma$ of morphisms,
-            \marginnote[-6\baselineskip]{\emph{Remark.} So orbit-infiniteness is semi-decidable:
+            \marginnote[-6\baselineskip]{\emph{Remark.} By the theorem, orbit-infiniteness is semi-decidable:
             we can search for exiles that never return (which we can tell by Claim~\ref{cl:k-steps})
             by going through \textbf{orbits of} longer and longer compositions in $\gen{\Sigma}$,
             because if $(x, A)$ is an exile of $X \xrightarrow{f} X$ that never returns, then so is:
@@ -830,6 +835,10 @@ We prove the converse by induction on the \emph{Morley's} of $\Sigma$,
 where the maximum is lexicographic; if $\Sigma = \varnothing$, we put $\mu(\Sigma) = (-\infty, 0)$.
 So $\mu(\Sigma)$ takes values in $\{(-\infty, 0)\} \cup (\N \times \N_{\geqslant 1})$,
 which is well-ordered lexicographically.
+
+Along the way we will replace $\Sigma$ by various other $\Sigma'$, each time showing two things:
+if $\gen{\Sigma}$ is returning, then so is $\gen{\Sigma'}$;
+and if $\gen{\Sigma'}$ is orbit-finite, then so is $\gen{\Sigma}$.
 
 
 \needspace{10\baselineskip}
@@ -1069,7 +1078,8 @@ and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} 
     so $\gen{\Delta}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-As $\mu(\Delta / X) < (r, d)$, by the inductive hypothesis $\gen{\Delta / X}$ is orbit-finite, and we have proved:
+Now $\mu(\Delta / X) < (r, d)$, and $\gen{\Delta / X}$ is returning by Claim~\ref{cl:monoid-returning};
+so it is orbit-finite by the inductive hypothesis, and we have proved:
 \begin{lemma}[Warm-up]\label{lem:monoid}
     Under the assumptions of this subsection and the inductive hypothesis,
     the monoid $\gen{\Delta}$ is orbit-finite.
@@ -1128,7 +1138,7 @@ For the rest of this section, $\Delta$
             \foreach \r/\l in {0/{(a,c)},1/{(a',c')},2/{(a'',c'')}} \node[right,font=\scriptsize] at (2.75,-0.6*\r) {$\l$};
             \end{tikzpicture}\par\smallskip
 
-            Every composite $L_{abc} \to L_{a''b''c''}$ in $\gen{\Delta}$ more generally is the bijection 
+            More generally, every composite $L_{abc} \to L_{a''b''c''}$ in $\gen{\Delta}$ is the bijection 
             \[
                 (b, x) \mapsto (b'', x) \quad\text{for $x \neq b, b''$}
             \]
@@ -1262,7 +1272,7 @@ By Claim~\ref{cl:unique}~(b), we again have
         \foreach \y in {0,-0.7} \foreach \x in {1.52,1.8,2.08} \fill (\x,\y) circle (1.5pt);
         \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} \node[right,font=\scriptsize] at (3.12,-0.7*\r) {$\l$};
         \end{tikzpicture}\par\smallskip
-        with the gray points collapsed to $\bot$.
+        \noindent with the gray points collapsed to $\bot$.
         Every $X / Z$ has $4$ points, so $\mu(\Delta') = (0, 4) < (1, 1) = \mu(\Delta)$.\par\smallskip
         Collapsing only $\Gen{\supp(Z)} X$ would not give a functor:
         $(b, b')$ is $\{u, v, w\}$-generic, but its image $(a', c')$ is not.}%
@@ -1314,7 +1324,7 @@ So $\gen{\Delta'} = \{ f / Z : f \in \gen{\Delta} \}$.
             \foreach \x/\y in {3.5/0.95,2.5/0.95,1.3/0.4,0.5/1.05} \fill (\x,\y) circle (1.5pt);
             \node[below] at (3.5,0.9) {$x$};
             \end{tikzpicture}\par\smallskip
-            Once in $\Gen{\to Z} X$, the run of $x$ never leaves.
+            Once in $\Gen{\to Z} X$, the run $x, x f_1, x f_1 f_2, \dots$ never leaves.
             So if $x$ returns, then its run was never there, and $\ulcorner x \urcorner$ returns with it.}%
     that $X / Z \xrightarrow{f / Z} X / Z$ had an exile $(\ulcorner x \urcorner, A)$ that never returns,
     where $(X \xrightarrow{f} X) \in \gen{\Delta}$, and we write only $\ulcorner - \urcorner$ for $\ulcorner - \urcorner^X_Z$.
@@ -1442,7 +1452,8 @@ So $\gen{\Delta'} = \{ f / Z : f \in \gen{\Delta} \}$.
     which does not depend on the composite; so $\gen{\Delta}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
 \end{proof}
 
-As $\mu(\Delta') < (r, d)$, by the inductive hypothesis $\gen{\Delta'}$ is orbit-finite, and hence so is $\gen{\Delta}$.
+Now $\mu(\Delta') < (r, d)$, and $\gen{\Delta'}$ is returning by Claim~\ref{cl:quotient-returning};
+so it is orbit-finite by the inductive hypothesis, and hence so is $\gen{\Delta}$.
 Altogether we have proved:
 \begin{theorem}\label{thm:trivial}
     Assume the inductive hypothesis for $(r, d) \geqslant (1, 1)$.
@@ -1498,7 +1509,7 @@ We call $\Sigma$ itself \emph{top} if all of its generators are top in $\Sigma$.
 \needspace{8\baselineskip}
 Throughout this section, $\Sigma$ is top, with $\mu(\Sigma) = (r, d)$.
         \marginnote{\emph{RUNNING example.}
-        On $X = \A^{(2)} \sqcup \{\top\}$, consider the endomorphisms $\Sigma$ consisting of 
+        On $X = \A^{(2)} \sqcup \{\top\}$, let $\Sigma$ consist of the endomorphisms 
         \begin{mitems}
             \item $s : (x, y) \mapsto (y, x)$, fixing $\top$; and
             \item $e_{bc} : \top \mapsto (b, c)$, fixing all pairs.
@@ -1901,7 +1912,8 @@ so $\mu(\Gamma') < \mu(\Sigma)$.
 
 Note that one should \emph{not} compose these restrictions $\id_{Xf}g$ as graphs of partial functions:
 doing that may create smaller and smaller domains of unbounded support size.
-For $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$, $i = 1, \dots, n$,
+As total functions between images, they compose like the morphisms of $\Gamma$:
+for $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$, $i = 1, \dots, n$,
 the diagram below commutes:
 % https://q.uiver.app/#q=WzAsMTAsWzAsMCwiWF8wIl0sWzMsMSwiWF8xIGZfMiJdLFsxLDAsIlhfMSJdLFsxLDEsIlhfMCBmXzEiXSxbMywwLCJYXzIiXSxbNSwwLCJcXGNkb3RzIl0sWzcsMCwiWF9uIl0sWzUsMSwiXFxjZG90cyJdLFs3LDEsIlhfe24tMX0gZl9uIl0sWzAsMSwiWF8wIl0sWzAsMiwiZl8xIl0sWzIsNCwiZl8yIl0sWzQsNSwiZl8zIl0sWzUsNiwiZl9uIl0sWzMsMSwiXFxpZF97WF8wIGZfMX0gZl8yIl0sWzEsNywiXFxpZF97WF8xIGZfMn0gZl8zIl0sWzcsOCwiXFxpZF97WF97bi0yfSBmX3tuLTF9fSBmX24iXSxbMywyLCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEsNCwiXFxzdWJzZXRlcSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFs4LDYsIlxcc3Vic2V0ZXEiLDMseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJub25lIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbOSwzLCJmXzEiXSxbNyw1LCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzksMCwiPSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dXQ==
 \[\begin{tikzcd}[cramped]
