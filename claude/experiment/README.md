@@ -29,8 +29,8 @@ The open questions are the last margin note of [../v5/MT26.tex](../v5/MT26.tex),
 
 - `single-object-and-monoids/` (2026-12-21, the user's question; not one of Q1–Q4): a running example of dimension ≥ 2 on one equivariant object, to be run in "find out along the way" mode; and going back from categories to monoids, via (a) transport or (b) End(X). Rounds 1, 3 and 4 have results (End(X) orbit-finite ⇒ category orbit-finite, in general); round 2 was stopped. Start at README.md.
 - `section4-monoids/` (2026-12-21/22, the user's question): MT26 with §4 rewritten to start from monoids, with a new quotient and the "No return" lemma (`MT26-s4`, edited by the user),
-  a shorter version of the whole proof (`MT26-s4-simplified`: no strong objects or rebasing; germs and tags instead of † and Factorisation),
-  and a variant of that one where the induction only counts images (`MT26-s4-images`; since 2026-12-22 with "exiles" instead of traps and leaks). `MT26-s4` and `MT26-s4-simplified` also give Q1. Start at README.md.
+  a shorter version of the whole proof (`MT26-s4-simplified`: no strong objects or rebasing; germs and tags instead of † and Factorisation; since 2026-12-24 with exiles instead of traps and leaks),
+  and a variant of that one where the induction only counts images (`MT26-s4-images`; since 2026-12-22 with exiles too). `MT26-s4` and the old `MT26-s4-simplified-traps.pdf` also give Q1. Start at README.md.
 - `omega-stable/` (2026-12-21): MT26 over omega-categorical omega-stable atoms, as a proof sketch with tests over bit-vector atoms.
 
 ## Older material

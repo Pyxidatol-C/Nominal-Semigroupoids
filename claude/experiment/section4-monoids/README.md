@@ -13,28 +13,35 @@ The user asked: fold §4.2 into §4.1, work with monoids again there, and show a
 
 ## `MT26-s4-simplified.tex` / `.pdf` (2026-12-22, at the user's request)
 
-A separate, shorter version of the whole proof (30 -> 26 pages), built around one notion.
+A separate, shorter version of the whole proof (30 -> 24 pages), built around one notion: *exiles*.
+Since 2026-12-24 (the user's request) it has the exile terminology of MT26-s4-images, and no traps, leaks or "points of no return".
 
-- **Point of no return** (Def 6): f generically fixes Orbit_A(x), and x f_1...f_n != x for all n >= 1, for fresh copies f_j of f. "Returning" = has none.
-- **Theorem 9:** orbit-finite <=> returning <=> trapless and leakless <=> trapless.
-  - Traps and leaks never return (Lemma 7), and a point of no return makes <Sigma> orbit-infinite (Lemma 8).
-  - Returning => orbit-finite is the induction (Theorem 10, sections 3-6), which no longer mentions traps and leaks, except in Lemma 11.
-  - Trapless => returning is the old "No return" lemma (Lemma 30), now section 7 and used once.
+- **Def 5, Lemmas 6 and 7, Claim 8, Theorem 9** are those of MT26-s4-images, with the same numbers. See there.
+- The Transfer Lemma stays in section 2, as sections 5 and 6 both use it.
+- **Removed:** the old section 7 ("No return" lemma: an exile that never returns gives a trap), which is redundant now that one can decide whether an exile returns (Claim 8);
+  and what only it used: Fixing Lemma (c), and part (b) of "Generic points of a single orbit". The old Theorem 10 is merged into Theorem 9.
+- **What it no longer says:** trapless => orbit-finite, i.e. Q1.
+- **The version before this** is `MT26-s4-simplified-traps.pdf` (26 pages); its source is `MT26-s4-simplified.tex` at commit e54f864.
+  There, Theorem 9 is: orbit-finite <=> returning <=> trapless and leakless <=> trapless.
 
 Other differences from MT26-s4:
 1. 4.2: no strong objects, no rebasing. "Semi-canonical" = every X -> Y has some Y -> X, and endomorphisms act semi-canonically. Only dim = r is needed, not the degree.
-2. Claims 12 and 18 (the quotient stays returning): one line, by functoriality of f -> f/Z.
-3. Lemma 30, Step 1: an idempotent power in the finite monoid of pairs (beta, (kappa_O)_O).
-4. Section 5: germs, tags and ways back replace dagger, Factorisation and Nominalising. Lemma 25 (Ways back) holds for any Sigma'.
-5. Transfer Lemma: for points of no return, with one commuting square instead of the cube.
+2. Claims 11 and 17 (the quotient stays returning): one line, by functoriality of f -> f/Z.
+3. (Only in the old PDF.) Lemma 30, Step 1: an idempotent power in the finite monoid of pairs (beta, (kappa_O)_O).
+4. Section 5: germs, tags and ways back replace dagger, Factorisation and Nominalising. Lemma 24 (Ways back) holds for any Sigma'.
+5. Transfer Lemma: for exiles that never return, with one commuting square instead of the cube.
 6. Section 6: an image Xf is tagged by its codomain Y only.
-7. The inductive hypothesis is in the statements of Theorems 20, 26 and 29.
+7. The inductive hypothesis is in the statements of Theorems 19, 25 and 28.
 
-Tests: `escape-idempotent.py` (the blocks of Lemma 30, about 10,300 traps per seed, seeds 1-6) and
+Tests: `exile-steps-test.py` covers Claim 8 (see below). The other two are for the old PDF, with its numbering:
+`escape-idempotent.py` (the blocks of Lemma 30, about 10,300 traps per seed, seeds 1-6) and
 `no-return-test.py` (Lemmas 7 and 30 on random f over constants + A + A^(2); `python3 no-return-test.py SEED 2500`,
 about 38,000 cases per seed, seeds 1-3). No failures.
 
-Status: checked by Claude only, not yet reread by the user. Three independent Claude reviews of this structure (commit eca0092:
+The small fixes approved for MT26-s4-images on 2026-12-24 are in here too, where they apply (wording, labels of the squares in §1, the nonemptiness in the single-orbit lemma, two sentences of §6).
+
+Status: checked by Claude only, not yet reread by the user. The change to exiles has not had its own review; section 2 comes from MT26-s4-images, which has.
+Before it (old numbering): three independent Claude reviews of this structure (commit eca0092:
 line by line; logical architecture; counterexamples, with their own code) found no mathematical errors.
 Their small gaps and wording points are in since 2026-12-24. By hand only, no code: Claims 18-19, Lemmas 24-25 and section 6.
 MT26-s4.tex has only the corrected figure in its Claim 19, the remark that Lemma 17 holds for any Sigma, and "distinct letters".
@@ -51,7 +58,7 @@ It follows a colleague's remark: a category is orbit-infinite because it has orb
 - **Lemma 7:** two quick tests for "never returns": (a) f also generically fixes Orbit_A(x f); (b) an atom of supp_A(x) is missing from x f. These were traps and leaks.
 - **Claim 8:** an exile returns iff x f_1...f_k = x, where k is the number of A-orbits of X. So it is decidable, and orbit-infiniteness is semi-decidable without traps.
 - **Theorem 9:** orbit-finite <=> returning. The old Theorem 10 is merged into it, and the old section 7 (from points of no return to traps) is deleted.
-- **What this version no longer says:** trapless => orbit-finite, i.e. Q1. It is still in MT26-s4-simplified.tex, section 7.
+- **What this version no longer says:** trapless => orbit-finite, i.e. Q1. It is still in MT26-s4-simplified-traps.pdf, section 7.
 - The user's two closing questions about traps are reworded for exiles that never return.
   The upper bound of Q2 carries over; the lower bounds of Q3 have not been rechecked for exiles.
 
@@ -61,7 +68,7 @@ It follows a colleague's remark: a category is orbit-infinite because it has orb
   - Claim 10: a surjection I -> I has finite order. So morphisms between images are invertible as soon as there is a way back.
   - Lemma 13 (No extra atoms): if f in End(Y) maps I onto I, then f on I is supported by supp(I) and supp(Y).
     Otherwise f f'^{-1}, for a fresh copy f', has an exile that never returns. This is the analogue of "orbit-finite groups are finite".
-  - Lemma 11 (Ways back) is Lemma 25 of the simplified version, moved. It is used twice: for the images, and for the top generators.
+  - Lemma 11 (Ways back) is Lemma 24 of the simplified version, moved. It is used twice: for the images, and for the top generators.
 - **New §5.** For top generators, the induction only counts images.
   - Claim 18: in a returning category, a top endomorphism maps #_0 X onto itself and keeps the atoms.
   - #_{->Z} X is now the set of points that every X -> Z sends to generic points, not necessarily to the same one.
