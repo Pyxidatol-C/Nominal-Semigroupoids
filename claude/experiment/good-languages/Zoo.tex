@@ -1,0 +1,1216 @@
+\documentclass[justified,nobib]{tufte-handout}
+
+\usepackage[dvipsnames]{xcolor}
+\RequirePackage[T1]{fontenc}
+\usepackage{mathpazo}
+\linespread{1.15}
+
+\setcounter{secnumdepth}{2}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage[shortlabels]{enumitem}
+\renewcommand{\labelitemi}{\textbf{--}}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing,calc,positioning}
+\usepackage{needspace}
+
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\sizeOf}[1]{\left\vert #1 \right\vert}
+\newcommand{\size}[1]{\left\Vert #1 \right\Vert}
+\newcommand{\val}[1]{[#1]}
+\newcommand{\red}{\operatorname{red}}
+\newcommand{\first}{\operatorname{first}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\opt}{\operatorname{OPT}}
+\newcommand{\trace}{\operatorname{trace}}
+\newcommand{\hit}{\mathsf{H}}
+\newcommand{\miss}{\mathsf{M}}
+\newcommand{\Lang}[1]{\textsf{#1}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{lang}[theorem]{Language}
+
+\let\oldproof\proof
+\renewcommand{\proof}{\color{Gray}\oldproof}
+
+\setmarginnotefont{\color{MidnightBlue}\footnotesize}
+\setlength{\marginparpush}{1.6\baselineskip}
+\newlist{mitems}{itemize}{1}
+\setlist[mitems]{label=\textendash, leftmargin=0.9em, labelsep=0.35em, itemsep=0pt, parsep=0pt, topsep=1pt, partopsep=0pt}
+\colorlet{sketch}{MidnightBlue}
+\colorlet{sketchfill}{MidnightBlue!12}
+\colorlet{sketchshade}{MidnightBlue!25}
+\colorlet{sketchpoint}{BrickRed}
+\newcommand{\good}{\textcolor{sketch}{good}}
+\newcommand{\bad}{\textcolor{sketchpoint}{bad}}
+
+\tikzset{
+    >=stealth,
+    state/.style={draw=sketch,fill=sketchfill,rounded corners=4pt,minimum height=0.62cm,minimum width=0.8cm,inner sep=3pt},
+    final/.style={state,double,double distance=1.2pt,outer sep=1pt},
+    move/.style={->,semithick},
+    lab/.style={font=\footnotesize,inner sep=2pt},
+    arc/.style={sketch,thick},
+    redarc/.style={sketchpoint,very thick},
+}
+% an arc over the positions #2 and #3 of a word, with style #1
+\newcommand{\wordarc}[3]{\draw[#1] (#2,0.28) to[out=70,in=110,looseness=1.1] (#3,0.28);}
+
+% a centred picture in the text
+\newenvironment{pic}{\par\vspace{0.35\baselineskip}\noindent\hspace*{\fill}\ignorespaces}{\unskip\hspace*{\fill}\par\vspace{0.35\baselineskip}\ignorespacesafterend}
+
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{A small zoo of languages over $\mathbb{A}$
+\\ that orbit-finite monoids recognise}
+\author{written by Claude (Opus 5.6)}
+\date{\today}
+\maketitle
+
+Let $\A$ be an infinite set of \emph{atoms}, which can only be compared for equality.
+We call a language $L \subseteq \A^*$ \emph{good} if some orbit-finite monoid recognises it, and \emph{bad} if not.
+Every good language is recognised by a deterministic orbit-finite automaton (a \emph{DOFA}),
+        \marginnote{\emph{The usual examples} of good languages:
+        \begin{mitems}
+            \item the first two letters are equal;
+            \item the first letter equals the last;
+            \item there are at most $k$ distinct letters.
+        \end{mitems}}%
+but not the other way round: `the first letter occurs again' is bad.
+Good languages are also closed under complement and reversal.
+That sounds very restrictive, but it still leaves room for some interesting animals.
+        \marginnote{The proofs were checked by Claude only.
+        All automata, all words that show that a language is bad,
+        and all counts of orbits were also checked by computer (in \texttt{checks/}).}%
+Each of them comes with a bad twin:
+\begin{center}\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}l@{\quad}l@{\quad}l@{}}
+    \toprule
+    & \good & \bad \\
+    \midrule
+    \S\ref{sec:arcs} & cars in a one-lane tunnel & cars in a cul-de-sac \\
+    & an even number of crossings & an even number of nestings \\
+    \S\ref{sec:cancel} & $aa$ cancels,
+    at height $\leqslant k$ & $a\,b_1b_1 \cdots b_nb_n\,a$ with all $b_i \neq a$ \\
+    \S\ref{sec:caches} & evict the \emph{least} recently used page & evict the \emph{most} recently used page \\
+    \S\ref{sec:half} & the first letter fills half of the word & an even number of first letters \\
+    \S\ref{sec:meet} & any two factors share a letter & any two factors share no letter \\
+    \S\ref{sec:pieces} & cut $w$ into the fewest pieces & count letters not in the first piece \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+%==========================================================================
+\section{Good or bad?}\label{sec:tests}
+\paragraph{Automata.}
+A DOFA has an orbit-finite set of states, on which every letter $a \in \A$ acts by a function $x \mapsto xa$;
+        \marginnote{\emph{How we draw automata}, e.g.~for `the first letter equals the last':\par\smallskip
+        \begin{tikzpicture}[font=\footnotesize]
+        \node[state,minimum width=0.55cm] (e) at (0,0) {};
+        \node[final] (a) at (1.6,0) {$a$};
+        \node[state] (n) at (3.6,0) {$a$, no};
+        \draw[move] (-0.75,0) -- (e);
+        \draw[move] (e) -- node[lab,above] {$a$} (a);
+        \draw[move] (a) to[out=25,in=155] node[lab,above] {$b$} (n);
+        \draw[move] (n) to[out=-155,in=-25] node[lab,below] {$a$} (a);
+        \draw[move] (a) to[out=115,in=65,looseness=5] node[lab,above] {$a$} (a);
+        \draw[move] (n) to[out=115,in=65,looseness=5] node[lab,above] {$b$} (n);
+        \end{tikzpicture}
+        \begin{mitems}
+            \item One box for each orbit of states; double boxes accept.
+            \item $a, b, c$ are always distinct.
+            So $b$ is \emph{any} letter other than $a$.
+            \item In a box is what the state holds.
+            On a label $b \,/\, ba$, we read $b$, and then the state holds $ba$.
+            \item Missing arrows go to a \emph{dead} state, which has no way out.
+        \end{mitems}}%
+the action, the initial state and the set of accepting states are equivariant.
+We write $xw$ for the state reached from $x$ by a word $w$.
+All our states are reachable.
+
+Every word acts as a function on the states, and these functions form the \emph{transition monoid}.
+If it is orbit-finite, then the language is good.
+Conversely, let $w \sim w'$ if $pwq \in L \Leftrightarrow pw'q \in L$ for all $p, q \in \A^*$.
+Then $L$ is good iff the \emph{syntactic monoid} $\A^*/{\sim}$ is orbit-finite.
+If $L$ is recognised by a DOFA, then this is the transition monoid of the minimal one.
+
+\paragraph{To be bad: swaps.}
+In an orbit-finite set, the sizes of the supports are bounded.
+So it is enough to find words that have to remember many letters:
+\begin{lemma}[Swaps]\label{lem:swap}
+    Let $b$ occur in $w$, let $c$ not occur in $w$, and let $w'$ be $w$ with every $b$ replaced by $c$.
+            \marginnote{\emph{Example.} `The first letter equals the last one, and occurs in between, too.'
+            Take $p = q = c$ and $w = b_1 \cdots b_n$:\par\smallskip
+            \begin{tikzpicture}[x=0.52cm,y=0.75cm,font=\footnotesize]
+            \foreach \y/\t in {0/b_3,-1/c} {
+                \foreach \x/\l in {0/c,1/b_1,2/b_2,3/\t,4/b_4,5/c} \node at (\x,\y) {$\vphantom{b_1}\l$};
+            }
+            \draw[sketch,rounded corners=2pt] (0.55,0.32) rectangle (4.45,-0.32);
+            \draw[sketch,rounded corners=2pt] (0.55,-0.68) rectangle (4.45,-1.32);
+            \node[text=sketchpoint] at (6.7,0) {out};
+            \node[text=sketch] at (6.7,-1) {in};
+            \draw[sketchpoint,thick] (3,-1) circle (0.14cm);
+            \end{tikzpicture}\par\smallskip
+            So this language is bad, although it is its own reversal,
+            and it and its complement have DOFAs.
+            (Stefa\'nski, PhD thesis, \S 1.4.2)}%
+    If exactly one of $pwq$ and $pw'q$ is in $L$ for some $p, q \in \A^*$,
+    then the $\sim$-class of $w$ has $b$ in its support.
+\end{lemma}
+\begin{proof}
+    The support of the class of $w$ consists of letters of $w$; so $c$ is not in it.
+    If $b$ were not in it either, then the transposition $(b \; c)$ would fix the class.
+    But it takes $w$ to $w' \not\sim w$.
+    So $b$ is in the support.
+\end{proof}
+To show that $L$ is bad, we will give words $pwq$ for all $n$, where $w$ contains $n$ letters $b_1, \dots, b_n$,
+such that replacing any single $b_i$ by a letter $c$ of $p$, wherever it occurs in $w$,
+changes whether the word is in $L$.
+In such words, letters with different names are distinct.
+
+\paragraph{To be good: strangers.}
+Let $x$ be a state.
+Call the atoms of $\supp(x)$ its \emph{friends}, and all other atoms \emph{strangers}.
+A word \emph{names} the atoms that occur in it.
+
+Fix a word $u$ and a finite set $S$ of atoms.
+A \emph{fresh copy} $u_1$ of $u$ replaces every atom of $u$ outside $S$, wherever it occurs, by a new one;
+different atoms get different new ones.
+Here, \emph{new} means: not in $S$, not in $u$, not in $\supp(x)$,
+and not in a word that we have chosen to reach~$x$.
+Further fresh copies $u_2, u_3, \dots$ also avoid the previous ones.
+The following is shown elsewhere:%
+        \marginnote{See `Which automata are monoids?
+        Those that exile no one', in the folder \texttt{from-scratch/}.
+        If this fails for $x$, $u$ and $S$, then $u$ \emph{exiles} $x$.}
+\begin{theorem}\label{thm:exile}
+    The transition monoid is orbit-finite iff, for all $x$, $u$ and $S$ with $x u_1 = x$, we have
+    \[
+        x u u_1 u_2 \cdots u_n = x \quad\text{for some $n \geqslant 0$.}
+    \]
+\end{theorem}
+In words: if the fresh copies of $u$ leave $x$ alone, then $u$ itself may move $x$,
+but the fresh copies bring it back.
+The danger is that $u$ names a friend of $x$ where $u_1$ names a stranger.
+This is the first picture; the other two show why it can be harmless:
+\begin{pic}
+\begin{tikzpicture}[font=\footnotesize,x=1cm,y=1cm]
+    \begin{scope}
+        \node[state] (x) at (0,0) {$a$};
+        \node[state,draw=sketchpoint,fill=BrickRed!10] (y) at (1.8,0) {$a$, seen};
+        \draw[move,sketchpoint] (x) -- node[lab,above] {$a$} (y);
+        \draw[move,gray] (x) to[out=115,in=65,looseness=5] node[lab,above] {$b$} (x);
+        \draw[move,gray] (y) to[out=115,in=65,looseness=5] node[lab,above] {$b$} (y);
+        \node[align=center,anchor=north] at (0.9,-0.75) {\emph{exile}:\\ strangers do nothing, but\\ the friend moves $x$ for good};
+    \end{scope}
+    \begin{scope}[xshift=3.35cm,yshift=0.3cm]
+        \foreach \i in {0,1,2} \draw[sketch,thick] (0.8*\i,-0.28*\i) -- ++(0.8,0) -- ++(0,-0.28);
+        \draw[sketch,thick] (2.4,-0.84) -- ++(0.35,0);
+        \node at (0.4,0.2) {$a$}; \node[gray] at (1.2,-0.08) {$a$}; \node[gray] at (2,-0.36) {$a$};
+        \draw[move,gray] (0.5,0.36) to[out=45,in=95] node[lab,above] {$b$} (1.2,0.12);
+        \draw[move,gray] (1.3,0.08) to[out=45,in=95] node[lab,above] {$b$} (2,-0.16);
+        \draw[move,gray] (2.1,-0.2) to[out=45,in=95] node[lab,above] {$b$} (2.7,-0.5);
+        \node[align=center,anchor=north] at (1.35,-1.05) {\emph{strangers leave a mark}:\\ so a loop with strangers\\ also names all friends};
+    \end{scope}
+    \begin{scope}[xshift=7.05cm]
+        \node[state] (l) at (0,0) {$\varepsilon$};
+        \node[state] (m) at (1.25,0) {$a$};
+        \node[state] (r) at (2.5,0) {$ab$};
+        \draw[move,gray] (m) to[out=50,in=130] node[lab,above] {$b$} (r);
+        \draw[move,gray] (r) to[out=-130,in=-50] node[lab,below] {$b$} (m);
+        \draw[move,sketch] (m) to[out=130,in=50] node[lab,above] {$a$} (l);
+        \draw[move,sketch] (l) to[out=-50,in=-130] node[lab,below] {$a$} (m);
+        \node[align=center,anchor=north] at (1.25,-0.75) {\emph{coincidences help}:\\ $bb$ leaves and returns,\\ and $aa$ does so, too};
+    \end{scope}
+\end{tikzpicture}
+\end{pic}
+
+\paragraph{Strangers leave a mark.}
+Call a loop $x v = x$ \emph{careless} if $v$ names a stranger, but does not name all friends of $x$.
+\begin{lemma}[No careless loops]\label{lem:careless}
+    If a DOFA has no careless loops, then its language is good.
+\end{lemma}
+\begin{proof}
+    Let $x u_1 = x$.
+    If $u$ names no friend of $x$ outside $S$,
+    then some permutation fixes $S$ and $\supp(x)$ and takes $u_1$ to $u$;
+    so $x u = x$, and we are done with $n = 0$.
+    Otherwise, $u$ names a friend $e \notin S$ of $x$.
+    Then $u_1$ names a stranger instead of $e$, and does not name $e$.
+    So $x u_1 = x$ is careless, a contradiction.
+    Therefore the language is good by Theorem~\ref{thm:exile}.
+\end{proof}
+
+\paragraph{Coincidences help.}
+For a function $\sigma : \A \to \A$, let $w^\sigma$ be $w$ with $\sigma$ applied to every letter.
+If $\sigma$ is not injective, then distinct letters of $w$ may become equal.
+\begin{lemma}[Walks in a group]\label{lem:walk}
+    Let $G$ be a group on which the permutations of $\A$ act by automorphisms,
+            \marginnote{\emph{Example.}
+            Let $G$ be the finite subsets of $\A$ with symmetric difference, $\val{a} = \{a\}$,
+            and $\size{g} = \sizeOf{g}$.
+            Then $\val{w}$ consists of the letters that occur an odd number of times in $w$.
+            So this language is \good:
+            \begin{mitems}
+                \item every letter occurs an even number of times in $w$;
+                \item at any moment, at most $k$ letters have occurred an odd number of times.
+            \end{mitems}
+            Without the second condition, it is not even recognised by a DOFA.}%
+    let every $a \in \A$ stand for some $\val{a} \in G$,
+    and let every $g \in G$ have a size $\size{g} \in \N$ with $\size{1} = 0$, both equivariantly.
+    Write $\val{a_1 \cdots a_n} = \val{a_1} \cdots \val{a_n}$, and suppose that
+    \begin{itemize}
+        \item $\size{\val{w^\sigma}} \leqslant \size{\val{w}}$ for all words $w$
+        and all functions $\sigma : \A \to \A$;
+        \item for all $k$, there are only finitely many orbits of $g \in G$ with $\size{g} \leqslant k$.
+    \end{itemize}
+    Then the following language is good for all $k$:
+    \[
+        \{ w \in \A^* : \text{$\val{w} = 1$, and $\size{\val{p}} \leqslant k$ for every prefix $p$ of $w$} \}.
+    \]
+\end{lemma}
+\begin{proof}
+    The states are all reachable $g \in G$ with $\size{g} \leqslant k$, and a dead state.
+    Reading $a$ takes $g$ to $g \val{a}$, or to the dead state if this is too large.
+
+    Let $x u_1 = x$.
+    If $x$ is dead, then $x u = x$.
+    Otherwise, $x = \val{p}$ for a word $p$, which we choose as the word that leads to $x$;
+    and $x \val{u_1} = x$, so $\val{u_1} = 1$.
+    As $u$ is $u_1$ up to a permutation of $\A$, also $\val{u} = 1$.
+    So $x u = x$, unless we die on the way.
+    Let $\sigma$ take every new letter of $u_1$ back to the letter of $u$ that it replaces,
+    and fix all other letters.
+    If $u'$ is a prefix of $u$, and $u_1'$ is the corresponding prefix of $u_1$, then $p u' = (p u_1')^\sigma$.
+    Hence
+    \[
+        \size{\val{p u'}} \leqslant \size{\val{p u_1'}} \leqslant k.
+    \]
+    So we do not die, and $x u = x$.
+    Therefore the language is good by Theorem~\ref{thm:exile}.
+\end{proof}
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Arcs}\label{sec:arcs}
+\begin{definition}
+    Let $w$ be a word in which every letter occurs an even number of times.
+    For each letter, join its first occurrence to its second by an \emph{arc}, its third to its fourth, and so on.
+            \marginnote{\emph{Example.}
+            In $abcacb$, two pairs of arcs cross, and one is nested ($c$ under $b$):\par\smallskip
+            \begin{tikzpicture}[x=0.62cm,y=1cm,font=\footnotesize]
+            \foreach \x/\l in {1/a,2/b,3/c,4/a,5/c,6/b} \node[anchor=base] at (\x,0) {$\l$};
+            \wordarc{arc}{1}{4} \wordarc{redarc}{2}{6} \wordarc{redarc}{3}{5}
+            \end{tikzpicture}}%
+    Take two arcs from $i$ to $j$ and from $i'$ to $j'$, where $i < i'$.
+    \begin{pic}
+    \begin{tikzpicture}[x=0.62cm,y=1cm,font=\footnotesize]
+        \foreach \o/\t/\p/\q/\r/\s in {0/{they \emph{cross} if $i < i' < j < j'$}/i/i'/j/j', 8.6/{they are \emph{nested} if $i < i' < j' < j$}/i/i'/j'/j} {
+            \begin{scope}[xshift=\o*0.62cm]
+            \foreach \x/\l in {1/\p,2.4/\q,3.8/\r,5.2/\s} \node[anchor=base] at (\x,0) {$\vphantom{i'}\l$};
+            \node at (3.1,-0.45) {\t};
+            \end{scope}
+        }
+        \wordarc{arc}{1}{3.8} \wordarc{arc}{2.4}{5.2}
+        \wordarc{arc}{9.6}{13.8} \wordarc{arc}{11}{12.4}
+    \end{tikzpicture}
+    \end{pic}
+    The arc from $i$ to $j$ is \emph{open} after the first $l$ letters if $i \leqslant l < j$.
+\end{definition}
+\begin{lang}[Arcs]
+    Let $\Lang{NoCross}_k$, $\Lang{EvenCross}_k$,
+    $\Lang{NoNest}_k$ and $\Lang{EvenNest}_k$ consist of all words $w$ such that
+    \begin{itemize}
+        \item every letter occurs an even number of times in $w$;
+        \item at most $k$ arcs are open at any moment; and
+        \item the number of crossing pairs of arcs is zero for $\Lang{NoCross}_k$,
+        and even for $\Lang{EvenCross}_k$;
+        the number of nested pairs is zero for $\Lang{NoNest}_k$, and even for $\Lang{EvenNest}_k$.
+    \end{itemize}
+\end{lang}
+        \marginnote{\emph{Example.}
+        $abcacb$ is in $\Lang{EvenCross}_3$, but not in the other three languages for $k = 3$.}%
+\begin{claim}\label{cl:arcs}
+    For all $k \geqslant 3$,
+            \marginnote{For $k \leqslant 2$, the two \good{} ones are still good;
+            but so are $\Lang{EvenNest}_1$, $\Lang{NoCross}_1$ and $\Lang{NoCross}_2$.}
+    \begin{center}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{r@{\qquad}c@{\qquad}c}
+        & \emph{none} & \emph{an even number} \\
+        \emph{crossings} & \bad & \good \\
+        \emph{nestings} & \good & \bad
+    \end{tabular}
+    \end{center}
+\end{claim}
+
+\paragraph{No nestings: a tunnel.}
+Without nestings, arcs close in the order in which they were opened.
+        \marginnote{Cars go through a \emph{tunnel} with one lane, and we read each plate at both ends.
+        No one overtakes: no nestings.\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+        \fill[gray!15] (0.6,0) rectangle (3.4,0.62);
+        \draw[thick,gray] (0.6,0.62) -- (3.4,0.62);
+        \draw[gray] (0,0) -- (4,0);
+        \foreach \x/\l in {1.2/c,2/b,2.8/a} {
+            \draw[sketch,fill=sketchfill,rounded corners=2pt] (\x-0.3,0.08) rectangle (\x+0.3,0.42);
+            \fill[sketch] (\x-0.17,0.06) circle (1.6pt) (\x+0.17,0.06) circle (1.6pt);
+            \node at (\x,0.25) {$\l$};
+        }
+        \draw[move] (0,0.25) -- (0.5,0.25); \draw[move] (3.5,0.25) -- (4,0.25);
+        \end{tikzpicture}\par\medskip
+        In a \emph{cul-de-sac}, the last one in is the first one out: no crossings.\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+        \fill[gray!15] (0.6,0) rectangle (3.4,0.62);
+        \draw[thick,gray] (0.6,0.62) -- (3.4,0.62) -- (3.4,0);
+        \draw[gray] (0,0) -- (3.4,0);
+        \foreach \x/\l in {1.3/c,2.1/b,2.9/a} {
+            \draw[sketch,fill=sketchfill,rounded corners=2pt] (\x-0.3,0.08) rectangle (\x+0.3,0.42);
+            \fill[sketch] (\x-0.17,0.06) circle (1.6pt) (\x+0.17,0.06) circle (1.6pt);
+            \node at (\x,0.25) {$\l$};
+        }
+        \draw[move] (0,0.38) -- (0.5,0.38); \draw[move] (0.5,0.14) -- (0,0.14);
+        \end{tikzpicture}}%
+So the states of $\Lang{NoNest}_k$ are queues of at most $k$ distinct letters:
+the front may leave, new letters join at the back, and all else is dead.
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[final] (e) at (0,0) {$\varepsilon$};
+    \node[state] (a) at (2.6,0) {$a$};
+    \node[state] (ab) at (5.2,0) {$ab$};
+    \draw[move] (-1,0) -- (e);
+    \draw[move] (e) to[out=25,in=155] node[lab,above] {$a$} (a);
+    \draw[move] (a) to[out=-155,in=-25] node[lab,below] {$a$} (e);
+    \draw[move] (a) to[out=25,in=155] node[lab,above] {$b$} (ab);
+    \draw[move] (ab) to[out=-155,in=-25] node[lab,below] {$a \,/\, b$} (a);
+    \node[right] at (6.4,0) {$\Lang{NoNest}_2$};
+\end{tikzpicture}
+\end{pic}
+\begin{proof}[Proof that $\Lang{NoNest}_k$ is good]
+    There are no careless loops:
+    let $x v = x$ be a loop at a queue $x$, where $v$ does not name some $e$ in $x$.
+    Then $e$ stays in the queue.
+    Whenever someone leaves, $e$ moves one place closer to the front, and it never moves back.
+    So no one leaves.
+    If $v$ named a stranger, then the stranger would have joined, and the queue would be longer.
+    So $v$ names no strangers, and the loop is not careless.
+    Therefore $\Lang{NoNest}_k$ is good by Lemma~\ref{lem:careless}.
+\end{proof}
+
+\paragraph{No crossings: a cul-de-sac.}
+The states of $\Lang{NoCross}_k$ are stacks instead.
+Now $e$ may wait at the bottom of the stack while strangers come and go; and that can be fatal:
+\begin{proof}[Proof that $\Lang{NoCross}_k$ is bad for $k \geqslant 3$]
+    Take the words
+    \[
+        ca \cdot b_1 b_1 b_2 b_2 \cdots b_n b_n \cdot ac.
+    \]
+    They have no crossings.
+            \marginnote{\begin{tikzpicture}[x=0.44cm,y=0.9cm,font=\footnotesize]
+            \foreach \x/\l in {1/c,2/a,3/b_1,4/b_1,5/b_2,6/b_2,7/a,8/c} \node[anchor=base] at (\x,0) {$\l$};
+            \foreach \x/\y in {1/8,2/7,3/4,5/6} {\wordarc{arc}{\x}{\y}}
+            \begin{scope}[yshift=-1.75cm]
+            \foreach \x/\l in {1/c,2/a,3/b_1,4/b_1,5/c,6/c,7/a,8/c} \node[anchor=base] at (\x,0) {$\l$};
+            \wordarc{arc}{3}{4} \wordarc{arc}{2}{7} \wordarc{redarc}{1}{5} \wordarc{redarc}{6}{8}
+            \end{scope}
+            \end{tikzpicture}\par\smallskip
+            For the same reason,
+            `the number of crossings is divisible by $m$' is bad for all $m \geqslant 3$,
+            if $k \geqslant 3$: we go from $0$ to $2$.}%
+    But if one $b_i$ is replaced by $c$, then the first $c$ is joined to the second and the third to the fourth;
+    and both arcs cross the arc of $a$.
+    So $\Lang{NoCross}_k$ is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+
+\paragraph{Even crossings: a sign.}
+Two crossings are as good as none for $\Lang{EvenCross}_k$.
+        \marginnote{This is the sign of \emph{fermions}: swap two of them, and the sign changes.
+        In $\Lang{EvenCross}_2$, reading $a$ in state $ab$ gives
+        \[
+            ab \cdot a = -aa \cdot b = -b.
+        \]}%
+This suggests that we multiply letters, where swapping two distinct ones costs a sign:
+\[
+    aa = 1, \quad ab = -ba \;\text{ for $a \neq b$.}
+\]
+These equations define a group $G$ (with a central element $-1$, whose square is $1$).
+Its elements are $\pm a_1 \cdots a_j$ for distinct $a_1, \dots, a_j$, where only the parity of the order matters.
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[final] (e) at (0,0.95) {$+1$};
+    \node[state] (a) at (2.6,0.95) {$+a$};
+    \node[state] (ne) at (0,-0.95) {$-1$};
+    \node[state] (na) at (2.6,-0.95) {$-a$};
+    \node[state] (ab) at (5.4,0) {$ab$};
+    \draw[move] (-1.1,0.95) -- (e);
+    \draw[move] (e) to[out=22,in=158] node[lab,above] {$a$} (a);
+    \draw[move] (a) to[out=-158,in=-22] node[lab,below] {$a$} (e);
+    \draw[move] (ne) to[out=22,in=158] node[lab,above] {$a$} (na);
+    \draw[move] (na) to[out=-158,in=-22] node[lab,below] {$a$} (ne);
+    \draw[move] (a) to[out=8,in=115] node[lab,above right=-1pt] {$b \,/\, ab$} (ab);
+    \draw[move] (ab) to[out=160,in=-35] node[lab,below left=-1pt,pos=0.6] {$b$} (a);
+    \draw[move,sketchpoint] (ab) to[out=-160,in=35] node[lab,above left=-1pt,pos=0.6] {$a \,/\, b$} (na);
+    \draw[move] (na) to[out=-8,in=-115] node[lab,below right=-1pt] {$b \,/\, ba$} (ab);
+    \node[right] at (6.4,0) {$\Lang{EvenCross}_2$};
+\end{tikzpicture}
+\end{pic}
+\begin{proof}[Proof that $\Lang{EvenCross}_k$ is good]
+    Let $w$ be a word in which every letter occurs an even number of times.
+    We compute its product in $G$ from left to right,
+    writing the open letters $a_1 \cdots a_j$ in the order in which they were opened.
+    To close $a_i$, we move the new $a_i$ past $a_j, \dots, a_{i+1}$.
+    These are the arcs that were opened after the arc of $a_i$ and are still open, i.e.~those that will cross it.
+    So the product of $w$ is $(-1)^m$, where $m$ is the number of crossings.
+    Hence $\val{w} = 1$ iff every letter occurs an even number of times and the number of crossings is even.
+
+    Let $\size{g}$ be the number $j$ of letters in $g = \pm a_1 \cdots a_j$.
+    For every word $w$, this is the number of letters that occur an odd number of times in $w$,
+    i.e.~of arcs that are still open.
+    If letters are merged, there cannot be more of them.
+    Therefore $\Lang{EvenCross}_k$ is good by Lemma~\ref{lem:walk}.
+\end{proof}
+
+\paragraph{Even nestings.}
+Here, while an arc is open, every arc below it counts.
+So its letter has to be compared with all letters in between:
+\begin{proof}[Proof that $\Lang{EvenNest}_k$ is bad for $k \geqslant 2$]
+    In $c \cdot b_1 b_1 \cdots b_n b_n \cdot c$, there are $n$ nestings.
+            \marginnote{\begin{tikzpicture}[x=0.44cm,y=0.9cm,font=\footnotesize]
+            \foreach \x/\l in {1/c,2/b_1,3/b_1,4/b_2,5/b_2,6/b_3,7/b_3,8/c} \node[anchor=base] at (\x,0) {$\l$};
+            \foreach \x/\y in {1/8,2/3,4/5,6/7} {\wordarc{arc}{\x}{\y}}
+            \begin{scope}[yshift=-1.75cm]
+            \foreach \x/\l in {1/c,2/b_1,3/b_1,4/c,5/c,6/b_3,7/b_3,8/c} \node[anchor=base] at (\x,0) {$\l$};
+            \foreach \x/\y in {2/3,6/7} {\wordarc{arc}{\x}{\y}} \wordarc{redarc}{1}{4} \wordarc{redarc}{5}{8}
+            \end{scope}
+            \end{tikzpicture}}%
+    If one $b_i$ is replaced by $c$, then there are only $n - 1$.
+    So $\Lang{EvenNest}_k$ is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Cancellation, and walks in a tree}\label{sec:cancel}
+A \emph{factor} of a word consists of consecutive letters.
+Let $\red(w)$ be the word that we get from $w$ by deleting factors $aa$, for any $a \in \A$,
+until there are none left.
+        \marginnote{The order does not matter:
+        $\red(w)$ is the normal form of $w$ in the group generated by $\A$ with $aa = 1$ for all $a \in \A$.}
+\begin{lang}[Cancellation]
+    $\Lang{Cancel}_k$ consists of all words $w$ with $\red(w) = \varepsilon$,
+    such that $\sizeOf{\red(p)} \leqslant k$ for every prefix $p$ of $w$.
+\end{lang}
+The states are stacks of height at most $k$, where a letter cancels with an equal one on top.
+Unlike in $\Lang{NoCross}_k$, a letter that lies deeper in the stack may be pushed a second time:
+        \marginnote{\emph{Example.}
+        $abaaba$ is in $\Lang{Cancel}_3$:
+        \[
+            \varepsilon,\; a,\; ab,\; aba,\; ab,\; a,\; \varepsilon.
+        \]
+        It is not in $\Lang{NoCross}_3$.}
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[final] (e) at (0,0) {$\varepsilon$};
+    \node[state] (a) at (2.3,0) {$a$};
+    \node[state] (ab) at (4.6,0) {$ab$};
+    \node[state] (abc) at (7.2,-0.65) {$abc$};
+    \node[state,draw=sketchpoint,fill=BrickRed!10] (aba) at (7.2,0.65) {$aba$};
+    \draw[move] (-1,0) -- (e);
+    \draw[move] (e) to[out=25,in=155] node[lab,above] {$a$} (a);
+    \draw[move] (a) to[out=-155,in=-25] node[lab,below] {$a$} (e);
+    \draw[move] (a) to[out=25,in=155] node[lab,above] {$b$} (ab);
+    \draw[move] (ab) to[out=-155,in=-25] node[lab,below] {$b$} (a);
+    \draw[move,sketchpoint] (ab) to[out=45,in=165] node[lab,above] {$a$} (aba);
+    \draw[move,sketchpoint] (aba) to[out=-160,in=12] node[lab,below,pos=0.35] {$a$} (ab);
+    \draw[move] (ab) to[out=-12,in=160] node[lab,above,pos=0.65] {$c$} (abc);
+    \draw[move] (abc) to[out=-165,in=-45] node[lab,below] {$c$} (ab);
+    \node[right] at (8.1,0) {$\Lang{Cancel}_3$};
+\end{tikzpicture}
+\end{pic}
+\begin{claim}
+    $\Lang{Cancel}_k$ is good for all $k$.
+\end{claim}
+\begin{proof}
+    Let $G$ be the group generated by $\A$ with $aa = 1$ for all $a \in \A$.
+    Then $\red(w)$ is the normal form of $\val{w} \in G$; let $\size{\val{w}} = \sizeOf{\red(w)}$.
+    If letters of $w$ are merged, then all cancellations in $w$ are still possible, and perhaps more.
+    So $\sizeOf{\red(w^\sigma)} \leqslant \sizeOf{\red(w)}$, and $\Lang{Cancel}_k$ is good by Lemma~\ref{lem:walk}.
+\end{proof}
+The bad twin forbids the coincidence $b_i = a$ that would have helped:
+\begin{claim}
+    $\{ a \, b_1 b_1 \cdots b_n b_n \, a : n \geqslant 0,\; b_i \neq a \text{ for all $i$} \}$,
+    where the $b_i$ may repeat, is bad.
+            \marginnote{Without `$b_i \neq a$', it is good: we only have to compare neighbours, and the two ends.}
+\end{claim}
+\begin{proof}
+    The word $c \cdot b_1 b_1 \cdots b_n b_n \cdot c$ is in the language, but not if one $b_i$ is replaced by $c$.
+    So the language is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+
+\paragraph{What does the monoid look like?}
+Let $T$ be the tree whose vertices are the words without factors $aa$,
+and whose edges join $y$ to $\red(ya)$ for all letters $a$.
+Then a word $w = a_1 \cdots a_n$ is a walk in $T$ from $\varepsilon$,
+through $\red(a_1)$ and $\red(a_1a_2)$, to $\red(w)$.
+
+Start with a stack $x$ instead, and read a prefix $p$ of $w$.
+Then the stack has height $\sizeOf{\red(xp)}$.
+This is the distance in $T$ from $x^{-1}$ to $\red(p)$, where $x^{-1}$ is $x$ read backwards.
+So $w$ does not kill $x$ iff $x^{-1}$ is at distance at most $k$ from \emph{every} vertex of the walk.
+        \marginnote{\emph{Example.}
+        The walk of $w = abbcca$ in $T$, and all $x^{-1}$ that survive it for $k = 2$:\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+        \fill[sketchfill] (0,0) circle (1.42);
+        \foreach \ang/\n in {180/e,60/b,0/c,-60/d,-120/f} \coordinate (\n) at (\ang:1.1);
+        \foreach \n in {e,b,c,d} \draw[gray] (0,0) -- (\n);
+        \draw[gray,densely dotted] (0,0) -- (f);
+        \foreach \n/\ang in {e/180,b/60,c/0,d/-60} \foreach \dd in {-28,0,28} {
+            \draw[gray!60] (\n) -- ++(\ang+\dd:0.55); \fill[gray!60] (\n) ++(\ang+\dd:0.55) circle (1pt);
+        }
+        \draw[sketchpoint,very thick] (e) -- (0,0) -- (b) (0,0) -- (c);
+        \foreach \n in {e,b,c,d} \fill (\n) circle (1.6pt);
+        \fill[sketchpoint] (0,0) circle (2.4pt);
+        \node[above=2pt] at (e) {$\varepsilon$}; \node[left=0pt] at (b) {$ab$}; \node[above=1pt] at (c) {$ac$};
+        \node[left=0pt] at (d) {$ad$}; \node[above left=0pt and -2pt] at (0,0) {$a$};
+        \end{tikzpicture}\par
+        The walk has centre $z = a$ and diameter $\delta = 2$.
+        So the ball has radius $2 - \frac{2}{2} = 1$.}%
+In a tree, a finite set of vertices of diameter $\delta$ has a \emph{centre} $z$:
+the midpoint of a longest path between two of them, which is a vertex or the middle of an edge.
+The largest distance from $x^{-1}$ to the set is the distance from $x^{-1}$ to $z$, plus $\frac{\delta}{2}$.
+So the stacks that survive form a \emph{ball}:
+\begin{claim}
+    Let the walk of $w$ have centre $z$ and diameter $\delta$.
+    Then $w$ acts by
+    \[
+        x \mapsto
+        \begin{cases}
+            \red(xw) & \text{if $x^{-1}$ is at distance at most $k - \frac{\delta}{2}$ from $z$,} \\
+            \text{dead} & \text{otherwise.}
+        \end{cases}
+    \]
+\end{claim}
+If $\delta > 2k$, then $w$ kills all stacks; this is the \emph{zero} of the transition monoid.
+Every other element is given by a triple $(\red(w), z, \delta)$ with $\delta \leqslant 2k$,
+        \marginnote{For $k = 2$, we can count the orbits of these triples by hand:\par\smallskip
+        \begin{tabular}{@{}r@{\;\;}ccccc@{}}
+            $\delta$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+            orbits & $1$ & $2$ & $5$ & $10$ & $20$
+        \end{tabular}\par\smallskip
+        With zero, this makes $39$ orbits.}%
+where $z$ is a vertex if $\delta$ is even, and the middle of an edge if $\delta$ is odd,
+and both $\varepsilon$ and $\red(w)$ are at distance at most $\frac{\delta}{2}$ from $z$.
+Conversely, all such triples occur, and different ones act differently.
+In particular, an element mentions at most $2k$ letters:
+no matter how many letters $w$ has, only the two ends of its walk, the centre and the diameter are remembered.
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Caches}\label{sec:caches}
+A cache has room for $k$ pages.
+When we request a page that is in the cache, this is a \emph{hit} ($\hit$).
+If it is not, this is a \emph{miss} ($\miss$):
+the page is loaded, and if the cache was full, another page is \emph{evicted} for it.
+Letters are requests, and a policy decides whom to evict:
+\begin{definition}
+    A \emph{policy} is a DOFA in which every state $x$ stores a cache $\supp(x)$ of at most $k$ pages;
+            \marginnote{So a policy may keep the pages in some order, and attach bits to them;
+            but it does not remember any page outside the cache.}%
+    the cache is empty at the start, and changes as follows on a request $a$:
+    \begin{itemize}
+        \item hit, $a \in \supp(x)$: it stays the same;
+        \item miss, $a \notin \supp(x)$: it gains $a$, and loses exactly one page if there were already $k$ pages.
+    \end{itemize}
+    Let $\trace(w) \in \{\hit, \miss\}^*$ be the sequence of hits and misses when we start
+    with the empty cache and request the letters of $w$.
+\end{definition}
+\begin{lang}[Traces]
+    For a policy and a regular $R \subseteq \{\hit, \miss\}^*$, take all $w \in \A^*$ with $\trace(w) \in R$.
+    For example, `there is an even number of misses'.
+\end{lang}
+Three policies evict the least recently used page (LRU), the page that was loaded first (FIFO),
+or the most recently used page (MRU).
+Here are LRU and MRU for $k = 2$; an automaton for $R$ reads the trace alongside:
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[state,minimum width=0.9cm] (e) at (0,0) {empty};
+    \node[state] (a) at (2.5,0) {$a$};
+    \node[state,minimum width=1.3cm,minimum height=0.75cm] (ab) at (5.4,0) {$ab$};
+    \draw[move] (-1.1,0) -- (e);
+    \draw[move] (e) -- node[lab,above] {$a$, $\miss$} (a);
+    \draw[move] (a) -- node[lab,above] {$b \,/\, ba$, $\miss$} (ab);
+    \draw[move] (a) to[out=115,in=65,looseness=5] node[lab,above] {$a$, $\hit$} (a);
+    \draw[move] (ab) to[out=115,in=65,looseness=4.5] node[lab,above] {$a$, $\hit$} (ab);
+    \draw[move] (ab) to[out=20,in=-20,looseness=4.5] node[lab,right] {$b \,/\, ba$, $\hit$} (ab);
+    \draw[move,sketch] (ab.-40) to[out=-70,in=-95,looseness=9] node[lab,below right=0pt and -6pt] {LRU: $c \,/\, ca$, $\miss$} (ab.-75);
+    \draw[move,sketchpoint] (ab.-105) to[out=-85,in=-110,looseness=9] node[lab,below left=0pt and -6pt] {MRU: $c \,/\, cb$, $\miss$} (ab.-140);
+\end{tikzpicture}
+\end{pic}
+\noindent The most recently used page is on the left, and $\hit$ or $\miss$ is what happens.
+        \marginnote[-6\baselineskip]{\emph{A usual example.}
+        `There are at most $k$ distinct letters' says that there are at most $k$ misses,
+        i.e.~no page is ever evicted.\par\medskip
+        \emph{For LRU}, a request is a hit iff its page was requested before,
+        with fewer than $k$ distinct pages in between.
+        So $w$ and its reversal have equally many misses!
+        Not so for FIFO: for $k = 2$, $abacb$ has $3$ misses, but $bcaba$ has $4$.}
+
+Let $\cost(w)$ be the number of misses in $\trace(w)$,
+and let $\opt(w)$ be the least number of misses that we could have had on $w$, if we had known the future.
+A policy is \emph{competitive} if $\cost(w) \leqslant C \cdot \opt(w) + C'$ for some constants $C, C'$ and all $w$.
+\Needspace{6\baselineskip}
+\begin{theorem}\label{thm:paging}
+    For every policy, the following are equivalent:
+    \begin{enumerate}[(a)]
+        \item it is competitive;
+        \item it has no careless loops;
+        \item for every regular $R$, the language $\{ w : \trace(w) \in R \}$ is good.
+    \end{enumerate}
+\end{theorem}
+So LRU and FIFO are fine: when a page $e$ is not requested, then every miss brings it closer to eviction,
+and nothing moves it back; so a loop with a miss has to request it.
+But MRU is not, for $k \geqslant 2$.
+        \marginnote{\emph{MRU with $k = 2$}: page $b$ is stuck.\par\smallskip
+        \begin{tikzpicture}[x=0.72cm,y=0.42cm,font=\footnotesize]
+        \foreach \x/\t/\b in {0/a/b,1/c/b,2/a/b,3/c/b,4/a/b} {
+            \draw[sketch,fill=sketchfill] (\x-0.27,-0.5) rectangle (\x+0.27,0.5);
+            \draw[sketch,fill=BrickRed!10] (\x-0.27,-1.5) rectangle (\x+0.27,-0.5);
+            \node at (\x,0) {$\vphantom{b}\t$}; \node[text=sketchpoint] at (\x,-1) {$\b$};
+        }
+        \foreach \x/\r in {0.5/c,1.5/a,2.5/c,3.5/a} \node[inner sep=1pt] at (\x,0.25) {$\vphantom{b}\r$};
+        \foreach \x in {0.5,1.5,2.5,3.5} \draw[->] (\x-0.17,-0.5) -- (\x+0.17,-0.5);
+        \end{tikzpicture}}%
+For $k = 2$, the loop $ab \cdot ca = ab$ is careless, as $ca$ does not name $b$.
+On $ba \cdot ca \cdot ca \cdots$, every request is a miss, although $a$ and $c$ would both fit.
+So some trace language is bad, e.g.~`there is an even number of misses'.
+For this, take
+\[
+    ea \cdot b_1 d_1 a \cdot b_2 d_2 a \cdots b_n d_n a \cdot e.
+\]
+Here, only the last request is a hit.
+But if one $b_i$ is replaced by $e$, then this $e$ and the next $a$ are hits, and the last request becomes a miss.
+So the parity changes, and this language is bad by Lemma~\ref{lem:swap}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:paging}]
+    On hits, the cache does not change.
+    So a loop $x v = x$ has a miss iff it names a stranger.
+    In this case, the cache is always full, as it never shrinks, and it would grow at a miss if it were not full.
+
+    (b) $\Rightarrow$ (c).
+    Take the product with a finite automaton for $R$ that reads the trace.
+    A careless loop of the product is also one of the policy; so there are none.
+    Therefore $\{ w : \trace(w) \in R \}$ is good by Lemma~\ref{lem:careless}.
+
+    (c) $\Rightarrow$ (b).
+    Let $x v = x$ be a careless loop, where $v$ does not name $e \in \supp(x)$.
+    The hits before its first miss do not change the cache;
+    so we may start the loop at the first miss instead, i.e.~let $v$ start with a miss on a stranger.
+    Let $t_0$ be the trace of a word $p$ that leads to $x$, and $t$ the trace of $v$ from $x$.
+    Replace the strangers in $v$ by new ones, $n$ times, to get $v_1, \dots, v_n$ with $x v_i = x$;
+    let $b_i$ be the first letter of $v_i$.
+    Then
+    \[
+        \trace(p v_1 \cdots v_n) = t_0 t^n \in R, \quad\text{for the regular language } R = t_0 t^*.
+    \]
+    Now replace $b_i$ by $e$.
+    Then the trace has the same length, but at the start of $v_i$ there is a hit instead of a miss;
+    so it is not in $R$ any more.
+    So $\{ w : \trace(w) \in R \}$ is bad by Lemma~\ref{lem:swap}.
+
+    (a) $\Rightarrow$ (b).
+    Let $x v = x$ be a careless loop, where $v$ does not name $e \in \supp(x)$.
+            \marginnote[-6\baselineskip]{\emph{Proof idea} for (a) $\Rightarrow$ (b).
+            While $e$ blocks a slot, the other $k$ pages do not all fit:\par\smallskip
+            \begin{tikzpicture}[x=0.62cm,y=0.62cm,font=\footnotesize]
+            \foreach \x/\l/\f in {0/e/BrickRed!10,1/a_1/sketchfill,2/a_2/sketchfill,3/a_3/sketchfill} {
+                \draw[sketch,fill=\f] (\x-0.5,-0.4) rectangle (\x+0.5,0.4);
+                \node at (\x,0) {$\vphantom{b_1}\l$};
+            }
+            \node (b) at (4.6,0) {$a_4$};
+            \draw[->,sketchpoint,thick] (b) to[out=110,in=60] node[above] {request me} (3.1,0.45);
+            \end{tikzpicture}}%
+    Let $K \not\ni e$ be a set of $k$ pages with $\supp(x) \subseteq K \cup \{e\}$.
+    We go round the loop, but keep inside $K$:
+    whenever $v$ has a hit, we request the corresponding page of our cache;
+    whenever it has a miss, we request the page of $K$ that is not in our cache.
+    There is one, since $e$ takes up one of the $k$ places.
+    Then every state is the same as in the loop, up to a permutation that fixes $e$;
+    so we end up in some $x^\pi$, again with a cache inside $K \cup \{e\}$, and we can go on for ever.
+    Every round has a miss, so the cost is unbounded.
+    But all $k$ pages of $K$ would fit into the cache, so $\opt$ stays bounded.
+    So the policy is not competitive.
+
+    (b) $\Rightarrow$ (a).
+    First, let $N$ be so large that among any $N + 1$ states that have $e$ in the cache,
+    two are in the same orbit under the permutations that fix $e$.
+    \emph{A page $e$ that is not requested leaves the cache within $N$ misses}:
+    otherwise, it survives $N$ misses.
+    Among the $N + 1$ states just before each of them and just after the last one,
+    there are two that are $x$ and $x v = x^\pi$, where $\pi$ fixes $e$.
+            \marginnote{$e$ stays, and nobody asks for it:\par\smallskip
+            \begin{tikzpicture}[font=\footnotesize]
+            \node (x0) at (0,0) {$x$}; \node (x1) at (1.5,0) {$x^\pi$}; \node (x2) at (3,0) {$x^{\pi^2}$};
+            \node (x3) at (1.5,-1.1) {$\cdots$};
+            \draw[move] (x0) -- node[lab,above] {$v$} (x1);
+            \draw[move] (x1) -- node[lab,above] {$v^\pi$} (x2);
+            \draw[move] (x2) to[out=-90,in=0] node[lab,below right=-1pt] {$v^{\pi^2}$} (x3);
+            \draw[move] (x3) to[out=180,in=-90] (x0);
+            \end{tikzpicture}}%
+    We may take $\pi^m = 1$ for some $m \geqslant 1$, as only what $\pi$ does on $\supp(x)$ matters.
+    Then
+    \[
+        x \cdot v \, v^\pi \, v^{\pi^2} \cdots v^{\pi^{m-1}} = x^{\pi^m} = x
+    \]
+    is a careless loop: it has a miss, and still does not name $e$.
+    This contradicts (b).
+
+    Now cut $w$ greedily from the left into phases with at most $k$ distinct pages each.
+    A phase together with the first request of the next one has $k + 1$ distinct pages.
+    So even $\opt$ has a miss after the first request of the phase,
+    up to and including the first request of the next.
+    Hence, if there are $l$ phases, then $\opt(w) \geqslant l - 1$.
+
+    On the other hand, the policy has at most $\max(N, k)$ misses in each phase.
+    Indeed, after that many, the cache is full, and every page that is not requested in this phase has left.
+    So the cache consists of $k$ pages of this phase, and these are all there are.
+    Therefore $\cost(w) \leqslant {\max(N, k) \cdot (\opt(w) + 1)}$, and the policy is competitive.
+\end{proof}
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Exactly half}\label{sec:half}
+\begin{lang}[Half]
+    $\Lang{Half}_k$ consists of the nonempty words $w$ whose first letter $a$ fills exactly half of the positions,
+    such that in every prefix, the number of $a$'s and the number of other letters differ by at most $k$.
+\end{lang}
+        \marginnote{\emph{Example.}
+        $abacdaca$ is in $\Lang{Half}_1$; up for $a$, down for the others:\par\smallskip
+        \begin{tikzpicture}[x=0.5cm,y=0.5cm,font=\footnotesize]
+        \draw[gray!50] (0,1) -- (8,1) (0,-1) -- (8,-1);
+        \draw[gray] (0,0) -- (8,0);
+        \draw[sketch,thick] (0,0) -- (1,1) -- (2,0) -- (3,1) -- (4,0) -- (5,-1) -- (6,0) -- (7,-1) -- (8,0);
+        \foreach \x/\l in {1/a,2/b,3/a,4/c,5/d,6/a,7/c,8/a} \node[anchor=base] at (\x-0.5,-1.9) {$\l$};
+        \node[left] at (0,1) {$1$}; \node[left] at (0,-1) {$-1$};
+        \end{tikzpicture}}%
+A state is the first letter $a$, together with the difference $-k \leqslant i \leqslant k$.
+So $a$ is never forgotten, and it is compared with every single letter;
+this looks just like `the first letter occurs again'.
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[state,minimum width=0.55cm] (s) at (5.7,1.35) {};
+    \draw[move] (4.8,1.35) -- (s);
+    \foreach \i/\x/\d/\st in {0/0/-2/state,1/1.9/-1/state,2/3.8/0/final,3/5.7/1/state,4/7.6/2/state}
+        \node[\st] (n\i) at (\x,0) {$a, \d$};
+    \draw[move] (s) -- node[lab,right] {$a$} (n3);
+    \foreach \i/\j in {0/1,1/2,2/3,3/4} {
+        \draw[move] (n\i) to[out=30,in=150] node[lab,above] {$a$} (n\j);
+        \draw[move] (n\j) to[out=-150,in=-30] node[lab,below] {$b$} (n\i);
+    }
+    \node[right] at (8.4,0) {$\Lang{Half}_2$};
+\end{tikzpicture}
+\end{pic}
+\begin{claim}
+    $\Lang{Half}_k$ is good for all $k$.
+\end{claim}
+\begin{proof}
+    Let $v$ name a stranger, but not $a$.
+    Then all letters of $v$ lower $i$, so $v$ is not a loop at $(a, i)$.
+    So there are no careless loops, and $\Lang{Half}_k$ is good by Lemma~\ref{lem:careless}.
+\end{proof}
+We can also see this without Theorem~\ref{thm:exile}.
+        \marginnote{\emph{A relative} (Boyer--Moore majority vote).
+        People come to a chess club one by one; we read their teams.
+        A newcomer who finds somebody from another team waiting leaves with one of them to play;
+        otherwise, they wait.
+        Everyone who waits is from the same team, so a state is a team and a number.
+        `The club is empty at the end,
+        and at most $k$ people wait at any time' is good by Lemma~\ref{lem:careless}, too:
+        a team that is not named leaves one by one, and does not come back.}%
+A long word $w$ keeps $(a, i)$ alive only if about half of its letters are $a$,
+so there can be at most two such $a$.
+It kills all other states $(b, i)$, no matter what else it contains.
+From the initial state, it leads to its own first letter and a difference, or to death.
+So the function of a long $w$ is given by at most three letters and a few bounded numbers.
+The short words have finitely many orbits anyway, and so the transition monoid is orbit-finite.
+
+\begin{claim}
+    `$w \neq \varepsilon$, and its first letter occurs an even number of times' is bad.
+\end{claim}
+\begin{proof}
+    In $c \cdot b_1 \cdots b_n$, replace one $b_i$ by $c$.
+    Then the first letter occurs twice instead of once.
+    So this language is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+The only difference is what strangers do: here, they do nothing at all.
+In $\Lang{Half}_k$, they push the state towards death, and only $a$ can save it.
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Only equalities}\label{sec:meet}
+\begin{lang}[Meeting factors]
+    $\Lang{Meet}_m$ consists of all words $w$ in which any two factors of length $m$ share a letter.
+\end{lang}
+        \marginnote{\emph{Example.}
+        $a\,b_1b_2\,a\,b_3b_4\,a\,b_5b_6\,a$ is in $\Lang{Meet}_3$,
+        since every factor of length $3$ contains $a$.}%
+For $m = 2$, think of a word as a walk on a graph with vertices $\A$, so that factors of length $2$ are edges.
+Any two edges have to meet; so the walk stays inside a star, or a triangle:
+\begin{pic}
+\begin{tikzpicture}[font=\footnotesize]
+    \tikzset{g/.style={draw=sketch,fill=sketchfill,double,double distance=1pt,outer sep=0.9pt,rounded corners=4pt,minimum width=1.15cm,minimum height=0.95cm}}
+    \newcommand{\here}[1]{\fill[sketchpoint] #1 circle (2.2pt);}
+    \newcommand{\vx}[1]{\fill #1 circle (1.4pt);}
+    \node[g,minimum width=0.6cm] (s) at (-0.2,0) {};
+    \draw[move] (-1,0) -- (s);
+    \node[g] (dot) at (1.45,0) {}; \here{(1.45,0)}
+    \node[g] (edge) at (3.5,0) {}; \draw (3.25,-0.15) -- (3.75,0.15); \vx{(3.25,-0.15)} \here{(3.75,0.15)}
+    \node[g] (pe) at (5.7,0) {}; \draw (5.35,0.18) -- (5.7,-0.18) -- (6.05,0.18);
+      \vx{(5.35,0.18)} \vx{(5.7,-0.18)} \here{(6.05,0.18)}
+    \node[g] (tri) at (8.1,0) {}; \draw (7.8,0.18) -- (8.1,-0.22) -- (8.4,0.18) -- cycle;
+      \vx{(8.1,-0.22)} \vx{(8.4,0.18)} \here{(7.8,0.18)}
+    \node[g] (pm) at (5.7,-1.9) {}; \draw (5.35,-1.72) -- (5.7,-2.08) -- (6.05,-1.72);
+      \vx{(5.35,-1.72)} \vx{(6.05,-1.72)} \here{(5.7,-2.08)}
+    \node[g] (sc) at (1.45,-1.9) {};
+      \foreach \a in {90,162,234,306,18} \draw[gray] (1.45,-1.9) -- ++(\a:0.33); \here{(1.45,-1.9)}
+    \node[g] (sl) at (3.5,-3.3) {};
+      \foreach \a in {90,162,234,306,18} \draw[gray] (3.5,-3.3) -- ++(\a:0.33);
+      \vx{(3.5,-3.3)} \fill[sketchpoint] (3.5,-3.3) ++(18:0.33) circle (2.2pt);
+    \draw[move] (s) -- node[lab,above] {any} (dot);
+    \draw[move] (dot) -- node[lab,above] {new} (edge);
+    \draw[move] (edge) -- node[lab,above] {new} (pe);
+    \draw[move] (edge) to[out=120,in=60,looseness=4] node[lab,above] {back} (edge);
+    \draw[move] (pe) to[out=15,in=165] node[lab,above] {round} (tri);
+    \draw[move] (tri) to[out=120,in=60,looseness=4] node[lab,above] {round} (tri);
+    \draw[move] (pe) to[out=-65,in=65] node[lab,right] {back} (pm);
+    \draw[move] (pm) to[out=115,in=-115] node[lab,left] {either end} (pe);
+    \draw[move] (dot) -- node[lab,left] {stay} (sc);
+    \draw[move] (edge) -- node[lab,above left=-2pt] {stay} (sc);
+    \draw[move] (pm) -- node[lab,above,pos=0.55] {stay} (sc);
+    \draw[move] (pm) -- node[lab,below right=-1pt] {new} (sl);
+    \draw[move] (sc) to[out=-35,in=140] node[lab,above right=-2pt,pos=0.6] {any other} (sl);
+    \draw[move] (sl) to[out=175,in=-75] node[lab,below left] {centre} (sc);
+    \draw[move] (sc) to[out=205,in=155,looseness=4] node[lab,left] {stay} (sc);
+    \node at (7.6,-3.3) {$\Lang{Meet}_2$};
+\end{tikzpicture}
+\end{pic}
+\noindent We stand at the red vertex.
+        \marginnote[-6\baselineskip]{\emph{Labels:} where the next letter takes us.
+        \begin{mitems}
+            \item \emph{stay:} the same letter again;
+            \item \emph{back:} where we came from;
+            \item \emph{round:} to the other end of the path, or to another corner of the triangle;
+            \item \emph{new:} a letter that is not in the picture.
+        \end{mitems}}%
+A star only remembers its centre; it has forgotten the grey leaves, and so it may have arbitrarily many.
+
+\paragraph{Positive conditions.}
+Let $R(z, z')$ be a condition on two $m$-tuples of atoms $z = z_1 \cdots z_m$ and $z' = z'_1 \cdots z'_m$.
+We say that $R$ is \emph{positive}
+        \marginnote{E.g.~for $\Lang{Meet}_2$, take
+        \[
+            z_1 = z'_1 \;\lor\; z_1 = z'_2 \;\lor\; z_2 = z'_1 \;\lor\; z_2 = z'_2.
+        \]}%
+if it is built from equations between their coordinates by `and' and `or', without `not'.
+\begin{theorem}\label{thm:positive}
+    Let $R$ be positive.
+    Let $L_R$ consist of all words $w$ such that $R(u, v)$ holds
+    for all factors $u$ and $v$ of $w$ of length $m$, where $u$ starts before $v$.
+    Then $L_R$ is good.
+\end{theorem}
+So $\Lang{Meet}_m$ is good.
+        \marginnote{The same works for conditions on any fixed number of factors.
+        E.g.~for $m = 1$ and three factors,
+        ${z = z'} \lor {z = z''} \lor {z' = z''}$ says that there are at most two distinct letters.}%
+What makes this work: if we add more and more positive conditions, they become stricter only finitely often.
+Take $\Lang{Meet}_2$, and say that we have seen some factors $u$.
+        \marginnote{Here $v_1$ runs to the right, and $v_2$ upwards.
+        For $ab$, the four lines are $v_1 = a$, $v_1 = b$, $v_2 = a$ and $v_2 = b$.
+        After $bc$, only two lines and two points are left; and after $bd$, only the two lines.
+        On the right, every new factor cuts out more lines.}%
+Which factors $v = v_1 v_2$ may still come?
+These are the blue points of the square $\A^2$.
+In the first three squares, the picture stabilises; on the right, it never does:
+\begin{pic}
+\begin{tikzpicture}[x=0.33cm,y=0.33cm,font=\footnotesize]
+    \newcommand{\frm}[1]{\draw[gray!60] (0,0) rectangle (6,6); \node[below] at (3,-0.1) {#1};}
+    \begin{scope}
+        \frm{seen $ab$}
+        \foreach \p in {1,2.6} \draw[sketch,thick] (\p,0) -- (\p,6) (0,\p) -- (6,\p);
+        \foreach \p/\l in {1/a,2.6/b} { \node[above,inner sep=2pt] at (\p,6) {$\vphantom{b}\l$};
+          \node[left,inner sep=2pt] at (0,\p) {$\l$}; }
+    \end{scope}
+    \begin{scope}[xshift=2.75cm]
+        \frm{seen $ab$, $bc$}
+        \draw[sketch,thick] (2.6,0) -- (2.6,6) (0,2.6) -- (6,2.6);
+        \fill[sketch] (1,4.2) circle (1.7pt) (4.2,1) circle (1.7pt);
+        \foreach \p/\l in {1/a,2.6/b,4.2/c} { \node[above,inner sep=2pt] at (\p,6) {$\vphantom{b}\l$};
+          \node[left,inner sep=2pt] at (0,\p) {$\l$}; }
+    \end{scope}
+    \begin{scope}[xshift=5.5cm]
+        \frm{seen $ab$, $bc$, $bd$, \dots}
+        \draw[sketch,thick] (2.6,0) -- (2.6,6) (0,2.6) -- (6,2.6);
+        \node[above,inner sep=2pt] at (2.6,6) {$b$}; \node[left,inner sep=2pt] at (0,2.6) {$b$};
+    \end{scope}
+    \begin{scope}[xshift=8.25cm]
+        \fill[sketchfill] (0,0) rectangle (6,6);
+        \foreach \p in {0.8,1.7,2.6,3.5,4.4,5.3} \draw[white,line width=1.6pt] (\p,0) -- (\p,6) (0,\p) -- (6,\p);
+        \draw[gray!60] (0,0) rectangle (6,6);
+        \node[below,text=sketchpoint] at (3,-0.1) {`no common letter'};
+    \end{scope}
+\end{tikzpicture}
+\end{pic}
+\begin{lemma}[Stabilising]\label{lem:stable}
+    Let $\mathcal F$ be an equivariant orbit-finite family of subsets of $\A^m$,
+    each defined by a positive condition that may mention fixed atoms.
+    Then the family of all intersections of members of $\mathcal F$ is orbit-finite, too.
+\end{lemma}
+\begin{proof}
+    Call the solution set of a system of equations $z_i = z_j$ and $z_i = a$ a \emph{flat}, if it is not empty.
+    Two flats intersect in a flat, or not at all.
+    The dimension of a flat is the number of its coordinates that can be chosen freely;
+    as $\A$ is infinite, a flat that is strictly contained in another one has a smaller dimension.
+    Every member of $\mathcal F$ is a union of at most $r$ flats, for some $r$ that depends only on $\mathcal F$.
+
+    Let $\mathcal G \subseteq \mathcal F$.
+    We grow a tree of flats, whose root is $\A^m$.
+            \marginnote{\begin{tikzpicture}[x=0.95cm,y=0.95cm,font=\footnotesize]
+            \node (r) at (0,0) {$\A^2$};
+            \foreach \x/\n/\l in {-1.65/p/{v_1 = a},-0.55/q/{v_1 = b},0.55/s/{v_2 = a},1.65/t/{v_2 = b}} \node (\n) at (\x,-1) {$\l$};
+            \node (pp) at (-1.65,-2) {$ac$}; \node (ss) at (0.55,-2) {$ca$};
+            \foreach \n in {p,q,s,t} \draw[gray] (r) -- (\n);
+            \draw[gray] (p) -- (pp) (s) -- (ss);
+            \node[right] at (0.9,-0.3) {cut by $ab$}; \node[right] at (0.95,-1.75) {cut by $bc$};
+            \foreach \n in {q,t} \draw[sketch,rounded corners=2pt] (\n.north west) rectangle (\n.south east);
+            \foreach \n in {pp,ss} \draw[sketchpoint] (\n.south west) -- (\n.north east);
+            \end{tikzpicture}\par
+            Then $bd$ kills the points $ac$ and $ca$.
+            The two lines survive as long as only edges at $b$ come.
+            (We left out the points $ab$ and $ba$, which lie on these lines.)}%
+    If a flat $B$ in the tree is contained in all members of $\mathcal G$, then it is a leaf.
+    Otherwise, choose $F \in \mathcal G$ with $B \not\subseteq F$;
+    the children of $B$ are the nonempty intersections of $B$ with the flats of $F$,
+    of which there are at most $r$.
+    They have a smaller dimension than $B$; so the tree has at most $1 + r + \cdots + r^m$ vertices.
+
+    Let $z \in \A^m$ lie in all the $F$ that we have chosen.
+    Then we can go down from the root to a leaf, always staying at flats that contain $z$.
+    So $z$ lies in all members of $\mathcal G$.
+    Therefore $\bigcap \mathcal G$ is already the intersection of the chosen $F$.
+    There are at most $1 + r + \cdots + r^m$ of them, no matter how large $\mathcal G$ is;
+    so all these intersections form finitely many orbits.
+\end{proof}
+\begin{proof}[Proof of Theorem~\ref{thm:positive}]
+    For a word $w$ of length at least $m$, consider
+    \[
+        \begin{aligned}
+            \mathrm{Before}(w) &= \{ z \in \A^m : \text{$R(z, v)$ for all factors $v$ of $w$ of length $m$} \}, \\
+            \mathrm{After}(w) &= \{ z \in \A^m : \text{$R(u, z)$ for all factors $u$ of $w$ of length $m$} \}.
+        \end{aligned}
+    \]
+    By Lemma~\ref{lem:stable}, there are only finitely many orbits of such sets.
+            \marginnote{\emph{A theorem of Erd\H{o}s and Lov\'asz} (1975) says:
+            if any two sets in a family of $m$-element sets meet, and no $m - 1$ points meet them all,
+            then there are at most $m^m$ sets.
+            Its proof grows a tree like ours.}%
+    We claim that the $\sim$-class of $w$ is determined by $\mathrm{Before}(w)$, $\mathrm{After}(w)$,
+    the first $m - 1$ letters of $w$, its last $m - 1$ letters, and whether $w \in L_R$.
+    Indeed, consider $pwq$, and two of its factors of length $m$.
+    \begin{itemize}
+        \item If both are inside $w$, then we know whether $w \in L_R$.
+        \item If only one is inside $w$, then the other one starts in $p$, or ends in $q$.
+        In the first case, it starts before all factors inside $w$, so it has to be in $\mathrm{Before}(w)$;
+        in the second, in $\mathrm{After}(w)$.
+        \item If neither is inside $w$, then they only contain letters of $p$ and $q$,
+        and of the first or last $m - 1$ letters of $w$.
+    \end{itemize}
+    So there are finitely many orbits of classes of words of length at least $m$;
+    and the shorter words have finitely many orbits anyway.
+    Therefore $L_R$ is good.
+\end{proof}
+\begin{claim}
+    `No letter occurs twice in $w$' is bad.
+            \marginnote{This is `any two factors of length $1$ share no letter'.
+            It is not even recognised by a DOFA.}
+\end{claim}
+\begin{proof}
+    In $c \cdot b_1 \cdots b_n$, replace one $b_i$ by $c$.
+    Then $c$ occurs twice.
+    So this language is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{The fewest pieces}\label{sec:pieces}
+Here is a way to make new good languages from old ones.
+\begin{lang}[Fewest pieces]
+    Let $P$ be a language that contains all words of length at most $1$, and all factors of its words.
+    For a word $w$, let $\#_P(w)$ be the least number of words of $P$ into which we can cut $w$.
+    Let $\Lang{EvenPieces}_P$ consist of all $w$ for which $\#_P(w)$ is even.
+\end{lang}
+        \marginnote{\emph{Example.}
+        Let $P$ be `at most $2$ distinct letters'.
+        Then $\#_P = 4$ here:\par\smallskip
+        \begin{tikzpicture}[x=0.42cm,y=0.5cm,font=\footnotesize]
+        \foreach \x/\l in {1/a,2/b,3/a,4/c,5/c,6/d,7/a,8/b,9/b,10/c} \node[anchor=base] at (\x,0) {$\l$};
+        \foreach \p/\q in {0.55/3.45,3.55/6.45,6.55/9.45,9.55/10.45} \draw[sketch,rounded corners=2pt] (\p,-0.35) rectangle (\q,0.7);
+        \end{tikzpicture}\par\smallskip
+        This $P$ is its own reversal, and so is $\Lang{EvenPieces}_P$,
+        although an automaton reads from left to right.}%
+\begin{theorem}\label{thm:pieces}
+    If $P$ is good, then so is $\Lang{EvenPieces}_P$.
+\end{theorem}
+It is optimal to be greedy: go from left to right, and make every piece as long as possible.
+So run the minimal DOFA of $P$;
+when it is about to die, start it again on the current letter, and add one to the number of pieces.
+For `at most $2$ distinct letters', this gives (red: a new piece starts):
+\begin{pic}
+\begin{tikzpicture}[font=\small]
+    \node[final,minimum width=0.55cm] (s) at (0,0) {};
+    \draw[move] (-0.9,0) -- (s);
+    \node[state] (a1) at (2.2,0.75) {$a$, odd};
+    \node[state] (ab1) at (6.2,0.75) {$\{a,b\}$, odd};
+    \node[final] (a0) at (6.2,-0.75) {$a$, even};
+    \node[final] (ab0) at (2.2,-0.75) {$\{a,b\}$, even};
+    \draw[move] (s) -- node[lab,above left=-2pt] {$a$} (a1);
+    \draw[move] (a1) -- node[lab,above] {$b$} (ab1);
+    \draw[move,sketchpoint] (ab1) -- node[lab,right] {$c \,/\, c$} (a0);
+    \draw[move] (a0) -- node[lab,below] {$b$} (ab0);
+    \draw[move,sketchpoint] (ab0) -- node[lab,left] {$c \,/\, c$} (a1);
+    \draw[move] (a1) to[out=115,in=65,looseness=5] node[lab,above] {$a$} (a1);
+    \draw[move] (ab1) to[out=112,in=68,looseness=5] node[lab,above] {$a$, $b$} (ab1);
+    \draw[move] (a0) to[out=-115,in=-65,looseness=5] node[lab,below] {$a$} (a0);
+    \draw[move] (ab0) to[out=-112,in=-68,looseness=5] node[lab,below] {$a$, $b$} (ab0);
+\end{tikzpicture}
+\end{pic}
+\begin{proof}
+    As $P$ contains all factors of its words,
+    its minimal DOFA has at most one state that does not accept, and it is dead.
+            \marginnote{Why greedy is optimal: let some way to cut $w$ have its $i$-th cut at $l_i$.
+            Then by induction, the $i$-th greedy cut is at $l_i$ or later,
+            as $P$ contains all factors of its words.}%
+    The new states are an initial state, which has no loops, and pairs $(x, r)$ of a state $x$ of $P$,
+    not dead, and a parity $r$.
+    We check the condition of Theorem~\ref{thm:exile}; so let $(x, r) u_1 = (x, r)$.
+
+    \emph{If a new piece starts during $u_1$}, then $x$ is the state of $P$ after a suffix of $u_1$.
+    So all friends of $x$ are named by $u_1$; and as $u_1$ is a fresh copy, they are in $S$.
+    Now take a permutation that fixes $S$ and takes $u_1$ to $u$; it fixes $(x, r)$, so $(x, r) u = (x, r)$.
+
+    \emph{If no new piece starts during $u_1$}, then $x u_1 = x$ also holds in the DOFA of $P$.
+    As $P$ is good, the transition monoid of its minimal DOFA is orbit-finite;
+    so $x u u_1 \cdots u_n = x$ for some $n$, by Theorem~\ref{thm:exile}.
+    On the way, it is never dead.
+    So no new piece starts here either, the parity stays the same, and $(x, r) u u_1 \cdots u_n = (x, r)$.
+
+    Therefore $\Lang{EvenPieces}_P$ is good by Theorem~\ref{thm:exile}.
+\end{proof}
+In the bad twin, we never start again:
+\begin{claim}
+    `The number of positions in $w$
+    whose letter is not among the first two distinct letters of $w$ is even' is bad.
+\end{claim}
+\begin{proof}
+    In $ac \cdot b_1 \cdots b_n$, replace one $b_i$ by $c$.
+    Then there are $n - 1$ such positions instead of $n$.
+    So this language is bad by Lemma~\ref{lem:swap}.
+\end{proof}
+
+%==========================================================================
+\Needspace{9\baselineskip}
+\section{Four more}\label{sec:more}
+\begin{lang}[Klin]
+    All words $w = v \, a b b \, u$, where $u \neq \varepsilon$ ends with $a$,
+    and $bu$ has no two equal neighbours;
+    here, $a = b$ is allowed.
+            \marginnote{\emph{Example.}\par\smallskip
+            \begin{tikzpicture}[x=0.42cm,y=1cm,font=\footnotesize]
+            \foreach \x/\l in {1/d,2/d,3/a,4/b,5/b,6/c,7/b,8/d,9/a} \node[anchor=base] at (\x,0) {$\l$};
+            \draw[sketch,rounded corners=2pt] (3.55,-0.12) rectangle (5.45,0.3);
+            \draw[redarc] (3,0.34) to[out=60,in=120,looseness=0.9] (9,0.34);
+            \end{tikzpicture}\par\smallskip
+            From Frank, Milius, Urbat: `Positive Data Languages' (arXiv 2304.12947), Remark 2.10.}%
+    In words: something follows the last double letter of $w$,
+    and the last letter of $w$ also stands immediately before that double letter.
+\end{lang}
+\noindent\emph{Good:} it is enough to know the first letter of $w$, its last two letters,
+and whether there is a double letter;
+if so, also whether the last one is at the start of $w$, whether it is at the end of $w$, and the letter before it.
+From this information for $w$ and for $w'$, we can compute it for $w w'$.
+
+\noindent\emph{Bad twin:} the same for \emph{some} double letter,
+i.e.~all words $w = v \, a b b \, u$, where $u \neq \varepsilon$ ends with $a$.
+In ${c \cdot b_1 dd \, b_2 dd \cdots b_n dd \cdot c}$, replace one $b_i$ by $c$.
+This twin consists of all $w^\sigma$ with $w$ in the first language and $\sigma : \A \to \A$.
+So if we close a good language under merging letters, the result need not even be recognised by a DOFA:
+after $b_1 dd \, b_2 dd \cdots b_n dd$, it would have to remember all $b_i$.
+
+\begin{lang}[No one dominates]
+    Let $k \geqslant 1$.
+    For a letter $a$ and a word $u$, let $\mathrm{lead}_a(u)$ be the number of $a$'s in $u$,
+    minus the number of all other letters in $u$.
+    Take all words $w$ such that $\mathrm{lead}_a(u) \leqslant k$ for all factors $u$ of $w$ and all letters $a$.
+\end{lang}
+\noindent\emph{Good:}
+        \marginnote{For $k = 1$, this just says that no two neighbours are equal.\par\smallskip
+        For $k = 2$, infinitely many words are not allowed although all their proper factors are:
+        $aaa$, $aabaa$, $aabacaa$, $aabacadaa$, \dots}%
+for each letter $a$, remember the largest $\mathrm{lead}_a(u)$ over all suffixes $u$ of what we
+have read, if it is positive.
+Only boundedly many letters have such a number:
+if $a_1, \dots, a_j$ do, on suffixes $v_1$, $v_2 v_1$, \dots, $v_j \cdots v_1$,
+then by induction $a_i$ leads by at least $2^{i-1}$ in $v_i$;
+so $2^{j-1} \leqslant k$.
+When we read any other letter, the number of $a$ goes down.
+So a loop has to name every friend, and this language is good by Lemma~\ref{lem:careless}.
+
+\noindent\emph{Bad twin:} only ask this of the first letter $a$ of $w$.
+In ${c \cdot b_1^{k+1} \cdots b_n^{k+1}}$, replace one $b_i$ by $c$.
+
+\begin{lang}[The same from both ends]
+    Let $\first_k(w)$ be the list of the first $k$ distinct letters of $w$, in the order of their first occurrence;
+    if there are fewer than $k$, it lists all of them.
+    Take all words $w$ with $\first_k(w) = \first_k(\text{reversal of $w$})$.
+\end{lang}
+\noindent\emph{Good:}
+        \marginnote{For $k = 1$, this is `the first letter equals the last', together with $\varepsilon$.}%
+we can compute $\first_k(w w')$ from $\first_k(w)$ and $\first_k(w')$.
+So $w \mapsto (\first_k(w), \first_k(\text{reversal of $w$}))$ is a homomorphism to an orbit-finite monoid.
+
+\noindent\emph{Bad twin:} $w$ has at least two distinct letters,
+and the last occurrence of the first of them is after the last occurrence of the second.
+In ${cd \cdot b_1 \cdots b_n}$, replace one $b_i$ by $c$.
+
+\begin{lang}[Stutters]
+    Let $D(w)$ be the word that is left when we only keep those letters of $w$
+    that are equal to their left neighbour.
+            \marginnote{\emph{Example.}
+            If $w = b a \textcolor{sketchpoint}{a} c a \textcolor{sketchpoint}{a} c$, then
+            \[
+                D(w) = aa, \quad D^2(w) = a, \quad D^3(w) = \varepsilon.
+            \]}%
+    Take all $w$ with $D^k(w) = \varepsilon$.
+\end{lang}
+\noindent\emph{Good:} if a homomorphism $h$ to an orbit-finite monoid recognises $L$,
+then $D^{-1}(L)$ is good, too.
+Namely, $D(w w') = D(w) \, D(w')$,
+with one more letter $a$ in between if $w$ ends with $a$ and $w'$ starts with $a$.
+So it is enough to know the first letter of $w$, its last letter, and $h(D(w))$.
+Start with $L = \{ \varepsilon \}$, and do this $k$ times.
+
+\noindent\emph{Bad twin:} compare with the first letter instead,
+i.e.~take all $w \neq \varepsilon$ whose first letter does not occur again.
+In $c \cdot b_1 \cdots b_n$, replace one $b_i$ by $c$.
+
+\end{document}

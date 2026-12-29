@@ -32,6 +32,7 @@ The open questions are the last margin note of [../v5/MT26.tex](../v5/MT26.tex),
   a shorter version of the whole proof (`MT26-s4-simplified`: no strong objects or rebasing; germs and tags instead of † and Factorisation; since 2026-12-24 with exiles instead of traps and leaks),
   and a variant of that one where the induction only counts images (`MT26-s4-images`; since 2026-12-22 with exiles too). `MT26-s4` and the old `MT26-s4-simplified-traps.pdf` also give Q1. Start at README.md.
 - `from-scratch/` (2026-12-29, at the user's request): a new 14-page write-up of "orbit-finite iff no exile", with a shorter proof by a counterexample of smallest dimension. Checked by Claude only. Start at README.md.
+- `good-languages/` (2026-12-29, the user's question): a 16-page zoo of DOFA languages that orbit-finite monoids recognise, each with a similar one that none recognises: arcs, cancellation, caches (competitive iff all trace languages are good), meeting factors, fewest pieces, and more. With automata, pictures, proofs and checks. Checked by Claude only. Start at README.md.
 - `omega-stable/` (2026-12-21): MT26 over omega-categorical omega-stable atoms, as a proof sketch with tests over bit-vector atoms.
 
 ## Older material
