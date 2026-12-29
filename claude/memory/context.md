@@ -4,9 +4,9 @@ State, conventions and open items only. No history: git log has it, and `../v5/R
 
 ## Where things are
 
-- **Branch `jingjie/mt26-rewrite`** (the user's; the local checkout): `original/` (the source, never edited), `claude/v5/MT26.tex` and `MT26.pdf` (the notes), `claude/README.md` (a short pointer to this branch), `claude/memory/PLAN.md` (the user's own list), and the step-by-step calculator HTML. Nothing else of Claude's goes there.
+- **Branch `jingjie/mt26-rewrite`** (the user's; the local checkout): `original/` (the source, never edited), `claude/v5/MT26.tex` and `MT26.pdf` (the notes), `claude/README.md` (a short pointer to this branch), and the step-by-step calculator HTML. Nothing else of Claude's goes there.
 - **Branch `claude/mt26-rewrite`** (this one): everything Claude wrote. `experiment/` (start at its README.md), `memory/` (this file and `tools/`), `v5/README.md`. To work on it from the user's checkout, use `git worktree add <scratch path> claude/mt26-rewrite`, or `git show claude/mt26-rewrite:<path>`.
-- **Branch `main`**: MT26.tex, MT26.pdf and .gitignore at the root, copied from claude/v5/, and the calculator as index.html. Since 2026-12-29 also claude-rewrite.tex/pdf (= Exiles.tex/pdf from experiment/from-scratch/). The zoo (experiment/good-languages/) stays off main, at the user's word. Never check it out locally, as that would delete claude/ and original/. Add plain commits on top with git mktree / commit-tree.
+- **Branch `main`**: MT26.tex, MT26.pdf and .gitignore at the root, copied from claude/v5/, and the calculator as index.html. Since 2026-12-29 also claude-rewrite.tex/pdf (= Exiles.tex/pdf from experiment/from-scratch/) and a README.md, whose table compares of-generated-monoids, MT26 and claude-rewrite. The zoo (experiment/good-languages/) stays off main, at the user's word. Never check it out locally, as that would delete claude/ and original/. Add plain commits on top with git mktree / commit-tree.
 - **Older material** (v1–v4, the v2 review, proof-check.md, restructuring.md, quotient-alternatives/, …): `git show 7a1ed03:claude/<path>`.
 - Remote origin is public (github.com/Pyxidatol-C/Nominal-Semigroupoids). Commit or push only when the user asks.
 
@@ -44,7 +44,6 @@ State, conventions and open items only. No history: git log has it, and `../v5/R
 
 ## Open items (the user's call)
 
-- `PLAN.md` (the user's): a README comparing with Bojańczyk's of-generated-monoids repository (their view: only §4, really Claim 11 and to a lesser extent Claim 12, is new); a v6 with tracked changes against the last commit not co-authored by Claude; on main, rename the files to something like "Monoids-2627". Not started.
 - Four optional changes to §4.1, none applied. Source: `git show 7a1ed03:claude/quotient-alternatives/3-streamline.md` and report 1 §2. Verdict of that study: keep X/Z.
   1. The hard case of Claim 11 by e = f^π f, a trap on X_0 witnessed by the generic copy x^π. FL (d) then becomes unused.
   2. Claim 12's body as one three-case formula.
