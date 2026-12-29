@@ -549,8 +549,9 @@ This set is equivariant and orbit-finite.
     $\gen{\Delta_0}$ is still orbit-infinite.
 \end{claim}
 \begin{proof}
-    For every $m$, there is some $w \in \gen{\Sigma}$ of length $(m + 1) N$ whose image has size $(r, d)$.
-    Cut it into pieces $u_0, \dots, u_m$ of length $N$:
+    By the choice of $N$, for every $n \geqslant N$ there is some $w \in \gen{\Sigma}$ of length $n$
+    whose image has size $(r, d)$.
+    For any $m$, take such a $w$ of length $n = (m + 1) N$, and cut it into pieces $u_0, \dots, u_m$ of length $N$:
     \[
         \begin{tikzpicture}[font=\footnotesize,>=stealth,text=black,x=0.97cm,y=1cm,baseline=(current bounding box.center)]
         \node (A) at (0,0) {$X_0$};
@@ -608,22 +609,34 @@ such that $\gen{\Delta}$ is orbit-infinite.
     Both objects have size at most $(r, d)$, as $u$ and $v$ have length $N$;
     and at least $(r, d)$ by Claim~\ref{cl:size}, as $\im(u v)$ is the image of $\im(u)$ under $v$,
     and a subset of $\im(v)$.
-    So all three have size $(r, d)$, and the second part holds for $g \in \Delta_0$ by Claim~\ref{cl:size}~(c).
+    So all three have size $(r, d)$, and the second part holds for $g \in \Delta_0$ by Claim~\ref{cl:size}(c).
     Hence it also holds for every composite $g = g_1 \cdots g_n$, if $T \ind g_i$ for all $i$.
     Any other $T \ind g$ can be taken to such a set by a permutation that fixes $\supp(g)$.
     So it holds for all $T \ind g$.
 
     (b) \emph{$\gen{\Delta}$ has no exile.}
     Suppose that some $I \xrightarrow{g} I$ in $\gen{\Delta}$ were to exile $x$ over $S$.
-    Let $Y$ be the object of $\gen{\Sigma}$ with $I \subseteq Y$; so $S \supseteq \supp(I) \supseteq \supp(Y)$.
-    As objects are disjoint,
-    the morphisms of which $g$ is composed are restrictions of composable morphisms of $\gen{\Sigma}$;
-    so $g$ is the restriction of some $Y \xrightarrow{f} Y$ in $\gen{\Sigma}$.
-    Independent copies of $f$ over $S$ restrict to independent copies of $g$.
+    Write $g = g_1 \cdots g_n$, where all $g_i$ are in $\Delta$, and hence restrictions of some $v_i$ in $\gen{\Sigma}$:
+    \[
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,text=black,x=1cm,y=1cm,baseline=(current bounding box.center)]
+        \foreach \x/\n/\l in {0/A/{Y = Y_0},2.4/B/{Y_1},4.6/C/{Y_2},8.6/E/{Y_n = Y}} \node (\n) at (\x,0) {$\l$};
+        \foreach \x/\n/\l in {0/a/{I = I_0},2.4/b/{I_1},4.6/c/{I_2},8.6/e/{I_n = I}} \node[sketchpoint] (\n) at (\x,-1.05) {$\l$};
+        \node (D) at (6.5,0) {$\cdots$}; \node[sketchpoint] (d) at (6.5,-1.05) {$\cdots$};
+        \foreach \u/\v/\l in {A/B/1,B/C/2,C/D/3,D/E/n} \draw[->] (\u) -- node[above] {$v_{\l}$} (\v);
+        \foreach \u/\v/\l in {a/b/1,b/c/2,c/d/3,d/e/n} \draw[->,sketchpoint,thick] (\u) -- node[below] {$g_{\l}$} (\v);
+        \foreach \x in {0,2.4,4.6,8.6} \node[rotate=90] at (\x,-0.53) {$\subseteq$};
+        \end{tikzpicture}
+    \]
+    The $v_i$ do compose: the codomain of $v_i$ and the domain of $v_{i+1}$ both contain $I_i$,
+    and objects are disjoint, so they are the same object $Y_i$.
+    Likewise, $Y_0$ and $Y_n$ both contain $I$, so they are the same object $Y$.
+    So $g$ is the restriction of $f = v_1 \cdots v_n : Y \to Y$.
+    As $I$ determines $Y$, we have $S \supseteq \supp(I) \supseteq \supp(Y)$;
+    so independent copies of $f$ over $S$ restrict to independent copies of $g$.
     So $f$ would exile $x$ over $S$, although $\gen{\Sigma}$ has no exile.
 
     \emph{$1 \leqslant r \leqslant \dim(\Sigma)$.}
-    The second part is clear, by Claim~\ref{cl:size}~(a).
+    The second part is clear, by Claim~\ref{cl:size}(a).
     If $r$ were $0$, then every point of $X$ would be supported by $\supp(X)$,
     and hence every $X \to Y$ in $\gen{\Delta}$ by $\supp(X) \cup \supp(Y)$; so $\gen{\Delta}$ would be orbit-finite.
 
@@ -633,7 +646,7 @@ such that $\gen{\Delta}$ is orbit-infinite.
         \cdots X^\pi \xrightarrow{g^\pi} Y^\pi \to \cdots \to X^\tau \xrightarrow{g^\tau} Y^\tau \cdots
     \]
     of generators in $\Delta$, which uses $\Orbit(g)$ twice.
-    There is a morphism $X^\pi \to X^\tau$, and hence also some $X^\tau \to X^\pi$, by Lemma~\ref{lem:ladder}~(a),
+    There is a morphism $X^\pi \to X^\tau$, and hence also some $X^\tau \to X^\pi$, by Lemma~\ref{lem:ladder}(a),
     applied to the preorder ``there is a morphism $X \to Y$'' on objects.
     So we get $Y^\pi \to X^\tau \to X^\pi$, and thus a way back $Y \to X$ after all.
 
@@ -662,7 +675,7 @@ It does not matter which such $T$ we take, as they are all related by permutatio
 \end{claim}
 \begin{proof}
     The first part is clear; for transitivity, take $T$ independent from all three morphisms.
-    Below, $T$ is always independent from all morphisms involved, and we use Lemma~\ref{lem:lose}~(a).
+    Below, $T$ is always independent from all morphisms involved, and we use Lemma~\ref{lem:lose}(a).
 
     (a) If $x \in X_T$, then $x f = x f' \in Y_T$, and hence $x f g = x f' g'$.
 
@@ -749,16 +762,16 @@ Going back and forth, we get the same for all morphisms:
             Both round trips lead back to where they started.}%
 
     \emph{The way back.}
-    There is some $g_0 : Z \to X$, by Lemma~\ref{lem:lose}~(c).
+    There is some $g_0 : Z \to X$, by Lemma~\ref{lem:lose}(c).
     Let $g = g_0 (h g_0)^{d! - 1} : Z \to X$.
-    By Claim~\ref{cl:almost}~(a) and~(c),
+    By Claim~\ref{cl:almost}(a) and~(c),
     \[
         h g = (h g_0)^{d!} \equiv \id_X \quad\text{and}\quad g h' \equiv g h = (g_0 h)^{d!} \equiv \id_Z.
     \]
     Now let $T \ind (X, Z)$.
     We may assume that $T \ind g$.
     Otherwise, take some $\pi$ that fixes $\supp(X) \cup \supp(Z)$, and moves $\supp(g)$ away from $T$;
-    then $g^\pi \equiv g$ by Claim~\ref{cl:almost}~(b), so $g^\pi$ does the same job.
+    then $g^\pi \equiv g$ by Claim~\ref{cl:almost}(b), so $g^\pi$ does the same job.
 
     \emph{The two round trips.}
     Let $x \in X_T$, and let $z = x h$.
@@ -810,10 +823,10 @@ We now collapse all of them.
     (a) Otherwise, as $\dim(X) = r$, we would have $x \in X_T$ for some $T \ind (X, Z)$,
     and $x$ would be settled by Lemma~\ref{lem:almost-equal}.
 
-    (b) If $h \equiv h' : Y \to Z$, then $f h \equiv f h'$ by Claim~\ref{cl:almost}~(a), and so $x f h = x f h'$.
+    (b) If $h \equiv h' : Y \to Z$, then $f h \equiv f h'$ by Claim~\ref{cl:almost}(a), and so $x f h = x f h'$.
 
     (c) Let $\pi$ fix $\supp(X) \cup \supp(Z)$.
-    If $x$ is settled for $Z$, then so is $x^\pi$; and $h^\pi \equiv h$ by Claim~\ref{cl:almost}~(b).
+    If $x$ is settled for $Z$, then so is $x^\pi$; and $h^\pi \equiv h$ by Claim~\ref{cl:almost}(b).
     So $(x h)^\pi = x^\pi h^\pi = x^\pi h$.
     That is, $\pi$ fixes the restriction of $h$ to the settled points.
 \end{proof}
@@ -845,7 +858,7 @@ Given $X \xrightarrow{f} Y \to Z$, let $X/Z \xrightarrow{f / Z} Y/Z$ send $\bot_
         x f & \text{if not.}
     \end{cases}
 \]
-By Claim~\ref{cl:settled}~(b), we have $(f/Z) (g/Z) = (fg)/Z$ for all $X \xrightarrow{f} Y \xrightarrow{g} Y' \to Z$.
+By Claim~\ref{cl:settled}(b), we have $(f/Z) (g/Z) = (fg)/Z$ for all $X \xrightarrow{f} Y \xrightarrow{g} Y' \to Z$.
 Let
 \[
     \Delta' = \{ X/Z \xrightarrow{f/Z} Y/Z : \text{$(X \xrightarrow{f} Y) \in \Delta$, and there is some $Y \to Z$} \}.
@@ -859,7 +872,7 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
     $\dim(\Delta') < r$.
 \end{claim}
 \begin{proof}
-    By Claim~\ref{cl:settled}~(a), the points of $X/Z$ have fewer than $r$ atoms outside $\supp(X/Z)$;
+    By Claim~\ref{cl:settled}(a), the points of $X/Z$ have fewer than $r$ atoms outside $\supp(X/Z)$;
     this includes $\bot_{X/Z}$, which has none, as $r \geqslant 1$.
 \end{proof}
 
@@ -915,16 +928,16 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
         D_i = \{ x \in X_0 : \text{$x f_1 \cdots f_i$ is settled for $Z$} \}, \\
         h_i = (f_1 \cdots f_i) / Z \in \gen{\Delta'}.
     \end{gather*}
-    By Claim~\ref{cl:settled}~(b), $D_0 \subseteq D_1 \subseteq \cdots \subseteq D_n$.
+    By Claim~\ref{cl:settled}(b), $D_0 \subseteq D_1 \subseteq \cdots \subseteq D_n$.
     We first show that $D_{i-1} \neq D_i$ for fewer than $k$ indices $i$.
     The points of $X_0 / Z$ that $h_i$ sends to the collapsed point are those of $D_i \smallsetminus D_0$,
     and $\bot_{X_0/Z}$ itself.
     As $\gen{\Delta'}$ has only $k$ orbits, these sets lie in at most $k$ orbits;
-    so by Lemma~\ref{lem:ladder}~(b), applied to $\subseteq$, fewer than $k$ of the inclusions between them are strict.
+    so by Lemma~\ref{lem:ladder}(b), applied to $\subseteq$, fewer than $k$ of the inclusions between them are strict.
 
     Now we can describe $f_1 \cdots f_n : X_0 \to Z$, part by part.
     \begin{itemize}
-        \item On $D_0$, it is supported by $\supp(X_0) \cup \supp(Z)$, by Claim~\ref{cl:settled}~(c).
+        \item On $D_0$, it is supported by $\supp(X_0) \cup \supp(Z)$, by Claim~\ref{cl:settled}(c).
         \item On $D_i \smallsetminus D_{i-1}$, it acts as $h_{i-1}$, then as $f_i$,
         and then as $f_{i+1} \cdots f_n$ on the settled points of $X_i$,
         which is supported by $\supp(X_i) \cup \supp(Z)$, for the same reason.
@@ -939,20 +952,25 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
 
 \begin{proof}[Proof of Theorem~\ref{thm:main}]
     One half is Lemma~\ref{lem:exile-infinite}.
-            \marginnote{\begin{tikzpicture}[font=\footnotesize,>=stealth]
-            \node (S) at (0,0) {$\Sigma$}; \node (D) at (0,-1.35) {$\Delta$}; \node (E) at (0,-3.5) {$\Delta'$};
+            \marginnote[-3\baselineskip]{\begin{tikzpicture}[font=\footnotesize,>=stealth]
+            \node (S) at (0,0) {$\Sigma$}; \node (D) at (0,-3.05) {$\Delta$}; \node (E) at (0,-7.05) {$\Delta'$};
             \draw[->,sketch,thick] (S) -- (D); \draw[->,sketch,thick] (D) -- (E);
             \node[right] at (0.2,0) {smallest counterexample};
-            \node[right,gray] at (0.2,-0.67) {Claim~\ref{cl:delta-zero}, Lemma~\ref{lem:lose}};
-            \node[right] at (0.2,-1.35) {counterexample, dim $r$};
-            \node[right,align=left,gray] at (0.2,-2.42) {rigid: \ref{cl:almost}, \ref{lem:almost-id}, \ref{lem:almost-equal}, \ref{cl:settled}\\
-                dimension: \ref{cl:q-dim}\\ no exile: \ref{cl:q-exile};\; infinite: \ref{cl:q-infinite}};
-            \node[right] at (0.2,-3.5) {smaller one, dim $< r$};
-            \draw[->,sketchpoint,thick] (E.west) to[out=160,in=200] node[fill=white,inner sep=1pt] {\Large$\times$} (S.west);
+            \node[right,align=left,gray] at (0.2,-1.52) {\emph{cut long paths, keep few pieces}\\
+                all of size $(r, d)$: Lem.~\ref{lem:lose}(a)\\ orbit-infinite: Cl.~\ref{cl:delta-zero}\\
+                no exile: Lem.~\ref{lem:lose}(b)\\ ways back: Lem.~\ref{lem:lose}(c)};
+            \node[right] at (0.2,-3.05) {counterexample, dim $r$};
+            \node[right,align=left,gray] at (0.2,-5.05) {\emph{almost equal maps agree on $X_T$}\\
+                $f \equiv \id$: Lem.~\ref{lem:almost-id}, as no exile\\
+                $h \equiv h'$: Lem.~\ref{lem:almost-equal}, by ways back\\[4pt]
+                \emph{collapse all settled points}\\
+                dim $< r$: Cl.~\ref{cl:q-dim}\\ no exile: Cl.~\ref{cl:q-exile}\\ orbit-infinite: Cl.~\ref{cl:q-infinite}};
+            \node[right] at (0.2,-7.05) {smaller counterexample};
+            \draw[->,sketchpoint,thick] (E.west) .. controls (-0.83,-6.1) and (-0.83,-1.1) .. node[fill=white,inner sep=1pt] {\Large$\times$} (S.west);
             \end{tikzpicture}}%
     For the other, suppose that there were a counterexample, and let $\Sigma$ be one of the smallest dimension.
     Then $\Delta'$ would be a counterexample, too, by Claims~\ref{cl:q-exile} and~\ref{cl:q-infinite};
-    but $\dim(\Delta') < r \leqslant \dim(\Sigma)$, by Claim~\ref{cl:q-dim} and Lemma~\ref{lem:lose}~(b).
+    but $\dim(\Delta') < r \leqslant \dim(\Sigma)$, by Claim~\ref{cl:q-dim} and Lemma~\ref{lem:lose}(b).
     This is impossible, so there is none.
 \end{proof}
 
