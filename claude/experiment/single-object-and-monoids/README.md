@@ -28,7 +28,7 @@ Everything here was checked only by Claude's own workflows, not by the user.
 - (b): it is cyclic only by the current proof; is there a way around it? This was open; see round 4.
 
 **Round 2: stopped before any results**, and overtaken by rounds 3 and 4.
-- Its workflow, `round2/workflow-briefs.js`, is kept only on the user's machine, not in git. It had four tracks:
+- Its workflow (the script is not kept) had four tracks:
   - two example designs in find-out mode, salvage and automaton, plus a judge;
   - (b) attacked directly: (b1) and (b2) without Theorem 7, for Γ′ from a monoid;
   - (b) by restructuring §7: the union of images I (no category needed if μ(I) < μ(X)), gluing, local monoids, measures;
