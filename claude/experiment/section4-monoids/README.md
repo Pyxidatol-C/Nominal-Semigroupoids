@@ -11,6 +11,52 @@ The user asked: fold §4.2 into §4.1, work with monoids again there, and show a
   Used for Claim 18 (x falls into #_{->Z} X and never leaves) and for "every leak yields a trap" (the lost atom never returns).
   The user agreed to the leak remark and to dropping the open question "trapless & leakless iff trapless?". Traps and leaks both stay in the main line.
 
+## `MT26-s4-F.tex` / `.pdf` (2026-12-26, at the user's request)
+
+Started as a copy of MT26-s4-simplified (left untouched). Reordered on 2026-12-29 at the user's request; 24 pages. Checked by Claude only.
+`MT26-s4-F-before-reorder.tex` / `.pdf` is the version just before the reordering. `MT26-s4-F-offers.md` lists what the reviews suggested but Claude did not apply (25 items, with LaTeX; they keep their first numbers, up to 35).
+
+**Definitions** (all the user's choices, 2026-12-26 to 2026-12-29).
+
+- **Independent copies.** For O = Orbit_A(y): #_x^n O is defined as the set of (y_1,...,y_n) in O^n with y_i \ind_A (x, y_1,...,y_{i-1}) for all i.
+  E.g. #_{}^n A = A^(n). The user's notation (2026-12-29); that it equals #_x(O^n), the supp(x)-generic points of O^n, is a fact (a short lemma in Appendix A.4), not the definition.
+- **Def 4 (exile).** Independent copies f_1, f_2, ... of f: (f_1,...,f_n) in #_{x,f}^n Orbit_A(f).
+  (x, A) is an *exile* of f if x f_1 = x, but x f f_1...f_n != x for all n >= 0. There is no "returns" any more: a category *has no exiles* where it was "returning".
+- **Weakly reversible:** if there is some X -> Y, there is also some Y -> X. (Was the other half of "semi-canonical" in earlier versions.)
+- **Semi-canonical:** every endomorphism X -> X fixes all points of #_B X for some finite B.
+- **Theorem 5 (dichotomy).** Either some endomorphism has an exile, and <Sigma> is orbit-infinite; or <Sigma> is orbit-finite, and Sigma^{<=n} = Sigma^{<=n+1} for some n.
+  Here Sigma^{<=n} is the set of identities and composites of at most n generators; Claude's reading of the user's "<Sigma>^n <= <Sigma>^{n+1}". Decidability is in the margin.
+- #^{->Z} X instead of #_{->Z} X; x \ind_A y for independence.
+
+**Order.**
+
+1. Notation. 2. Exiles: Theorem 5, Lemma 6 (an exile makes <Sigma> orbit-infinite), Lemma 7 (two quick tests), Claim 8 (k steps are enough), Transfer Lemma. 3. The induction, with a call graph.
+4. Warm-up: one object, no dimension drops, every f semi-canonical (Lemma 9, Claims 10, 11, Lemma 12). 5. Dropping the dimension: from monoids to categories (Claims 13, 14, Lemma 15).
+6. Top generators: semi-canonical by tags, weakly reversible by leaving out the generators without a way back (Def 16 to Lemma 22). 7. Back to the quotient (Claims 23-26, Lemma 27, proof of Theorem 5).
+Appendix A: preliminaries on orbits, generic points, the Morley's, independence.
+
+**Later on 2026-12-29** the user had suggestions 1, 2, 4 and 5 of the offers applied, asked for the notation for independent copies and for a Venn diagram at Claim 8,
+and had the reordering's new Claim 12 dropped ("in a top monoid with no exiles, every f acts equivariantly on the generic points": a simple version of the old dagger functor for monoids).
+So the warm-up supposes again that every f is semi-canonical, and the two claims on top morphisms (17, 18) are back in section 6, in front of the germs. All numbers from 9 on changed.
+Lemma 9 (semi-canonical and no exile => canonical) is stated for one f, and used in sections 4 and 7. Claim 8 and Lemma 21 have diagrams.
+Then, also at their word, the shorter **Transfer Lemma** (suggestion 34), without a map and without \bot: if for all pi_1,...,pi_n in Aut_A
+x f^{pi_1}...f^{pi_n} = x iff x' f'^{pi_1}...f'^{pi_n} = x', then (x, A) is an exile of f iff (x', A) is one of f'. Its four uses are Claims 10, 13, 25 and Lemma 20(b).
+Claim 23(c) (#^{->Z} X and x -> x^{X->Z} are equivariant in X and Z) is now a sentence before the claim. And #_x^n O instead of #_x(O^n), the user's preference.
+
+**Reviews (2026-12-29).** Three rounds, each correctness, then style and simplification, then structure; 3-6 new Claude readers per step, and judges who filtered their findings.
+No false statement and no broken proof in any round. Fixed: about ten small points in the first round (a citation, a convention, one wrong margin note), one inaccuracy in each of the other two.
+The structure readers of the third round checked the notes against each of the user's wishes and found them all met.
+After the third correctness review only wording changed: a citation and a reason added, repetitions removed, labels in one figure.
+After the later changes: five more readers (all changes; sections 3-7 without Claim 12; suggestion 34), no mathematical error, a few wording and layout points fixed.
+After the Transfer Lemma went in: three more (proofs, computer, first-time reader), no mathematical error; small points fixed. By computer (script not kept): Claim 10 on 110,793 random cases,
+restrictions with a tag on 77,738, no failures; and the hypothesis is really needed for composites of length 2 and 3. Claim 25 and Lemma 20(b) were only read.
+Not covered: objects of dimension 3 or more by computation; the appendix and the numerical bounds were checked by hand only (except the bound of section 4).
+
+Tests kept here: `runs-test.py SEED N` compares Def 4 with the older definition by a map F on A-orbits of X x X, and checks (**), Lemma 7, its last example, Claim 8,
+and that (x, A) can be shrunk to (x, A & supp(f)) (seed 1 with N = 100, seeds 2-3 with N = 300: about 21,600 cases with x f_1 = x but x f != x, no failures).
+`pairs-test.py SEED N` compares the definition by F with the one in MT26-s4-simplified.
+The reviewers' own scripts (not kept; no failures; run before these later changes, so with the old Claim 12 and the old numbers) covered: Theorem 5 on 1,304 random monoids; Claim 12, the Transfer Lemma, germs and tags, Ways back, Gamma', Claim 24, exit sets, and the examples of section 7.
+
 ## `MT26-s4-simplified.tex` / `.pdf` (2026-12-22, at the user's request)
 
 A separate, shorter version of the whole proof (30 -> 24 pages), built around one notion: *exiles*.

@@ -1,0 +1,2171 @@
+\documentclass[justified,nobib]{tufte-handout}
+
+\usepackage[dvipsnames]{xcolor}
+\RequirePackage[T1]{fontenc}
+\usepackage{mathpazo}
+\linespread{1.15}
+
+\setcounter{secnumdepth}{2}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage[shortlabels]{enumitem}
+\renewcommand{\labelitemi}{\textbf{--}}
+\usepackage{tikz-cd}
+\usetikzlibrary{positioning,decorations.pathreplacing,decorations.pathmorphing,decorations.text}
+% \needspace{h}: start a new page unless h is left on this one;
+% used before some sections, and to keep a line with the list or lemma that it introduces
+\usepackage{needspace}
+
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Orbit}{\operatorname{Orbit}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\sizeOf}[1]{\left\vert #1 \right\vert}
+\newcommand{\gen}[1]{\langle #1 \rangle}
+% generic points avoiding #1
+\newcommand{\Gen}[1]{\#_{#1}}
+% points that every morphism to #1 sends to the same generic point of #1
+\newcommand{\GenTo}[1]{\#^{\to #1}}
+% independence over A: x \ind_A y
+\def\indsymbol#1#2{\setbox0=\hbox{$#1x$}\kern\wd0\hbox to 0pt{\hss$#1\mid$\hss}%
+    \lower.9\ht0\hbox to 0pt{\hss$#1\smile$\hss}\kern\wd0}
+\newcommand{\ind}{\mathrel{\mathpalette\indsymbol{}}}
+\newcommand{\Stop}{\Sigma_{\mathrm{top}}}
+\newcommand{\Slow}{\Sigma_{\mathrm{low}}}
+\newcommand{\Stil}{\widetilde{\Sigma}}
+% names of specific example maps
+\newcommand{\del}{\operatorname{del}}
+\newcommand{\const}{\operatorname{const}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{plainlemma}{Lemma}
+\newtheorem*{indlemma}{Independent Pairs Lemma}
+\newtheorem*{translemma}{Transfer Lemma}
+
+\let\oldproof\proof
+\renewcommand{\proof}{\color{Gray}\oldproof}
+
+% margin notes: unnumbered examples and sketches
+\setmarginnotefont{\color{MidnightBlue}\footnotesize}
+\setlength{\marginparpush}{1.6\baselineskip}
+% compact lists inside margin notes
+\newlist{mitems}{itemize}{1}
+\setlist[mitems]{label=\textendash, leftmargin=0.9em, labelsep=0.35em, itemsep=0pt, parsep=0pt, topsep=1pt, partopsep=0pt}
+\colorlet{sketch}{MidnightBlue}
+\colorlet{sketchfill}{MidnightBlue!12}
+\colorlet{sketchshade}{MidnightBlue!25}
+\colorlet{sketchpoint}{BrickRed}
+
+\usepackage{hyperref}
+\newcommand{\IndL}{\hyperref[lem:ind]{Independent Pairs Lemma}}
+\newcommand{\TransL}{\hyperref[lem:transfer]{Transfer Lemma}}
+
+\usepackage{datetime}
+
+
+\begin{document}
+
+\title{Which automata are monoids? -- no one is exiled}
+\date{simplified copy of MT26-s4 -- {\currenttime} on {\today}}
+\author{{Mikołaj Bojańczyk}, {Arka Ghosh}, {Bartek Klin},
+and {Jingjie Yang} (Acknowledgements: Aidan Healy?; Claude Opus 5.6)}
+\maketitle
+
+
+Work in the category of orbit-finite sets and finitely supported functions between them.
+(Really, these sets are subsets of some ``monster'' equivariant orbit-finite set, which gets larger through the proof.
+Note also that our definition of an orbit-finite set requires the set itself
+and all its elements to be finitely supported.)
+We compose from left to right, so $x (f g) = (x f) g$, and write $X f = \{ x f : x \in X \}$ for images.
+We have
+\[
+    (X \xrightarrow{f} Y)^\pi = (X^\pi \xrightarrow{f^\pi} Y^\pi : x^\pi \mapsto (x f)^\pi)
+\]
+and we write $\supp(f)$ for the support of $f$ as a graph, i.e.~a subset of $X \times Y$.
+It contains $\supp(X)$, as $X$ is the domain of $f$, but not necessarily $\supp(Y)$;
+where we need $\supp(Y)$ as well, we add it explicitly.
+The orbit of a morphism, however, is that of the triple $(X, f, Y)$.
+
+        \marginnote{\emph{RUNNING example.}
+        $X = \A \sqcup \{\bot\}$; $\del_a : X \to X$ sends $a$ to $\bot$ and fixes all else.
+        So $\supp(\del_a) = \{a\}$, ${\del_a}^\pi = \del_{a^\pi}$, and $\Sigma = \{\del_a : a \in \A\}$ is one orbit.
+        For distinct $a_1, \dots, a_n$:
+        $\supp(\del_{a_1} \cdots \del_{a_n}) = \{a_1, \dots, a_n\}$, the atoms sent to $\bot$;
+        so $\gen{\Sigma}$ is orbit-infinite, as $\sizeOf{\supp(f^\pi)} = \sizeOf{\supp(f)}$.\par\smallskip
+        \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r in {0,1,2,3}
+            \draw[gray] (0,-0.55*\r) -- (2.3,-0.55*\r);
+        \foreach \r/\lab in {1/{\del_{a_1}},2/{\del_{a_2}},3/{\del_{a_3}}} {
+            \node[left] at (-0.05,-0.55*\r+0.275) {$\lab$};
+            \draw[->,gray] (2.85,-0.55*\r+0.47) -- (2.85,-0.55*\r+0.08);
+        }
+        \foreach \r in {0,1,2,3}
+            \fill (2.85,-0.55*\r) circle (1.5pt);
+        \node[above] at (2.85,0) {$\bot$};
+        \foreach \x/\i in {0.5/1,1.15/2,1.8/3}
+            \node[above] at (\x,0) {$a_{\i}$};
+        % step 1
+        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.5,0) -- (2.85,-0.55);
+        \draw[->,gray] (1.15,-0.07) -- (1.15,-0.48);
+        \draw[->,gray] (1.8,-0.07) -- (1.8,-0.48);
+        % step 2
+        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.15,-0.55) -- (2.85,-1.1);
+        \draw[->,gray] (1.8,-0.62) -- (1.8,-1.03);
+        % step 3
+        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.8,-1.1) -- (2.85,-1.65);
+        % points: filled while still in the image, hollow afterwards
+        \foreach \x/\k in {0.5/1,1.15/2,1.8/3}
+            \foreach \r in {0,1,2,3} {
+            \ifnum\r<\k \fill (\x,-0.55*\r) circle (1.5pt);
+            \else \draw[gray,fill=white] (\x,-0.55*\r) circle (1.5pt); \fi
+            }
+        \end{tikzpicture}
+
+        By contrast, $\const_a : X \to X$ sends every atom to $a$ and fixes $\bot$;
+        as $\const_a \const_b = \const_b$, the $\const_a$ generate only $\id_X$ and the $\const_a$'s
+        -- forming $2$ orbits.\par\smallskip
+        \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r in {0,1,2}
+            \draw[gray] (0,-0.55*\r) -- (2.3,-0.55*\r);
+        \node[left] at (-0.05,-0.275) {$\const_a$};
+        \node[left] at (-0.05,-0.825) {$\const_b$};
+        \node[above] at (0.8,0) {$a$};
+        \node[above] at (1.6,0) {$b$};
+        \node[above] at (2.85,0) {$\bot$};
+        \foreach \r in {0,1} \draw[->,gray] (2.85,-0.55*\r-0.07) -- (2.85,-0.55*\r-0.48);
+        \foreach \r in {0,1,2} \fill (2.85,-0.55*\r) circle (1.5pt);
+        \foreach \x in {0.2,0.8,1.2,1.6,2.1}
+            \draw[->,sketchpoint,shorten <=2pt,shorten >=2pt] (\x,0) -- (0.8,-0.55);
+        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.8,-0.55) -- (1.6,-1.1);
+        \foreach \x in {0.2,0.8,1.2,1.6,2.1} \fill (\x,0) circle (1.5pt);
+        \foreach \x in {0.2,1.2,1.6,2.1} \draw[gray,fill=white] (\x,-0.55) circle (1.5pt);
+        \fill (0.8,-0.55) circle (1.5pt);
+        \foreach \x in {0.2,0.8,1.2,2.1} \draw[gray,fill=white] (\x,-1.1) circle (1.5pt);
+        \fill (1.6,-1.1) circle (1.5pt);
+        \end{tikzpicture}}%
+Throughout, let $\Sigma$ be an equivariant orbit-finite set of morphisms.
+The subcategory $\gen{\Sigma}$ consists of the morphisms
+\[
+    X_0 \xrightarrow{\id_{X_0}} X_0, \qquad X_0 \xrightarrow{f_1 f_2 \cdots f_n} X_n,
+    \qquad X_n \xrightarrow{\id_{X_n}} X_n
+\]
+for $(X_0 \xrightarrow{f_1} X_1), (X_1 \xrightarrow{f_2} X_2), \dots,
+(X_{n-1} \xrightarrow{f_n} X_n) \in \Sigma$;
+if $\Sigma = \varnothing$, then $\gen{\Sigma} = \varnothing$.
+Note there are only orbit-finitely many objects
+-- and if there is only one object, we speak of an orbit-finitely generated monoid;
+for instance, the alphabet of an automaton acts on its states and generates its transition monoid.
+The question is: (when) are there orbit-finitely many morphisms?
+
+We will show that there are, unless someone is \emph{exiled} (Theorem~\ref{thm:main}).
+
+%==========================================================================
+\section{Notation}\label{sec:notation}
+Throughout, $a, b, c$ are atoms, 
+$\vec a, \vec b, \vec c$ tuples of atoms,
+and $A, B, C$ finite sets of atoms;
+$X, Y, Z$ are orbit-finite sets, 
+and $x, y, z$ their elements;
+$f, g, h$ are functions or morphisms, 
+and $\Sigma, \Delta, \Gamma$ sets of morphisms;
+and $\pi, \sigma, \tau$ are permutations of $\A$.
+Decorated letters, such as $X'$, $X_i$ or $\hat f$, follow the same pattern.
+
+\paragraph{Orbits.}
+Every finitely supported $x$ has a least support, written $\supp(x)$:
+a finite $A \subseteq \A$ supports $x$ iff $A \supseteq \supp(x)$.
+For a finite set $A \subseteq \A$ of atoms,
+let $\Aut_A(\A) = \{\pi \in \Aut(\A) : \text{$\pi$ fixes every atom of $A$}\}$.
+For a finitely supported $x$, we write
+\[
+    \Orbit_A(x) = \{ x^\pi : \pi \in \Aut_A(\A) \}
+\]
+for the \emph{$A$-orbit} of $x$ (living in the monster set; an \emph{orbit} is an $\varnothing$-orbit), and
+                \marginnote[-7\baselineskip]{\emph{Example.}
+                For $x = (a, b) \in \A^{(2)}$:
+                \begin{mitems}
+                \item $\Orbit_\varnothing(x) = \A^{(2)}$;
+                \item $\Orbit_{\{a\}}(x) = \{(a, \_) : \_ \neq a\}$;
+                \item $\Orbit_{\{b\}}(x) = \{(\_, b) : \_ \neq b\}$;
+                \item $\Orbit_{\{a, b\}}(x) = \{x\}$.
+                \end{mitems} 
+                Now, given $c \in \A \smallsetminus \{a, b\}$:
+                \begin{mitems}
+                \item $\Orbit_{\{a, b, c\}}(x) = \{x\}$;
+                \item $\Orbit_{\{a, c\}}(x) = \{(a, \_) : \_ \neq a, c\}$;
+                \item $\Orbit_{\{c\}}(x) = (\A \smallsetminus \{c\})^{(2)}$.
+                \end{mitems}\par\smallskip
+                \begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize]
+                \fill[sketchfill] (0,0) rectangle (3.6,3.6);
+                \draw[gray] (0,0) rectangle (3.6,3.6);
+                \draw[sketch, very thick] (1.1,0) -- (1.1,3.6);
+                \draw[sketch, thick, densely dashed] (0,2.4) -- (3.6,2.4);
+                \fill[sketchpoint] (1.1,2.4) circle (2.2pt);
+                \draw[sketch, dotted] (0,3.3) -- (3.6,3.3);
+                \draw[sketch, dotted] (3.3,0) -- (3.3,3.6);
+                \draw[white, line width=2.5pt] (0,0) -- (3.6,3.6);
+                \node[right, sketchpoint] at (1.12,2.66) {$x$};
+                \node[above] at (1.1,-.45) {$a$};
+                \node[above] at (2.4,-.45) {$b$};
+                \node[above] at (3.3,-.45) {$c$};
+                \node[left] at (0,1.1) {$a$};
+                \node[left] at (0,2.4) {$b$};
+                \node[left] at (0,3.3) {$c$};
+                \end{tikzpicture}}%
+\[
+    \supp_A(x) = \supp(x) \smallsetminus A.
+\]
+
+\paragraph{Dimension and generic points.}
+In model-theoretic terms, the dimension and the degree defined next are Morley rank and Morley degree.
+\begin{definition}\label{def:dim}
+    Let $X$ be an orbit-finite set.
+            \marginnote[-1\baselineskip]{\emph{Example.}
+            $X = \A \sqcup \A^{(2)}$ is equivariant, so $\supp_X(x) = \supp(x)$,
+            of size $1$ on $\A$ and $2$ on $\A^{(2)}$.
+            Thus $\dim(X) = 2$, and
+            \begin{mitems}
+            \item $\Gen{\varnothing} X = \A^{(2)}$;
+            \item $\Gen{\{b\}} X = (\A \smallsetminus \{b\})^{(2)}$.
+            \end{mitems}\par\smallskip
+            \begin{tikzpicture}[x=0.72cm,y=0.72cm,font=\footnotesize]
+            \draw[gray, thick] (0,0) -- (0,2.6);
+            \node[above] at (0,-0.6) {$\A$};
+            \fill[sketchfill] (0.7,0) rectangle (3.3,2.6);
+            \draw[sketch, very thick, densely dashed] (2.2,0) -- (2.2,2.6);
+            \draw[sketch, very thick, densely dashed] (0.7,1.5) -- (3.3,1.5);
+            \draw[white, line width=2.5pt] (0.7,0) -- (3.3,2.6);
+            \draw[gray] (0.7,0) rectangle (3.3,2.6);
+            \node[above] at (2.2,-0.6) {$b$};
+            \node[left] at (0.7,1.5) {$b$};
+            \node[above] at (1.35,-0.6) {$\A^{(2)}$};
+            \end{tikzpicture}\par\smallskip
+            Beware that for a finite $X$, $\dim(X) \leqslant 0$ and $\Gen{B} X = X$ for any finite $B \subseteq \A$.}%
+    For $x \in X$ we write $\supp_X(x) = \supp_{\supp(X)}(x) = \supp(x) \smallsetminus \supp(X)$.
+    The size of $\supp_X(x)$ is constant on each $\supp(X)$-orbit, so it is bounded on $X$;
+    the \emph{(atom) dimension} of $X$ is
+    \[
+        \dim(X) = \max_{x \in X} \sizeOf{\supp_X(x)},
+    \]
+    with $\dim(\varnothing) = -\infty$.
+    Given a finite $B \subseteq \A$, the \emph{$B$-generic points of $X$} are
+    \[
+        \Gen{B} X = \{ x \in X : \sizeOf{\supp_X(x)} = \dim(X) \text{ and } \supp_X(x) \cap B = \varnothing \}.
+    \]
+    For $B = \varnothing$ we just call them \emph{generic};
+    and for finitely supported $x, y, \dots$ we write $\Gen{x, y, \dots} X$ for $\Gen{\supp(x, y, \dots)} X$.
+\end{definition}
+\begin{definition}\label{def:morley}
+    The \emph{degree} $\deg(X)$ of an orbit-finite set $X$ is the number of $\supp(X)$-orbits of $X$
+    of dimension $\dim(X)$,
+    and the \emph{Morley's} of $X$ are \[\mu(X) = (\dim(X), \deg(X)),\] ordered lexicographically.
+\end{definition}
+So $\mu(\varnothing) = (-\infty, 0)$, and every nonempty $X$ has $\mu(X) \in \N \times \N_{\geqslant 1}$.
+
+\paragraph{Independence.}
+\begin{definition}\label{def:ind}
+    Let $A$ be a finite set of atoms.
+            \marginnote[-8.7\baselineskip]{Independence over $\varnothing$ is the freshness relation of nominal sets;
+            model theorists will recognise independence over $A$.\par\smallskip
+            \emph{Examples.}
+            Over $\varnothing$, an atom $b$ and $\del_a$ are independent iff $b \neq a$;
+            then $b \, \del_a = b$.
+
+            Consider another endomorphism $h_a$ on $\A \sqcup \{\bot\}$
+            that sends $\A \smallsetminus \{a\} \to \{\bot\}$ but fixes $a$ and $\bot$.
+            Now $b \, h_a = \bot$ whenever $b \ind_\varnothing h_a$.\par\smallskip
+            \begin{tikzpicture}[font=\footnotesize, >=stealth]
+            \draw[thick] (0,0) -- (1.9,0);
+            \fill (0.8,0) circle (1.5pt) node[above] {$a$};
+            \fill (0.95,-0.9) circle (1.5pt) node[below] {$\bot$};
+            \draw[->, sketchpoint, thick] (0.8,-0.06) -- (0.93,-0.8);
+            \node at (0.95,0.6) {$\del_a$};
+            \node[left] at (0,0) {$\A$};
+            \begin{scope}[xshift=2.35cm]
+                \draw[thick] (0,0) -- (1.9,0);
+                \fill (0.8,0) circle (1.5pt) node[above] {$a$};
+                \fill (0.95,-0.9) circle (1.5pt) node[below] {$\bot$};
+                \foreach \t in {0.1,0.4,1.25,1.55,1.85}
+                \draw[->, sketchpoint] (\t,-0.06) -- (0.95,-0.8);
+                \node at (0.95,0.6) {$h_a$};
+            \end{scope}
+            \end{tikzpicture}}%
+    Finitely supported $x$ and $y$ are \emph{independent} over $A$, written $x \ind_A y$,
+    if they share no atoms outside $A$, i.e.~$\supp_A(x) \cap \supp_A(y) = \varnothing$.
+\end{definition}
+For an orbit $O = \Orbit_A(y)$ and $n \geqslant 0$, let
+\[
+    \Gen{x}^n O = \{ (y_1, \dots, y_n) \in O^n : \text{$y_i \ind_A (x, y_1, \dots, y_{i-1})$ for all $i$} \}.
+\]
+These are just the $\supp(x)$-generic points of $O^n$, i.e.~$\Gen{x}^n O = \Gen{x} (O^n)$ (\S\ref{subsec:ind}):
+a tuple in $O^n$ has the maximal number $n \cdot \dim(O)$ of atoms outside $A$ iff its entries share none of them.
+In particular, $\Gen{x} O = {\{ y' \in O : y' \ind_A x \}}$.
+For example, $\Gen{\varnothing}^n \A = \A^{(n)}$.
+If $(y_1, \dots, y_n) \in \Gen{y}^n O$, we call $y_1, \dots, y_n$ \emph{independent copies} of $y$ (over $A$).
+
+\needspace{5\baselineskip}
+The basic facts about these notions are collected in Appendix~\ref{sec:prelim}.
+Two of them we will need again and again:
+\begin{itemize}
+    \item $\gen{\Sigma}$ is \emph{orbit-finite}, i.e.~has orbit-finitely many morphisms,
+    iff their supports have bounded size
+    (Lemma~\ref{lem:of-iff-bdd-supp}).
+    \item All independent pairs from two given $A$-orbits look the same over $A$
+    (\IndL): if $x \ind_A y$ and $x' \ind_A y'$, where $x' \in \Orbit_A(x)$ and $y' \in \Orbit_A(y)$,
+    then $(x', y') \in \Orbit_A((x, y))$.
+\end{itemize}
+
+%==========================================================================
+\needspace{18\baselineskip}
+\section{Exiles}\label{sec:exiles}
+\begin{definition}\label{def:exile}
+    Let $X \xrightarrow{f} X$ and $x \in X$,
+            \marginnote[-7.5\baselineskip]{\emph{Examples}, over $\varnothing$:
+            \begin{mitems}
+                \item
+                $\del_a$ exiles $a$: we have $a \, \del_b = a$ for $b \neq a$,
+                but $a \, \del_a = \bot$, where it stays.
+
+                \item
+                Any transposition $(a \; b)$ exiles both $a$ and $b$, which then stay swapped.
+
+                \item $h_a$ exiles nothing: its independent copies move every atom that it moves, too.
+
+                \item
+                On $X = \A \sqcup \A^{(2)}$, let $\theta_{ab}$ send $a \mapsto (a, b)$,
+                fix all other atoms, and flip all pairs.
+                It exiles $a$:
+                \[\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=1.35em]
+                a \ar[r, "f"] \& (a, b) \ar[r, "f_1"] \& (b, a) \ar[r, "f_2"] \& (a, b) \ar[r, "f_3"] \& \cdots
+                \end{tikzcd}\]
+
+                \item
+                Let $\rho_{ab}$ be like $\theta_{ab}$, but send all pairs $(c, d) \mapsto c$.
+                It does not exile $a$, as $a$ comes back:
+                \[\begin{tikzcd}[ampersand replacement=\&, cramped, column sep=1.35em]
+                a \ar[r, "f"] \& (a, b) \ar[r, "f_1"] \& a \ar[r, "f_2"] \& a \ar[r, "f_3"] \& \cdots
+                \end{tikzcd}\]
+            \end{mitems}}%
+    and let $A \supseteq \supp(X)$ be finite.
+    Pick independent copies $f_1, f_2, \dots$ of $f$
+    with $(f_1, \dots, f_n) \in \Gen{x, f}^n \Orbit_A(f)$ for every $n$.
+    We say that $f$ \emph{exiles} $x$ (over $A$), and call $(x, A)$ an \emph{exile} of $f$, if
+    \[
+        x f_1 = x, \quad \text{but} \quad x f f_1 \cdots f_n \neq x \quad \text{for all $n \geqslant 0$.}
+    \]
+    A category \emph{has no exiles} if none of its endomorphisms exiles any $x$ over any $A$.
+\end{definition}
+Such copies exist, as $\A$ is infinite;
+and it does not matter which ones we pick:
+by the \IndL{} and induction on $n$, all choices of $(x, f, f_1, \dots, f_n)$ lie in the same $A$-orbit.
+Also by the lemma, if $x f_1 = x$, then for all $x' \in \Orbit_A(x)$ and $f' \in \Orbit_A(f)$,
+\[
+    x' \ind_A f' \quad \text{implies} \quad x' f' = x'. \tag{$\ast$}\label{eq:ind}
+\]
+So $f$ can only move those points of $\Orbit_A(x)$ with which it shares atoms outside $A$.
+            \marginnote[-8.5\baselineskip]{\emph{Fates of $x$}, if $x f_1 = x$ but $x f \neq x$.
+            $X$ and its $A$-orbits; $\Orbit_A(x)$ is shaded, and its gray points are independent from $f$.
+            Red: $x$ and its final place.\par\smallskip
+            \noindent\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=stealth,
+                first/.style={->,sketchpoint,thick,shorten <=2.2pt,shorten >=1.8pt},
+                later/.style={->,sketch,thick,shorten <=1.8pt,shorten >=1.8pt},
+                home/.style={shorten >=2.6pt}]
+            \newcommand{\coast}{plot[smooth cycle,tension=0.75] coordinates
+                {(0.02,1.1) (0.1,1.83) (0.5,2.1) (1.0,2.03) (1.4,1.93) (1.53,1.35) (1.45,0.6) (1.2,0.13) (0.7,0.04) (0.22,0.25)}}
+            \newcommand{\border}{(-0.1,1.25) .. controls (0.2,1.35) and (0.5,1.3) .. (0.8,1.24) .. controls (1.1,1.18) and (1.4,1.25) .. (1.7,1.35)}
+            \foreach \i in {0,1,2} {
+                \begin{scope}[xshift=1.75*\i cm]
+                \begin{scope}
+                    \clip \coast;
+                    \fill[sketchfill] \border -- (1.7,2.2) -- (-0.1,2.2) -- cycle;
+                    \draw[sketch!60] \border;
+                    \draw[sketch!60] (0.8,1.24) .. controls (0.93,0.9) and (0.68,0.5) .. (0.8,0);
+                \end{scope}
+                \draw[sketch] \coast;
+                \foreach \p in {(0.2,1.5),(0.75,1.92),(0.86,1.5),(1.36,1.5)} \fill[gray] \p circle (1.1pt);
+                \coordinate (x\i) at (0.48,1.66);
+                \node[sketchpoint] at (0.29,1.79) {$x$};
+                \end{scope}
+            }
+            % comes back
+            \draw[first] (x0) -- (0.48,0.62);
+            \draw[later] (0.48,0.62) -- (1.18,0.5);
+            \draw[later,home] (1.18,0.5) -- (x0);
+            \fill[sketch] (0.48,0.62) circle (1.2pt) (1.18,0.5) circle (1.2pt);
+            \fill[sketchpoint] (x0) circle (1.7pt);
+            \node[sketchpoint] at (0.27,0.95) {$f$};
+            \node at (0.6,0.34) {$f_1$};
+            \node at (1.22,0.95) {$f_2$};
+            % stuck
+            \begin{scope}[xshift=1.75cm]
+            \draw[first] (x1) -- (0.48,0.6);
+            \draw[later,home] (0.48,0.6) -- (1.14,1.74);
+            \fill[sketch] (0.48,0.6) circle (1.2pt);
+            \fill[sketchpoint] (1.14,1.74) circle (1.7pt);
+            \draw[sketchpoint,fill=white] (x1) circle (1.7pt);
+            \end{scope}
+            % abroad
+            \begin{scope}[xshift=3.5cm]
+            \draw[first] (x2) -- (0.48,0.98);
+            \draw[later] (0.48,0.98) -- (1.2,0.95);
+            \draw[later] (1.2,0.95) -- (0.42,0.5);
+            \draw[later] (0.42,0.5) -- (1.0,0.45);
+            \node[sketch,inner sep=0pt] at (1.18,0.43) {$\cdots$};
+            \fill[sketch] (0.48,0.98) circle (1.2pt) (1.2,0.95) circle (1.2pt) (0.42,0.5) circle (1.2pt);
+            \draw[sketchpoint,fill=white] (x2) circle (1.7pt);
+            \end{scope}
+            \draw[sketch!60] (0.05,2.27) -- (1.5,2.27) (1.8,2.27) -- (5,2.27);
+            \node[above] at (0.78,2.24) {not exiled};
+            \node[above] at (3.4,2.24) {exiled};
+            \node[align=center,below] at (0.78,0.03) {\strut back in\\[-2pt] its place};
+            \node[align=center,below] at (2.53,0.03) {\strut stuck in the\\[-2pt] wrong place};
+            \node[align=center,below] at (4.28,0.03) {\strut away\\[-2pt] for ever};
+            \end{tikzpicture}\par\smallskip
+            Model theorists will recognise the $f_n$ as a \emph{Morley sequence}.}%
+The copies $f_1, f_2, \dots$ all leave $x$ alone;
+the question is whether they bring $x$ back, once $f$ has moved it.
+If they bring it to another point of $\Orbit_A(x)$ instead, there it stays, again by~\eqref{eq:ind}.
+
+\needspace{4\baselineskip}
+The choice of $A$ can matter;
+            \marginnote{\emph{Examples} where $A$ matters:
+            \begin{mitems}
+                \item
+                On $\A^{(2)} \sqcup \{\bot\}$, let $\del_{ab}$ fix the pairs $(a, d)$ with $d \neq b$,
+                and send all else to $\bot$.
+                Over $\varnothing$ it exiles nothing.
+                Over $\{a\}$ it exiles $(a, b)$.
+
+                \item
+                On $\A \sqcup \A^{(2)}$, let $\rho'_{ab}$ send $a \mapsto (a, b)$ and all $(c, b) \mapsto c$,
+                and fix all else.
+                Over $\varnothing$ it exiles $a$, as $a \mapsto (a, b) \mapsto (a, b)$;
+                but not over $\{b\}$, as $a \mapsto (a, b) \mapsto a$.
+            \end{mitems}}%
+if we do not mention it, we mean ${A = \supp(X)}$.
+
+\needspace{10\baselineskip}
+Our main result is a dichotomy.
+Write $\Sigma^{\leqslant n}$ for the set of all identities of $\gen{\Sigma}$ and all composites of at most $n$ generators.
+\begin{theorem}\label{thm:main}
+    For an equivariant orbit-finite set $\Sigma$ of morphisms,
+            \marginnote{\emph{So orbit-finiteness is decidable.}
+            For $n = 1, 2, \dots$, take one morphism from each of the finitely many orbits of $\Sigma^{\leqslant n}$:
+            \begin{mitems}
+                \item if one of them has an exile (we can check this by Claim~\ref{cl:k-steps}), stop:
+                $\gen{\Sigma}$ is orbit-infinite;
+                \item if $\Sigma^{\leqslant n} = \Sigma^{\leqslant n+1}$, stop:
+                $\gen{\Sigma} = \Sigma^{\leqslant n}$ is orbit-finite.
+            \end{mitems}
+            By the theorem, exactly one of the two happens for some $n$.}%
+    \begin{itemize}
+        \item either some endomorphism in $\gen{\Sigma}$ has an exile $(x, A)$, and $\gen{\Sigma}$ is orbit-infinite;
+        \item or else $\gen{\Sigma}$ is orbit-finite, and $\Sigma^{\leqslant n} = \Sigma^{\leqslant n+1}$ for some $n$.
+    \end{itemize}
+\end{theorem}
+So an equivariant orbit-finite automaton is a monoid, i.e.~its transition monoid is orbit-finite,
+iff no word exiles any state (over any~$A$).
+
+The first half of the theorem is Lemma~\ref{lem:exile-then-oinf} below.
+In the second half, the last part is clear:
+the sets $\Sigma^{\leqslant 0} \subseteq \Sigma^{\leqslant 1} \subseteq \cdots$ are equivariant with union $\gen{\Sigma}$,
+so if $\gen{\Sigma}$ has only finitely many orbits, then the chain must stop.
+From~\S\ref{sec:induction} on, we show that $\gen{\Sigma}$ is orbit-finite if it has no exiles.
+
+\paragraph{Exiles force large supports.}
+\begin{lemma}\label{lem:exile-then-oinf}
+    If $\gen{\Sigma}$ has an exile, then it is orbit-infinite.
+\end{lemma}
+\begin{proof}
+    Let $(x, A)$ be an exile of $(X \xrightarrow{f} X) \in \gen{\Sigma}$.
+    We will show that already $\gen{X \xrightarrow{f^\pi} X : \pi \in \Aut_A(\A)} \subseteq \gen{\Sigma}$ has
+    unboundedly large supports.
+
+    Given an arbitrarily large $n$, pick
+    \[
+        ((x_1, f_1), \dots, (x_n, f_n)) \in \Gen{\varnothing}^n \Orbit_A((x, f));
+    \]
+    so the sets $\supp_A((x_i, f_i)) = \supp_A(x_i) \cup \supp_A(f_i)$ are pairwise disjoint.
+    So for every $i$:
+            \marginnote[-3\baselineskip]{\emph{Proof idea}, $n = 3$: only $f_i$ moves $x_i$ away, and $x_i$ never comes back.\par\smallskip
+            \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r in {0,1,2,3} \draw[gray] (0,-0.5*\r) -- (3.1,-0.5*\r);
+            \foreach \i in {1,2,3} {
+                \pgfmathsetmacro{\a}{0.95*\i-0.65}
+                \pgfmathsetmacro{\b}{0.95*\i-0.2}
+                \node[above] at (\a,0) {$x_{\i}$};
+                \foreach \r in {1,2,3} {
+                \pgfmathsetmacro{\c}{\b+0.27*mod(\r-\i,2)}
+                \pgfmathsetmacro{\d}{\b+0.27*mod(\r-\i+1,2)}
+                \ifnum\r<\i \draw[->,gray] (\a,-0.5*\r+0.43) -- (\a,-0.5*\r+0.07); \fi
+                \ifnum\r=\i \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\a,-0.5*\r+0.5) -- (\b,-0.5*\r); \fi
+                \ifnum\r>\i \draw[->,sketch,shorten <=2pt,shorten >=2pt] (\d,-0.5*\r+0.5) -- (\c,-0.5*\r); \fi
+                }
+                \foreach \l in {0,1,2,3} {
+                \pgfmathsetmacro{\c}{\b+0.27*mod(\l-\i,2)}
+                \ifnum\l<\i \fill (\a,-0.5*\l) circle (1.4pt); \else \fill (\c,-0.5*\l) circle (1.4pt); \fi
+                }
+            }
+            \foreach \r in {1,2,3} \node[left] at (-0.02,-0.5*\r+0.25) {$f_{\r}$};
+            \end{tikzpicture}\par\smallskip
+            But for $\rho_{ab}$, where $a$ does come back: if all $a_i, b_i$ are distinct,
+            then after $\rho_{a_1 b_1} \cdots \rho_{a_n b_n}$ only $a_n$ is still away;
+                and the support is just $\{a_n, b_n\}$:\par\smallskip
+                \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+                \foreach \r in {0,1,2,3} \draw[gray] (0.1,-0.55*\r) -- (2.2,-0.55*\r);
+                \foreach \x/\i in {0.4/1,1.05/2,1.7/3} {
+                    \node[above] at (\x,0) {$a_{\i}$};
+                    \node[left] at (0.08,-0.55*\i+0.275) {$\rho_{a_{\i} b_{\i}}$};}
+                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} {
+                    \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,-0.55*\k+0.55) -- (2.6,-0.55*\k);
+                    \ifnum\k<3 \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (2.6,-0.55*\k) -- (\x,-0.55*\k-0.55); \fi
+                    \fill (2.6,-0.55*\k) circle (1.5pt) node[right,font=\scriptsize] {$(a_{\k},b_{\k})$};
+                }
+                \draw[->,gray] (1.05,-0.07) -- (1.05,-0.48);
+                \draw[->,gray] (1.7,-0.07) -- (1.7,-0.48);
+                \draw[->,gray] (1.7,-0.62) -- (1.7,-1.03);
+                \draw[->,gray] (0.4,-1.17) -- (0.4,-1.58);
+                \foreach \x/\k in {0.4/1,1.05/2,1.7/3} \foreach \r in {0,1,2,3} {
+                    \ifnum\r=\k \else \fill (\x,-0.55*\r) circle (1.5pt); \fi}
+                \end{tikzpicture}}%
+    \begin{itemize}
+        \item if $j \neq i$, then $x_i \ind_A f_j$, and $x_i f_j = x_i$ by~\eqref{eq:ind};
+        in particular $x_i f_1 \cdots f_{i-1} = x_i$;
+
+        \item as $(x_i, f_i) \in \Orbit_A((x, f))$, $(x_i, A)$ is an exile of $f_i$;
+        and $(f_{i+1}, \dots, f_n) \in \Gen{x_i, f_i}^{n-i} \Orbit_A(f_i)$,
+        so $x_i f_i f_{i+1} \cdots f_n \neq x_i$.
+    \end{itemize}
+    Altogether $g = f_1 \cdots f_n$ moves every $x_i$.
+
+    On the other hand, pick some $x' \in \Gen{f_1, \dots, f_n} \Orbit_A(x) \subseteq \Gen{g} \Orbit_A(x)$.
+    By~\eqref{eq:ind}, every $f_j$ fixes $x'$, so $g$ does, too.
+    By the \IndL, $g$ then fixes every point of $\Gen{g} \Orbit_A(x)$.
+    So no $x_i$ is in $\Gen{g} \Orbit_A(x)$, i.e.~$\supp(g)$ intersects each $\supp_A(x_i)$.
+    Therefore $\sizeOf{\supp(g)} \geqslant n$, as the sets $\supp_A(x_i)$ are pairwise disjoint.
+    As $n$ was arbitrary, $\gen{\Sigma}$ is orbit-infinite by Lemma~\ref{lem:of-iff-bdd-supp}.
+\end{proof}
+
+\paragraph{Finding exiles.}
+It is not enough
+            \marginnote{\emph{Example.}
+            On $\A^{(2)}$, let $\varphi_{ab}$ fix the pairs that contain $a$ or $b$,
+            and send all other $(x, y) \mapsto (b, y)$.
+            No $\varphi_{ab}$ exiles anything, over any $A$: the pairs that it moves are independent from it.
+            But if $a, b, c, d$ are distinct,
+            then $f = \varphi_{ab} \varphi_{bc} \varphi_{cd} \varphi_{da}$ exiles $(a, b)$ over $\{a\}$:
+            an independent copy $f_1 = \varphi_{ab'} \varphi_{b'c'} \varphi_{c'd'} \varphi_{d'a}$
+            fixes $(a, b)$,
+            but it only takes $(a, b) f = (d, b)$ to $(d', b)$.
+            \[\begin{tikzcd}[ampersand replacement=\&, cramped, nodes={font=\scriptsize}, column sep=0.7em, row sep=0.2em]
+            f : \&[-0.8em] (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (d, b) \ar[r, mapsto] \& (d, b) \\
+            f_1 : \&[-0.8em] (a, b) \ar[r, mapsto] \& (a, b) \ar[r, mapsto] \& (c', b) \ar[r, mapsto] \& (c', b) \ar[r, mapsto] \& (a, b) \\
+            f_1 : \&[-0.8em] (d, b) \ar[r, mapsto] \& (b', b) \ar[r, mapsto] \& (b', b) \ar[r, mapsto] \& (d', b) \ar[r, mapsto] \& (d', b)
+            \end{tikzcd}\]
+            Then $f_2$ takes $(d', b)$ on to $(d'', b)$, etc.}%
+to look at the generators in $\Sigma$:
+a composite can have an exile even if no generator has one.
+
+Now let $X \xrightarrow{f} X$, $x$, $A$ and $f_1, f_2, \dots$ be as in Definition~\ref{def:exile},
+and suppose that $x f_1 = x$.
+To see whether $f$ exiles $x$, we follow the $A$-orbits that $x$ visits:
+\[
+    \Orbit_A(x f), \quad \Orbit_A(x f f_1), \quad \Orbit_A(x f f_1 f_2), \quad \dots
+    \tag{$\ast\ast$}\label{eq:run}
+\]
+As $f_{n+1} \ind_A x f f_1 \cdots f_n$,
+each orbit determines the next by the \IndL{}, in the same way for every $n$.
+Sometimes the first steps are enough:
+\begin{lemma}\label{lem:quick-exile}
+    Let $x f_1 = x$ but $x f \neq x$.
+            \marginnote[-1\baselineskip]{\emph{Examples}, for $x = a$ over $\varnothing$:
+            \begin{mitems}
+                \item $\del_a$ and $(a \; b)$: both (a) and (b) apply.
+                \item $\theta_{ab}$: only (a) does, as $a \, \theta_{ab} = (a, b)$ still contains $a$.
+                \item On $\A \sqcup (\{1, 2\} \times \A^{(2)})$,
+                send $a \mapsto (1, a, b)$, fix all other atoms, and swap all $(1, c, d) \leftrightarrow (2, c, d)$.
+                Neither applies, but $a$ is exiled.
+            \end{mitems}}%
+    Then $(x, A)$ is an exile of $f$ if
+    \begin{enumerate}[(a)]
+        \item $\Orbit_A(x f f_1) = \Orbit_A(x f)$; or
+        \item some atom of $\supp_A(x)$ is missing from $\supp(x f)$,
+        i.e.~$\supp_A(x) \not\subseteq \supp_A(x f)$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (a) By induction, all of~\eqref{eq:run} are equal to $\Orbit_A(x f)$.
+    If this is not $\Orbit_A(x)$, then $x$ never comes back.
+    And if it is, then $x f \in \Orbit_A(x)$ is fixed by $f_1, f_2, \dots$ by~\eqref{eq:ind},
+    so $x f f_1 \cdots f_n = x f \neq x$ for all $n \geqslant 0$.
+
+    (b) Say $a \in \supp_A(x)$ is not in $\supp(x f)$.
+    Nor is $a$ in any $\supp(f_n)$, as $f_n \ind_A x$; so it is not in
+    \[
+        \supp(x f) \cup \supp(f_1) \cup \cdots \cup \supp(f_n) \supseteq \supp(x f f_1 \cdots f_n).
+    \]
+    So $x f f_1 \cdots f_n \neq x$ for all $n \geqslant 0$.
+\end{proof}
+
+In general, it is enough to follow $x$ for boundedly many steps (we only need this for decidability):
+\begin{claim}\label{cl:k-steps}
+    Let $k$ be the number of $A$-orbits of $X$.
+            \marginnote[-9\baselineskip]{So we can decide whether $f$ has an exile;
+            only finitely many $(x, A)$ need checking:
+            \begin{mitems}
+                \item $A \subseteq \supp(f)$ is enough:
+                if $(x, A)$ is an exile of $f$, then so is $(x, S)$ for $S = A \cap \supp(f)$.
+                For if $f_1, f_2, \dots$ are independent copies over $A$,
+                then $\supp(f_j)$ contains $S$, but shares no other atoms with $A$, $x$, $f$ or the other copies;
+                so they are independent copies over $S$, too.\par\smallskip
+                \begin{tikzpicture}[font=\footnotesize]
+                % A is the ellipse with centre (2.4,0) and radii 0.8, 1.2; it meets y = 0.42 at x = 2.4 +- 0.7494
+                \def\f{(3.1494,-0.42) -- (0.9,-0.42) arc[start angle=270, end angle=90, x radius=0.75, y radius=0.42]
+                    -- (3.1494,0.42)}
+                \def\g{(1.6506,-0.42) -- (3.9,-0.42) arc[start angle=-90, end angle=90, x radius=0.75, y radius=0.42]
+                    -- (1.6506,0.42)}
+                \begin{scope}
+                    \clip (2.4,0) ellipse (0.8 and 1.2);
+                    \fill[sketchshade] (1.5,-0.42) rectangle (3.3,0.42);
+                \end{scope}
+                \draw (2.4,0) ellipse (0.8 and 1.2);
+                \draw[sketch, thick] \g;
+                \draw[sketchpoint, thick, densely dashed] \f;
+                \draw[gray, densely dotted, thick] (1.55,0.5) ellipse (0.62 and 0.42);
+                \node at (2.4,0) {$S$};
+                \node at (2.4,-0.85) {$A$};
+                \node[gray, anchor=south east, inner sep=1pt] at (1.4,0.98) {$\supp(x)$};
+                \node[sketchpoint, below] at (0.9,-0.42) {$\supp(f)$};
+                \node[sketch, below] at (3.95,-0.42) {$\supp(f_j)$};
+                \end{tikzpicture}
+                \item and then one $x$ from each $\supp(f)$-orbit of $X$ is enough,
+                as every $\pi \in \Aut_{\supp(f)}(\A)$ fixes $f$ and $A$.
+            \end{mitems}}%
+    Then $(x, A)$ is an exile of $f$ iff $x f_1 = x$ but $x f f_1 \cdots f_{k-1} \neq x$.
+\end{claim}
+\begin{proof}
+    ($\Rightarrow$) is immediate.
+    For ($\Leftarrow$), suppose that $x f_1 = x$ and that $x f f_1 \cdots f_n = x$ for some $n \geqslant 0$;
+    we show that $x f f_1 \cdots f_{k-1} = x$, too.
+    Let $\Orbit_A(x f f_1 \cdots f_m)$ be the first orbit in~\eqref{eq:run} that is equal to $\Orbit_A(x)$;
+    so $0 \leqslant m \leqslant n$.
+    \[
+        \begin{tikzpicture}[font=\footnotesize, >=stealth, text=black, baseline=(current bounding box.center)]
+        \fill[sketchshade, rounded corners=8pt] (-1.25,-0.38) rectangle (1.25,0.38);
+        \foreach \c/\w in {2.85/0.5,4.7/0.6,8.1/1.0}
+            \fill[sketchfill, rounded corners=8pt] (\c-\w,-0.38) rectangle (\c+\w,0.38);
+        \node[sketch, anchor=south west, inner sep=1pt] at (-1.2,0.42) {$\Orbit_A(x)$};
+        \node[inner sep=2pt] (x) at (0,0) {${\color{sketchpoint} x} = x f f_1 \cdots f_m$};
+        \node[inner sep=2pt] (p0) at (2.85,0) {$x f$};
+        \node[inner sep=2pt] (p1) at (4.7,0) {$x f f_1$};
+        \node[inner sep=2pt] (dd) at (6.2,0) {$\cdots$};
+        \node[inner sep=2pt] (pm) at (8.1,0) {$x f f_1 \cdots f_{m-1}$};
+        \draw[->, thick, sketchpoint] (x) -- node[above, sketchpoint] {$f$} (p0);
+        \draw[->, sketch] (p0) -- node[above] {$f_1$} (p1);
+        \draw[->, sketch] (p1) -- node[above] {$f_2$} (dd);
+        \draw[->, sketch] (dd) -- (pm);
+        \draw[->, sketch] (pm.north) .. controls (6.9,1.15) and (1.9,1.15) .. node[above=-1pt] {$f_m$} (x.40);
+        \draw[->, sketch] (x.-120) .. controls (-0.75,-0.95) and (0.2,-0.95) .. node[right=5pt, pos=0.6] {$f_{m+1}, \dots$} (x.-85);
+        \draw[sketch, decorate, decoration={brace, mirror, amplitude=4pt}] (2.35,-0.45) -- node[below=3pt] {$m$ distinct orbits other than $\Orbit_A(x)$, so $m \leqslant k - 1$} (9.1,-0.45);
+        \end{tikzpicture}
+    \]
+    The $m$ orbits on the way are distinct:
+    each determines the next, so otherwise the sequence would circle among them for ever, and not reach $\Orbit_A(x)$.
+    So $m \leqslant k - 1$.
+    From there on the point no longer moves, by~\eqref{eq:ind}; so
+    \[
+        x f f_1 \cdots f_{k-1} = x f f_1 \cdots f_m = x f f_1 \cdots f_n = x. \qedhere
+    \]
+\end{proof}
+
+\paragraph{Transferring exiles.}
+Finally, whether $f$ exiles $x$ only depends on which composites of copies of $f$ fix $x$.
+We will use this to see that if a category has no exiles,
+then neither have its quotients, restrictions and tagged versions:
+\begin{translemma}\phantomsection\label{lem:transfer}
+    Let $X \xrightarrow{f} X$ and $X' \xrightarrow{f'} X'$ be endomorphisms,
+    let $A \supseteq \supp(X) \cup \supp(X')$ be finite, and let $x \in X$ and $x' \in X'$.
+            \marginnote{\emph{Typical uses:}
+            a quotient $X'$ of $X$, with $x' = x$ if $x$ is not collapsed;
+            or a tagged copy $X' = \{z\} \times X$, with $x' = (z, x)$ and $\supp(z) \subseteq A$.}%
+    Suppose that for all $\pi_1, \dots, \pi_n \in \Aut_A(\A)$ we have
+    \[
+        x \, f^{\pi_1} \cdots f^{\pi_n} = x \quad\text{iff}\quad x' \, f'^{\pi_1} \cdots f'^{\pi_n} = x'.
+    \]
+    Then $(x, A)$ is an exile of $f$ iff $(x', A)$ is an exile of $f'$.
+\end{translemma}
+\begin{proof}
+    Pick independent copies $(f_i, f'_i) = (f^{\pi_i}, f'^{\pi_i})$ of $(f, f')$, where $\pi_i \in \Aut_A(\A)$, with
+    \[
+        ((f_1, f'_1), \dots, (f_n, f'_n)) \in \Gen{x, x', f, f'}^n \Orbit_A((f, f')) \quad\text{for every $n$.}
+    \]
+    Then $(f_1, \dots, f_n) \in \Gen{x, f}^n \Orbit_A(f)$ and $(f'_1, \dots, f'_n) \in \Gen{x', f'}^n \Orbit_A(f')$.
+    By assumption, $x f_1 = x$ iff $x' f'_1 = x'$,
+    and $x f f_1 \cdots f_n = x$ iff $x' f' f'_1 \cdots f'_n = x'$ for all $n \geqslant 0$.
+\end{proof}
+
+
+%==========================================================================
+\section{The induction}\label{sec:induction}
+It remains to show that $\gen{\Sigma}$ is orbit-finite if it has no exiles.
+We prove this by induction on the \emph{Morley's} of $\Sigma$,
+\[
+    \mu(\Sigma) = \max_{X \in \text{objects of $\gen{\Sigma}$}} \mu(X),
+\]
+where the maximum is lexicographic; if $\Sigma = \varnothing$, we put $\mu(\Sigma) = (-\infty, 0)$.
+So $\mu(\Sigma)$ takes values in $\{(-\infty, 0)\} \cup (\N \times \N_{\geqslant 1})$,
+which is well-ordered lexicographically.
+
+The base case $\mu(\Sigma) < (1, 1)$ is trivial:
+        \marginnote[-2.5\baselineskip]{\emph{Base case example.}
+        For distinct $a, b, c$, let $g_{abc} : \{a, b\} \to \{b, c\}$ send $a \mapsto b$, $b \mapsto c$.
+        The composite morphism
+        $g_{a_1 a_2 a_3} g_{a_2 a_3 a_4} \cdots g_{a_n a_{n+1} a_{n+2}} : \{a_1, a_2\} \to \{a_{n+1}, a_{n+2}\}$
+        is supported by just $\{a_1, a_2\} \cup \{a_{n+1}, a_{n+2}\}$.\par\smallskip
+        \begin{tikzpicture}[x=0.6cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r in {0,1,2,3} \draw[gray] (0.4,-0.4*\r) -- (5.6,-0.4*\r);
+        \foreach \i in {1,...,5} \node[above] at (\i,0) {$a_{\i}$};
+        \foreach \r in {0,1,2} {
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\r+1,-0.4*\r) -- (\r+2,-0.4*\r-0.4);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\r+2,-0.4*\r) -- (\r+3,-0.4*\r-0.4);
+        }
+        \foreach \r in {0,1,2,3} { \fill (\r+1,-0.4*\r) circle (1.5pt); \fill (\r+2,-0.4*\r) circle (1.5pt); }
+        \end{tikzpicture}}%
+every object $X$ of $\gen{\Sigma}$ then has dimension at most $0$,
+so $\supp(X) \supseteq \supp(x)$ for every $x \in X$;
+thus any morphism $(X \xrightarrow{f} Y) \in \gen{\Sigma}$ is supported by just $\supp(X) \cup \supp(Y)$,
+which has bounded size, and $\gen{\Sigma}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
+
+For the inductive step, fix $(r, d) \geqslant (1, 1)$,
+and assume as the \emph{inductive hypothesis} (IH) that $\gen{\Sigma'}$ is orbit-finite
+whenever $\mu(\Sigma') < (r, d)$ and $\gen{\Sigma'}$ has no exiles.
+We must show the same for every $\Sigma$ with $\mu(\Sigma) = (r, d)$.
+Along the way we will replace $\Sigma$ by various other $\Sigma'$, usually showing two things:
+if $\gen{\Sigma}$ has no exiles, then neither has $\gen{\Sigma'}$;
+and if $\gen{\Sigma'}$ is orbit-finite, then so is $\gen{\Sigma}$.
+The plan:
+\begin{itemize}
+    \item \S\ref{sec:one-object} is a warm-up:
+            \marginnote[-4\baselineskip]{\emph{Call graph of the proof.}\par\smallskip
+            \noindent\begin{tikzpicture}[font=\footnotesize,>=stealth,
+                call/.style={draw,rounded corners=2pt,align=center,inner sep=2.5pt},
+                ih/.style={call,draw=sketchpoint},
+                to/.style={->,thick,shorten <=1.5pt,shorten >=1.5pt},
+                lab/.style={font=\scriptsize,inner sep=2.5pt}]
+            \node[call] (S) at (2.2,0) {$\Sigma$, with $\mu(\Sigma) = (r, d)$};
+            \node[call] (T) at (1.3,-1.15) {$\Stop$};
+            \node[ih] (G) at (3.4,-1.15) {$\Gamma'$, with\\$\mu < (r, d)$};
+            \node[ih] (P) at (0.55,-2.65) {$\Stop / X$, with\\$\mu < (r, d)$};
+            \node[call] (D) at (3.1,-2.65) {$\Delta$ semi-canonical,\\weakly reversible};
+            \node[ih] (Q) at (3.1,-3.85) {$\Delta'$, with $\mu < (r, d)$};
+            \draw[to] (S.south -| T) -- node[lab,left] {1.~\S\ref{sec:low}} (T);
+            \draw[to] (S.south -| G) -- node[lab,right] {2.~\S\ref{sec:low}} (G);
+            \draw[to,densely dashed] (T) -- node[lab,left=3pt,pos=0.4,align=right] {\S\ref{sec:one-object}, special\\case only} (P);
+            \draw[to] (T) -- node[lab,above right=-1pt] {\S\ref{sec:top}} (D);
+            \draw[to] (D) -- node[lab,right] {\S\ref{sec:quotient}} (Q);
+            \foreach \n in {G,P,Q} \node[sketchpoint,lab,below=1pt of \n] {IH};
+            \end{tikzpicture}}%
+    there is only one object $X$, and no generator drops its dimension or degree (they are all \emph{top}).
+    We also suppose for now that every morphism acts \emph{semi-canonically},
+    i.e.~fixes all points of $X$ that are generic enough.
+    As no one is exiled, it then fixes all generic points of $X$,
+    so we can collapse them all to one; this \emph{quotient} has a lower Morley's.
+
+    \item In~\S\ref{sec:low} we allow generators that do drop the dimension or the degree.
+    Their images have a lower Morley's; but there are many images,
+    so this takes us from monoids to categories.
+
+    \item So we must also deal with top generators between many objects.
+    In~\S\ref{sec:top} we show that we may indeed assume $\gen{\Sigma}$ to be
+    \emph{semi-canonical}, and also \emph{weakly reversible}.
+
+    \item With this, we finally come back to the quotient in~\S\ref{sec:quotient}.
+\end{itemize}
+
+%==========================================================================
+\needspace{12\baselineskip}
+\section{Warm-up: one object, and no dimension drops}\label{sec:one-object}
+Let $\mu(\Sigma) = (r, d)$.
+Up to Lemma~\ref{lem:canonical-endo} we allow any number of objects, as we will reuse this part.
+We call 
+        \marginnote[-3\baselineskip]{\emph{Example.}
+        Consider $\{\del_a, \const_a : a \in \A\}$ from the first page.
+        Then $\del_a$ is top:
+        its image $(\A \smallsetminus \{a\}) \sqcup \{\bot\}$ still has Morley's $(1, 1)$.
+        But $\const_a$ is low:
+        its image $\{a, \bot\}$ has Morley's $(0, 2)$.\par\smallskip
+        \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+        \draw[gray] (0,0) -- (1.5,0);
+        \draw[sketch, very thick] (0,-0.75) -- (1.5,-0.75);
+        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.6,0) -- (1.9,-0.75);
+        \draw[->,gray] (1.9,-0.07) -- (1.9,-0.68);
+        \fill (0.6,0) circle (1.5pt) node[above] {$a$};
+        \fill (1.9,0) circle (1.5pt) node[above] {$\bot$};
+        \fill[white] (0.6,-0.75) circle (2.6pt); \draw[gray,fill=white] (0.6,-0.75) circle (1.5pt);
+        \fill (1.9,-0.75) circle (1.5pt);
+        \node[below] at (0.95,-0.8) {$\del_a$};
+        \begin{scope}[xshift=2.6cm]
+            \draw[gray] (0,0) -- (1.5,0);
+            \draw[gray, densely dotted] (0,-0.75) -- (1.5,-0.75);
+            \foreach \x in {0.2,0.6,1.0,1.4} \draw[->,sketchpoint,shorten <=2pt,shorten >=2pt] (\x,0) -- (0.6,-0.75);
+            \draw[->,gray] (1.9,-0.07) -- (1.9,-0.68);
+            \fill (0.6,0) circle (1.5pt) node[above] {$a$};
+            \fill (1.9,0) circle (1.5pt) node[above] {$\bot$};
+            \fill (0.6,-0.75) circle (1.5pt);
+            \fill (1.9,-0.75) circle (1.5pt);
+            \node[below] at (0.95,-0.8) {$\const_a$};
+        \end{scope}
+        \end{tikzpicture}}%
+a morphism $(X \xrightarrow{f} Y) \in \gen{\Sigma}$ \emph{top (in $\Sigma$)} if
+\[
+    \mu(X f) = \mu(\Sigma),
+\]
+and \emph{low} otherwise.
+As images and subsets have no larger Morley's (\S\ref{subsec:morley}),
+we have $\mu(\Sigma) \geqslant \mu(X) \geqslant \mu(Xf) \leqslant \mu(Y) \leqslant \mu(\Sigma)$;
+so a top morphism has $\mu(X) = \mu(Xf) = \mu(Y) = \mu(\Sigma)$.
+We call $\Sigma$ itself \emph{top} if all of its generators are top in $\Sigma$.
+So the generators of a top $\Sigma$ drop neither the dimension nor the degree,
+and every object of $\gen{\Sigma}$ has Morley's $(r, d)$, being the domain or codomain of a top generator.
+
+\paragraph{Acting canonically.}
+Say that an endomorphism $X \xrightarrow{f} X$
+        \marginnote{\emph{Example.}
+        On $X = \A \sqcup \{\bot\}$, $\del_a$ fixes $\Gen{\{a\}} X = \A \smallsetminus \{a\}$,
+        but not $a \in \Gen{\varnothing} X = \A$:
+        it acts semi-canonically, but not canonically.
+        And it exiles $a$.}%
+\begin{itemize}
+    \item \emph{acts canonically} if it fixes every point of $\Gen{\varnothing} X$, and
+    \item \emph{acts semi-canonically} if it fixes every point of $\Gen{B} X$ for some finite $B$.
+\end{itemize}
+The next lemma is the only step of the induction that really uses that there are no exiles:
+\begin{lemma}\label{lem:canonical-endo}
+    Let $X \xrightarrow{f} X$ act semi-canonically.
+    If $f$ has no exile, then it acts canonically.
+\end{lemma}
+\begin{proof}
+    Let $f$ fix every point of $\Gen{B} X$, and suppose that $x f \neq x$ for some $x \in \Gen{\varnothing} X$.
+    We show that $f$ exiles $x$.
+    Pick some $(f_1, B_1) \in \Gen{x, f} \Orbit_{\supp(X)}((f, B))$.
+    Then $f_1$ fixes every point of $\Gen{B_1} X$; in particular $x f_1 = x$.
+
+    If $\supp_X(x) \not\subseteq \supp_X(x f)$, then Lemma~\ref{lem:quick-exile}~(b) applies.
+    Otherwise $\supp_X(x f) = \supp_X(x)$, as $x$ is generic; so $x f \in \Gen{B_1} X$, too.
+    Hence $x f f_1 = x f$, and Lemma~\ref{lem:quick-exile}~(a) applies.
+\end{proof}
+
+\paragraph{The quotient.}
+For the rest of this section,
+        \marginnote[-6\baselineskip]{\emph{RUNNING example} (for this section).
+        On $X = \A \sqcup \A^{(2)}$, let $\delta_a$ flip all pairs, send $c \mapsto (c, a)$ for $c \neq a$, and fix $a$.
+        Let $\Sigma = \{\delta_a \delta_b : a, b \in \A\}$.
+        Each $\delta_a \delta_b$ fixes all pairs, so it acts canonically; and
+        \begin{mitems}
+            \item $c \mapsto (a, c)$ for $c \neq a$;
+            \item $a \mapsto (a, b)$ if $a \neq b$, but $a \mapsto a$ if $a = b$.
+        \end{mitems}\par\smallskip
+        \emph{Example.} Now let $\delta'_a$ be like $\delta_a$, but fix the pairs that contain $a$.
+        For $a \neq b$, $\delta'_a \delta'_b$ still fixes all pairs avoiding $a, b$: it acts semi-canonically.
+        But $(a, c) \mapsto (c, a)$ for $c \neq a, b$; so $(a, c)$ is exiled.}%
+let $\Sigma$ be top, and let $\gen{\Sigma}$ be a monoid, i.e.~have only one object $X$, with no exiles.
+As $\Sigma$ is equivariant, so is $X$; and $\dim(X) = r \geqslant 1$.
+Finally, let every $f \in \gen{\Sigma}$ act semi-canonically
+-- in~\S\ref{sec:top} we will see how to arrange this --
+and hence canonically by Lemma~\ref{lem:canonical-endo}.
+
+So every $f \in \gen{\Sigma}$ fixes every point of $\Gen{\varnothing} X$,
+and we collapse $\Gen{\varnothing} X$ to a point.
+Let $\bot \notin X$ be equivariant, and put
+\[
+    X / X = (X \smallsetminus \Gen{\varnothing} X) \sqcup \{\bot\}.
+\]
+For $f \in \gen{\Sigma}$, let $X / X \xrightarrow{f / X} X / X$ be the function
+\[
+    f / X : \quad \bot \mapsto \bot, \qquad
+    x \mapsto \begin{cases}
+        \bot & \text{if $x f \in \Gen{\varnothing} X$,} \\
+        x f & \text{if $x f \notin \Gen{\varnothing} X$.}
+    \end{cases}
+\]
+If $x f \in \Gen{\varnothing} X$, then $x f g = x f \in \Gen{\varnothing} X$ for every $g \in \gen{\Sigma}$; so
+\[
+    (f / X) (g / X) = (f g) / X.
+\]
+Let $\Sigma / X = \{ f / X : f \in \Sigma \}$; then $\gen{\Sigma / X} = \{ f / X : f \in \gen{\Sigma} \}$.
+It is clear that $\Sigma / X$ is equivariant and orbit-finite,
+and $\dim(X / X) < r$ because the points of $X \smallsetminus \Gen{\varnothing} X$ and $\bot$ all
+have fewer than $r$ atoms.
+
+\begin{claim}\label{cl:monoid-no-exiles}
+    As $\gen{\Sigma}$ has no exiles, neither has $\gen{\Sigma / X}$.
+\end{claim}
+\begin{proof}
+    Suppose that $f / X$ had an exile $(x, A)$, where $f \in \gen{\Sigma}$.
+    As $f / X$ fixes $\bot$, we have $x \in X \smallsetminus \Gen{\varnothing} X$.
+            \marginnote{\emph{Example.}
+            On the same $X$, take $\theta_{ab}$ from~\S\ref{sec:exiles}.
+            Then $f = \theta_{ab} \theta_{ab}$ fixes everything but $a \mapsto (b, a)$, so it acts canonically;
+            and $f / X$ is $\del_a$ on $\A \sqcup \{\bot\}$, which exiles $a$.
+            So does $f$.}%
+    So by the definition of $g / X$, for every $g \in \gen{\Sigma}$:
+    \[
+        x (g / X) = x \quad\text{iff}\quad x g = x.
+    \]
+    In particular for $g = f^{\pi_1} \cdots f^{\pi_n}$ with $\pi_i \in \Aut_A(\A)$,
+    where $g / X = (f / X)^{\pi_1} \cdots (f / X)^{\pi_n}$.
+    So by the \TransL, $(x, A)$ is an exile of $f$,
+    contradicting that $\gen{\Sigma}$ has no exiles.
+\end{proof}
+
+\begin{claim}\label{cl:monoid-of}
+    If $\gen{\Sigma / X}$ is orbit-finite, then so is $\gen{\Sigma}$.
+\end{claim}
+\begin{proof}
+    Let $M'$ be the number of orbits of $\gen{\Sigma / X}$,
+    let $N'$ bound the supports of its elements (Lemma~\ref{lem:of-iff-bdd-supp}),
+    and let $N_\Sigma$ bound the supports of the generators in $\Sigma$.
+    Consider an arbitrary $f_1 \cdots f_n$ with $f_i \in \Sigma$,
+    and put $h_i = (f_1 \cdots f_i) / X$ for $0 \leqslant i \leqslant n$.
+    Define the \emph{exit sets}
+    \[
+        Y_i = \{ x \in X \smallsetminus \Gen{\varnothing} X : x h_i = \bot \}.
+    \]
+    Then $\varnothing = Y_0 \subseteq Y_1 \subseteq \cdots \subseteq Y_n$, and $Y_i$ is supported by $\supp(h_i)$.
+            \marginnote[-7\baselineskip]{In the running example,
+            $X / X = \A \sqcup \{\bot\}$ and
+            \begin{mitems}
+                \item $(\delta_a \delta_b) / X$ is the $h_a$ of~\S\ref{sec:notation} if $a = b$,
+                \item and constantly $\bot$ if $a \neq b$.
+            \end{mitems}
+            So $\gen{\Sigma / X}$ has $3$ orbits.
+            For $b \neq a$, the exit sets of $(\delta_a \delta_a) (\delta_b \delta_c)$ are
+            $\varnothing \subsetneq {\A \smallsetminus \{a\}} \subsetneq \nobreak \A$:\par\smallskip
+            \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r in {0,1,2} \draw[gray] (0,-0.75*\r) -- (2.3,-0.75*\r);
+            \node[left] at (-0.05,-0.375) {$(\delta_a \delta_a) / X$};
+            \node[left] at (-0.05,-1.125) {$(\delta_b \delta_c) / X$};
+            \node[above] at (0.6,0) {$a$};
+            \node[above] at (1.3,0) {$b$};
+            \node[above] at (2.85,0) {$\bot$};
+            \foreach \r in {0,1} \draw[->,gray] (2.85,-0.75*\r-0.07) -- (2.85,-0.75*\r-0.68);
+            \foreach \x in {0.2,1.3,1.7,2.1} \draw[->,sketchpoint,shorten <=2pt,shorten >=2pt] (\x,0) -- (2.85,-0.75);
+            \draw[->,gray] (0.6,-0.07) -- (0.6,-0.68);
+            \draw[->,sketchpoint,shorten <=2pt,shorten >=2pt] (0.6,-0.75) -- (2.85,-1.5);
+            \foreach \r in {0,1,2} \fill (2.85,-0.75*\r) circle (1.5pt);
+            \foreach \x in {0.2,0.6,1.3,1.7,2.1} \fill (\x,0) circle (1.5pt);
+            \foreach \x in {0.2,1.3,1.7,2.1} \draw[gray,fill=white] (\x,-0.75) circle (1.5pt);
+            \fill (0.6,-0.75) circle (1.5pt);
+            \foreach \x in {0.2,0.6,1.3,1.7,2.1} \draw[gray,fill=white] (\x,-1.5) circle (1.5pt);
+            \end{tikzpicture}}%
+
+    If $i < j$ and $h_j = h_i^\pi$ for some $\pi$, then $Y_j = Y_i^\pi$, which forces $Y_i = Y_j$:
+    we may choose $\pi \in \Aut(\A)$ to be finitary, with $\pi^e = \id_\A$ for some $e \geqslant 1$, and obtain
+    \[
+        Y_i \subseteq Y_j = Y_i^\pi \subseteq Y_i^{\pi^2} \subseteq \cdots \subseteq Y_i^{\pi^e} = Y_i.
+    \]
+    So if $Y_i \subsetneq Y_{i+1}$ happens for $i = i_1 < \cdots < i_t$,
+            \marginnote{For model theorists, this is just because $(\A, =)$ has \emph{NSOP}.}%
+    then $h_{i_1}, \dots, h_{i_t}, h_{i_t + 1}$ lie in distinct orbits; hence $t \leqslant M' - 1$.
+    Now $f_1 \cdots f_n$ acts as follows.
+    \begin{itemize}
+        \item On $\Gen{\varnothing} X$, it is the identity.
+
+        \item On $Y_{i+1} \smallsetminus Y_i$, for each of the at most $M' - 1$ indices $i$ where this is nonempty,
+        it is $h_i f_{i+1}$:
+        if $x \in Y_{i+1} \smallsetminus Y_i$, then $x f_1 \cdots f_i = x h_i$,
+        and $x h_i f_{i+1} \in \Gen{\varnothing} X$ is fixed by $f_{i+2} \cdots f_n$.
+        So the restriction is supported by $\supp(h_i) \cup \supp(h_{i+1}) \cup \supp(f_{i+1})$.
+
+        \item On the rest, $X \smallsetminus (\Gen{\varnothing} X \cup Y_n)$, it is $h_n$.
+    \end{itemize}
+    Altogether $\sizeOf{\supp(f_1 \cdots f_n)} \leqslant (M' - 1) (2 N' + N_\Sigma) + N'$,
+    which does not depend on $f_1 \cdots f_n$;
+    so $\gen{\Sigma}$ is orbit-finite by Lemma~\ref{lem:of-iff-bdd-supp}.
+\end{proof}
+
+Now $\mu(\Sigma / X) < (r, d)$, and $\gen{\Sigma / X}$ has no exiles by Claim~\ref{cl:monoid-no-exiles}.
+So $\gen{\Sigma / X}$ is orbit-finite by the inductive hypothesis,
+and by Claim~\ref{cl:monoid-of} so is $\gen{\Sigma}$.
+We have proved:
+\begin{lemma}[Warm-up]\label{lem:monoid}
+    Assume the inductive hypothesis.
+    Let $\Sigma$ be top, with $\mu(\Sigma) = (r, d)$, and let $\gen{\Sigma}$ be a monoid with no exiles,
+    where every $f \in \gen{\Sigma}$ acts semi-canonically.
+    Then $\gen{\Sigma}$ is orbit-finite.
+\end{lemma}
+
+%==========================================================================
+\needspace{12\baselineskip}
+\section{Dropping the dimension: from monoids to categories}\label{sec:low}
+Now let $\Sigma$ be arbitrary again,
+        \marginnote[-1.5\baselineskip]{\emph{RUNNING example} (for this section).
+        For distinct $a, b, c$, let $q_{abc} : \A^{(2)} \to \A^{(2)}$ send:
+            \begin{mitems}
+                \item $(a, b) \mapsto (a, c)$,
+                \item $(a, x) \mapsto (b, x)$ for $x \neq b$,
+                \item and the rest to $(b, a)$;
+            \end{mitems}
+        and let $\Sigma$ consist of all $q_{abc}$.
+        The image $L_{abc} = \{(b, x) : x \neq b\} \sqcup \{(a, c)\}$ is a line and a point:\par\smallskip
+        \begin{tikzpicture}[x=0.6cm,y=0.6cm,font=\footnotesize]
+        \fill[sketchfill] (0,0) rectangle (3,3);
+        % L_abc inside A^(2): the line {(b, x)}, missing (b, b) on the diagonal, and the point (a, c)
+        \draw[sketch, very thick] (1.4,0) -- (1.4,3);
+        \draw[white, line width=2pt] (0,0) -- (3,3);
+        \draw[gray] (0,0) rectangle (3,3);
+        \fill[sketchpoint] (0.6,2.2) circle (2pt);
+        \foreach \p/\l in {0.6/a,1.4/b} \node[below] at (\p,0) {$\l$};
+        \node[left] at (0,2.2) {$c$};
+        \node[sketch, above] at (1.4,3) {$L_{abc}$};
+        \node[anchor=south west, inner sep=1pt] at (3,0) {$\A^{(2)}$};
+        \end{tikzpicture}\par\smallskip
+        So each $q_{abc}$ is low: $\mu(L_{abc}) = (1, 1) < (2, 1) = \mu(\A^{(2)})$.}%
+with $\mu(\Sigma) = (r, d)$, and let $\gen{\Sigma}$ have no exiles.
+Group $\Sigma$ into the top morphisms $\Stop$ and the low morphisms $\Slow$.
+Then $\Stop$ is equivariant, as being top is an equivariant property, and orbit-finite.
+If $\Stop \neq \varnothing$, then $\mu(\Stop) = \mu(\Sigma)$:
+for any $(X \xrightarrow{f} Y) \in \Stop$ we have
+$\mu(\Sigma) = \mu(Xf) \leqslant \mu(X) \leqslant \mu(\Stop) \leqslant \mu(\Sigma)$.
+So the morphisms in $\Stop$ are top in $\Stop$ as well, i.e.~$\Stop$ is top;
+and $\gen{\Stop} \subseteq \gen{\Sigma}$ has no exiles.
+
+In this section we suppose that $\gen{\Stop}$ is orbit-finite
+-- for the monoids of~\S\ref{sec:one-object} this is Lemma~\ref{lem:monoid}, and for $\Stop = \varnothing$ it is trivial --
+and show that then so is $\gen{\Sigma}$.
+
+The equivariant set
+\[
+    \Gamma = \Slow \cup \gen{\Stop} \Slow
+\]
+is orbit-finite, as $\gen{\Stop}$ is;
+note that every morphism $(X \xrightarrow{f} Y) \in \Gamma$ satisfies $\mu(X f) < \mu(\Sigma)$,
+as its image lies in the image of a low generator.
+Since $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$,
+it remains to show that $\gen{\Gamma}$ is orbit-finite.
+
+The apparent problem is that $\mu(\Gamma)$ need not be smaller than $\mu(\Sigma)$: only the images of its morphisms are.
+        \marginnote[-1\baselineskip]{In the running example, $\Stop = \varnothing$ and $\Gamma = \Sigma$.
+        Restricted to the image $L_{abc}$, $q_{a'b'c'}$ is:
+        \begin{mitems}
+        \item
+        for $a' = b$, top in $\Gamma'$, as it is a bijection onto $L_{a'b'c'}$;
+        \item 
+        for $a' \neq b$, low
+        -- as it sends the line $\{(b, x)\}$ to $(b', a')$,
+        so its image has $\leqslant 2$ points.\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}}} {
+            \draw[gray] (0,-0.6*\r) -- (2.4,-0.6*\r);
+            \node[left] at (-0.05,-0.6*\r) {$\l$};
+        }
+        \foreach \x/\l in {0.15/a,0.45/b,0.75/c,1.05/a',1.35/b',1.65/c'} \node[above] at (\x,0) {$\l$};
+        % everything goes to (b', a')
+        \foreach \x in {0.15,0.75,1.05,1.35,1.65,1.95,2.25,2.7}
+            \draw[->,sketchpoint,shorten <=2pt,shorten >=2pt] (\x,0) -- (1.05,-0.6);
+        % points; hollow: missing (top) or not in the image (bottom)
+        \foreach \x in {0.15,0.75,1.05,1.35,1.65,1.95,2.25,2.7} \fill (\x,0) circle (1.5pt);
+        \draw[gray,fill=white] (0.45,0) circle (1.5pt);
+        \foreach \x in {0.15,0.45,0.75,1.35,1.65,1.95,2.25,2.7} \draw[gray,fill=white] (\x,-0.6) circle (1.5pt);
+        \fill (1.05,-0.6) circle (1.5pt);
+        \node[below,font=\scriptsize] at (1.05,-0.62) {$(b',a')$};
+        \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} \node[right,font=\scriptsize] at (2.75,-0.6*\r) {$\l$};
+        \end{tikzpicture}
+        \end{mitems}
+        These restrictions have smaller Morley's $(1, 1) < (2, 1)$.
+        (With a single object $\A^{(2)}$, all the tags below are the same, and we omit them.)}%
+And the trick here is to consider the set of restricted generators
+\[
+    \Gamma' = \left\{
+        \ulcorner Xf \urcorner^Y
+        \xrightarrow{\ulcorner \id_{Xf} g \urcorner}
+        \ulcorner Yg \urcorner^Z
+        : (X \xrightarrow{f} Y), (Y \xrightarrow{g} Z) \in \Gamma
+    \right\},
+\]
+which is still equivariant and orbit-finite.
+Here a point $y$ of an image $Xf \subseteq Y$ is tagged with the codomain
+as $\ulcorner y \urcorner^Y = (Y, y)$,
+and $\ulcorner Xf \urcorner^Y = \{ \ulcorner y \urcorner^Y : y \in Xf \}$;
+the generator $\ulcorner \id_{Xf} g \urcorner$
+sends $\ulcorner y \urcorner^Y$ to $\ulcorner y g \urcorner^Z$.
+We view $\id_{Xf}$ and $g$ as graphs of total functions,
+        \marginnote[1\baselineskip]{%
+        \begin{tikzpicture}[font=\footnotesize,>=stealth]
+        \draw (0,0) ellipse (0.45 and 0.8); \node at (0,-1.05) {$X$};
+        \draw (1.75,0) ellipse (0.45 and 0.8); \node at (1.75,-1.05) {$Y$};
+        \draw (3.5,0) ellipse (0.45 and 0.8); \node at (3.5,-1.05) {$Z$};
+        \fill[sketchfill] (1.75,-0.3) ellipse (0.27 and 0.3); \draw[sketch] (1.75,-0.3) ellipse (0.27 and 0.3);
+        \node[sketch] at (1.75,-0.3) {\scriptsize $Xf$};
+        \fill[sketchfill] (3.5,-0.3) ellipse (0.27 and 0.3); \draw[sketch] (3.5,-0.3) ellipse (0.27 and 0.3);
+        \node[sketch] at (3.5,-0.3) {\scriptsize $Yg$};
+        % top row: f and g; bottom row: the restriction, as in the diagram
+        \draw[->,gray] (0.5,0.35) -- node[above] {$f$} (1.25,0.35);
+        \draw[->,gray] (2.25,0.35) -- node[above] {$g$} (3.0,0.35);
+        \draw[->,sketchpoint,thick] (2.05,-0.35) -- node[below] {\scriptsize $\id_{Xf} g$} (3.21,-0.35);
+        \end{tikzpicture}}%
+so that their composite $\id_{Xf} g$ is the restriction of $g$ to $Xf \subseteq Y$, which maps into $Yg$.
+
+Importantly, $\mu(\ulcorner Xf \urcorner^Y) = \mu(Xf) < \mu(\Sigma)$
+for $(X \xrightarrow{f} Y) \in \Gamma$
+(as $y \mapsto \ulcorner y \urcorner^Y$ is an injection on $Y$ supported by $\supp(Y)$).
+The objects of $\gen{\Gamma'}$ are sets of the form $\ulcorner Xf \urcorner^Y$,
+so $\mu(\Gamma') < \mu(\Sigma)$.
+But there can be many of them, even if $\gen{\Sigma}$ has only one object:
+this is where we leave monoids for categories.
+
+Note that one should \emph{not} compose these restrictions $\id_{Xf}g$ as graphs of partial functions:
+doing that may create smaller and smaller domains of unbounded support size.
+As total functions between images, they compose like the morphisms of $\Gamma$:
+for $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$, $i = 1, \dots, n$,
+the diagram below commutes:
+% https://q.uiver.app/#q=WzAsMTAsWzAsMCwiWF8wIl0sWzMsMSwiWF8xIGZfMiJdLFsxLDAsIlhfMSJdLFsxLDEsIlhfMCBmXzEiXSxbMywwLCJYXzIiXSxbNSwwLCJcXGNkb3RzIl0sWzcsMCwiWF9uIl0sWzUsMSwiXFxjZG90cyJdLFs3LDEsIlhfe24tMX0gZl9uIl0sWzAsMSwiWF8wIl0sWzAsMiwiZl8xIl0sWzIsNCwiZl8yIl0sWzQsNSwiZl8zIl0sWzUsNiwiZl9uIl0sWzMsMSwiXFxpZF97WF8wIGZfMX0gZl8yIl0sWzEsNywiXFxpZF97WF8xIGZfMn0gZl8zIl0sWzcsOCwiXFxpZF97WF97bi0yfSBmX3tuLTF9fSBmX24iXSxbMywyLCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEsNCwiXFxzdWJzZXRlcSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFs4LDYsIlxcc3Vic2V0ZXEiLDMseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJub25lIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbOSwzLCJmXzEiXSxbNyw1LCJcXHN1YnNldGVxIiwzLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoibm9uZSJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzksMCwiPSIsMyx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6Im5vbmUifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dXQ==
+\[\begin{tikzcd}[cramped]
+	{X_0} & {X_1} && {X_2} && \cdots && {X_n} \\
+	{X_0} & {X_0 f_1} && {X_1 f_2} && \cdots && {X_{n-1} f_n}
+	\arrow["{f_1}", from=1-1, to=1-2]
+	\arrow["{f_2}", from=1-2, to=1-4]
+	\arrow["{f_3}", from=1-4, to=1-6]
+	\arrow["{f_n}", from=1-6, to=1-8]
+	\arrow["{=}"{marking, allow upside down}, draw=none, from=2-1, to=1-1]
+	\arrow["{f_1}", from=2-1, to=2-2]
+	\arrow["\subseteq"{marking, allow upside down}, draw=none, from=2-2, to=1-2]
+	\arrow["{\id_{X_0 f_1} f_2}", from=2-2, to=2-4]
+	\arrow["\subseteq"{marking, allow upside down}, draw=none, from=2-4, to=1-4]
+	\arrow["{\id_{X_1 f_2} f_3}", from=2-4, to=2-6]
+	\arrow["\subseteq"{marking, allow upside down}, draw=none, from=2-6, to=1-6]
+	\arrow["{\id_{X_{n-2} f_{n-1}} f_n}", from=2-6, to=2-8]
+	\arrow["\subseteq"{marking, allow upside down}, draw=none, from=2-8, to=1-8]
+\end{tikzcd}\]
+Tagging the restricted maps in its bottom row gives, for $i = 1, \dots, n - 1$, the generators
+\[
+    \ulcorner X_{i-1} f_i \urcorner^{X_i}
+    \xrightarrow{\ulcorner \id_{X_{i-1} f_i} f_{i+1} \urcorner}
+    \ulcorner X_i f_{i+1} \urcorner^{X_{i+1}}
+\]
+of $\Gamma'$, whose composite in $\gen{\Gamma'}$ is
+\[
+    \ulcorner X_0 f_1 \urcorner^{X_1}
+    \xrightarrow{\ulcorner g \urcorner}
+    \ulcorner X_{n-1} f_n \urcorner^{X_n},
+\]
+where $g$ is the restriction of $f_2 \cdots f_n$ to $X_0 f_1$, as the diagram commutes,
+and $\ulcorner g \urcorner$ sends $\ulcorner y \urcorner^{X_1}$ to $\ulcorner y g \urcorner^{X_n}$.
+
+\begin{claim}\label{cl:restriction-no-exiles}
+    As $\gen{\Gamma}$ has no exiles, neither has $\gen{\Gamma'}$.
+\end{claim}
+\begin{proof}
+    Suppose that an endomorphism $h$ of $\ulcorner X f \urcorner^Y$ in $\gen{\Gamma'}$
+    had an exile $(\ulcorner y_0 \urcorner^Y, A)$.
+    It is not an identity, so it is a composite of generators.
+    The $i$-th one sends $\ulcorner y \urcorner^{Y_{i-1}}$ to $\ulcorner y g_i \urcorner^{Y_i}$
+    for some $(Y_{i-1} \xrightarrow{g_i} Y_i) \in \Gamma$,
+    where the tags match, as all these objects are nonempty; and $Y_0 = Y_n = Y$.
+    So for $g = g_1 \cdots g_n$, we have $\ulcorner y \urcorner^Y h = \ulcorner y g \urcorner^Y$ for every $y \in X f$.
+
+    As $A \supseteq \supp(\ulcorner X f \urcorner^Y) = \supp(X f) \cup \supp(Y)$,
+    this also holds for $h^\pi$ and $g^\pi$, for every $\pi \in \Aut_A(\A)$; and hence for composites of them.
+    So by the \TransL, $(y_0, A)$ is an exile of $(Y \xrightarrow{g} Y) \in \gen{\Gamma}$,
+    contradicting that $\gen{\Gamma}$ has no exiles.
+\end{proof}
+
+\begin{claim}\label{cl:restriction-cannot-create-unbounded-supp}
+    If $\gen{\Gamma'}$ is orbit-finite, then so is $\gen{\Gamma}$.
+\end{claim}
+\begin{proof}
+    There are orbit-finitely many identities in $\gen{\Gamma}$, and orbit-finitely many morphisms in $\Gamma$.
+    Any other morphism of $\gen{\Gamma}$ is a composite $X_0 \xrightarrow{f_1 f_2 \cdots f_n} X_n$
+    with $n \geqslant 2$ and $(X_{i-1} \xrightarrow{f_i} X_i) \in \Gamma$.
+    Its graph is that of $f_1 g$,
+    where $\ulcorner g \urcorner \in \gen{\Gamma'}$ is as displayed before Claim~\ref{cl:restriction-no-exiles};
+    so it is determined, in an equivariant way, by the triple $(f_1, \ulcorner g \urcorner, X_n)$.
+    As $\Gamma$, $\gen{\Gamma'}$ and the set of objects are orbit-finite,
+    there are orbit-finitely many such triples, and hence such composites.
+\end{proof}
+
+Now $\mu(\Gamma') < (r, d)$,
+and $\gen{\Gamma'}$ has no exiles by Claim~\ref{cl:restriction-no-exiles},
+as $\gen{\Gamma} \subseteq \gen{\Sigma}$ has none.
+So $\gen{\Gamma'}$ is orbit-finite by the inductive hypothesis,
+and by Claim~\ref{cl:restriction-cannot-create-unbounded-supp} so is $\gen{\Gamma}$.
+Hence $\gen{\Sigma} = \gen{\Stop} \cup \gen{\Gamma} \cup \gen{\Gamma} \gen{\Stop}$ is orbit-finite, and we have proved:
+\begin{lemma}[Low generators]\label{lem:low}
+    Assume the inductive hypothesis.
+    Let $\mu(\Sigma) = (r, d)$, and let $\gen{\Sigma}$ have no exiles.
+    If $\gen{\Stop}$ is orbit-finite, then so is $\gen{\Sigma}$.
+\end{lemma}
+So far, we only know that $\gen{\Stop}$ is orbit-finite in the special case of the warm-up.
+But the inductive hypothesis that we used is about categories;
+so it remains to show this for any number of objects,
+and without supposing that endomorphisms act semi-canonically.
+
+%==========================================================================
+\needspace{14\baselineskip}
+\section{Top generators: semi-canonical and weakly reversible}\label{sec:top}
+In this section, let $\Sigma$ be top, with $\mu(\Sigma) = (r, d)$.
+        \marginnote{\emph{RUNNING example} (for this section).
+        On $X = \A^{(2)} \sqcup \{\top\}$, let $\Sigma$ consist of the endomorphisms 
+        \begin{mitems}
+            \item $s : (x, y) \mapsto (y, x)$, fixing $\top$; and
+            \item $e_{bc} : \top \mapsto (b, c)$, fixing all pairs.
+        \end{mitems}
+        Then $\gen{\Sigma}$ consists of the orbits of $\id_X$, $s$, $e_{bc}$, and $e_{bc} s$.
+        Everything is top, and nothing is ever exiled.
+        But $s$ does not act semi-canonically.\par\smallskip
+        % Jingjie: This is a cyclic reasoning/example.
+        % Claude: "A cyclic illustration, fair, and with $s\,s = \mathrm{id}$ it even has period 2."
+        % jpp aled 
+        \begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize,>=stealth]
+        \fill[sketchfill] (0,0) rectangle (2.4,2.4);
+        \draw[white, line width=2.5pt] (0,0) -- (2.4,2.4);
+        \draw[gray] (0,0) rectangle (2.4,2.4);
+        \node[anchor=south east, inner sep=1pt] at (2.4,2.45) {$\A^{(2)}$};
+        \foreach \p/\l in {0.7/b,1.7/c} {
+            \node[below] at (\p,0) {$\l$};
+            \node[left] at (0,\p) {$\l$};
+        }
+        \draw[->,sketchpoint,thick] (0.8,1.64) to[out=-10,in=100] node[pos=0.75, right=1pt] {$s$} (1.67,0.82);
+        % e_bc: from the extra point down into the pairs
+        \draw[->,sketch,thick,shorten <=3pt,shorten >=3pt] (0.7,3.15) -- node[right, pos=0.3] {$e_{bc}$} (0.7,1.7);
+        \fill (0.7,1.7) circle (1.6pt);
+        \fill (1.7,0.7) circle (1.6pt);
+        \fill (0.7,3.15) circle (1.6pt) node[left] {$\top$};
+        \end{tikzpicture}}%
+We would like to collapse the generic points, as in the warm-up.
+There, every morphism was an endomorphism that acts semi-canonically,
+and hence canonically if no one is exiled (Lemma~\ref{lem:canonical-endo}).
+Now we will complete every path to such an endomorphism.
+For this, we show that we may assume two properties:
+\begin{definition}\label{def:semi-canonical}
+    A category is
+            \marginnote{The name ``weakly reversible'' is borrowed from chemical reaction networks:
+            every reaction can be undone, perhaps through other reactions.}%
+    \begin{itemize}
+        \item \emph{semi-canonical} if each of its endomorphisms acts semi-canonically;
+        \item \emph{weakly reversible} if, whenever it has a morphism $X \to Y$, it also has some $Y \to X$.
+    \end{itemize}
+\end{definition}
+
+\paragraph{Top morphisms.}
+Here is a criterion to tell a top morphism apart from a low one:
+\begin{claim}\label{cl:top-generic}
+    Let $(X \xrightarrow{f} Y) \in \gen{\Sigma}$, and let $A \supseteq \supp(f) \cup \supp(Y)$ be finite.
+    Then $f$ is top iff $(\Gen{A} X) f = \Gen{A} Y$.
+\end{claim}
+\begin{proof}
+    Clearly if $(\Gen{A} X) f = \Gen{A} Y$, then everything in \[
+        \mu(Y) \geqslant \mu(X f) \geqslant \mu((\Gen{A} X) f) = \mu(\Gen{A} Y) = \mu(Y)
+    \]
+    is equal to $\mu(\Sigma) = (r, d)$.
+    Conversely, suppose that $X \xrightarrow{f} Y$ is top. 
+    Then $\mu(X) = \mu(\Gen{A} X)$, $\mu(X f)$, and $\mu(Y) = \mu(\Gen{A} Y)$ are all equal to $(r, d)$,
+    and $A$ supports $X$, $f$, and $Y$, so we may count $A$-orbits (\S\ref{subsec:morley}). 
+    We have:
+    \begin{align*}
+        X = \underbrace{\Gen{A} X}_{\bigsqcup_{i=1}^d \Orbit_A(x_i)}
+        \quad\sqcup\quad (\text{$A$-orbits $X_{i'}$ of dimension $r_{i'} < r$}); \\
+        X f = \underbrace{(\Gen{A} X) f}_{\bigcup_{i=1}^d \Orbit_A(x_i f)}
+        \quad\cup\quad (\text{$A$-orbits $X_{i'} f$ of dimension $\leqslant r_{i'} < r$}).
+    \end{align*}
+    But since $\mu(X f) = (r, d)$, the first $d$ orbits must be disjoint and have dimension $r$.
+    Now
+    \begin{align*}
+        Y 
+        &= X f \quad\cup\quad \text{$A$-orbits of dimension $\leqslant r$} \\
+        &= \Gen{A} Y \quad\sqcup\quad \text{$A$-orbits of dimension $< r$}
+    \end{align*}
+    also has Morley's $(r, d)$, so we conclude $\Gen{A} Y = \bigsqcup_{i=1}^d \Orbit_A(x_i f) = (\Gen{A} X) f$.
+\end{proof}
+
+\begin{claim}\label{cl:tops-compose}
+    Not only the generators in $\Sigma$ but all morphisms in $\gen{\Sigma}$ are top.
+\end{claim}
+\begin{proof}
+    Let $X \xrightarrow{f} Y$ and $Y \xrightarrow{g} Z$ be top morphisms,
+    and let $A = \supp(f) \cup \supp(g) \cup \supp(Z)$.
+    It contains $\supp(f) \cup \supp(Y)$, $\supp(g) \cup \supp(Z)$, and $\supp(fg) \cup \supp(Z)$;
+    so, by Claim~\ref{cl:top-generic}, $(\Gen{A} X) fg = (\Gen{A} Y) g = \Gen{A} Z$, and $fg$ is top.
+
+    Thus composites of top morphisms are top.
+    The generators are top, and so is the identity on each object $X$, as $\mu(X) = (r, d)$;
+    hence every morphism of $\gen{\Sigma}$ is top.
+\end{proof}
+
+\paragraph{Germs.}
+To make every endomorphism act semi-canonically,
+the key is to track how a top morphism acts on the generic points of its domain.
+Say that two morphisms $X \xrightarrow{f, f'} Y$ of $\gen{\Sigma}$ have the same \emph{germ},
+written $[f] = [f']$,
+        \marginnote{In the running example, $[e_{bc}] = [\id_X]$, as $e_{bc}$ fixes all pairs, and $[e_{bc} s] = [s]$.
+        So there are only two germs, although $\gen{\Sigma}$ has infinitely many morphisms.\par\smallskip
+        Model theorists will recognise the germ of a definable function on the generic types.}%
+if $f$ and $f'$ agree on $\Gen{B} X$ for some finite $B$.
+This is an equivariant equivalence relation;
+and $[f]$ remembers the domain $X$ and the codomain $Y$.
+
+\begin{claim}\label{cl:germs}
+    Let $(X \xrightarrow{f} Y), (Y \xrightarrow{g} Z) \in \gen{\Sigma}$.
+    \begin{enumerate}[(a)]
+        \item Let $x_1, \dots, x_n \in \Gen{\supp(f)} X$ represent the $\supp(X)$-orbits of $X$ of dimension $\dim(X)$.
+        Then $[f]$ is determined by $(X, Y, x_1, x_1 f, \dots, x_n, x_n f)$.
+        So there are orbit-finitely many germs in $\gen{\Sigma}$.
+        \item $[f g]$ only depends on $[f]$ and $[g]$.
+        \item If $Y = Z$ and $[f g] = [f]$, then $[g] = [\id_Y]$, i.e.~$g$ acts semi-canonically.
+    \end{enumerate}
+\end{claim}
+\begin{proof}
+    (a) Suppose that $(X \xrightarrow{f'} Y) \in \gen{\Sigma}$ has the same tuple,
+    so $x_i \in \Gen{\supp(f')} X$ and $x_i f = x_i f'$ for all $i$.
+    We show that $f$ and $f'$ agree on $\Gen{\supp(f) \cup \supp(f')} X$, and hence $[f] = [f']$.
+    Any such generic point $x$ lies in $\Orbit_{\supp(X)}(x_i)$ for some $i$;
+    and both $x$ and $x_i$ are independent from $(f, f')$ over $\supp(X)$.
+    So $(x, f, f') \in \Orbit_{\supp(X)}((x_i, f, f'))$ by the \IndL, and $x f = x f'$ as $x_i f = x_i f'$.
+
+    So $(X, Y, x_1, x_1 f, \dots, x_n, x_n f) \mapsto [f]$ is a well-defined equivariant function onto the set of germs.
+    As $n = \deg(X)$ is bounded, there are only orbit-finitely many such tuples, and hence germs.
+
+    For~(b) and~(c), recall from Claims~\ref{cl:tops-compose} and~\ref{cl:top-generic} that $(\Gen{A} X) f = \Gen{A} Y$
+    for every finite $A \supseteq \supp(f) \cup \supp(Y)$.
+
+    (b) Let $[f] = [f']$ and $[g] = [g']$.
+    Take such an $A$ for which $f, f'$ agree on $\Gen{A} X$ and $g, g'$ agree on $\Gen{A} Y$.
+    For $x \in \Gen{A} X$ we have $x f \in \Gen{A} Y$, so $x f g = x f g' = x f' g'$.
+    Therefore $[f g] = [f' g']$.
+
+    (c) Take such an $A \supseteq \supp(g)$ for which $f g$ and $f$ agree on $\Gen{A} X$.
+    Every $y \in \Gen{A} Y$ is $x f$ for some $x \in \Gen{A} X$, so $y g = x f g = x f = y$.
+    Therefore $[g] = [\id_Y]$.
+\end{proof}
+
+\paragraph{Tags.}
+We now tag every object with the germ of the path that led to it.
+For $(X \xrightarrow{f} Y) \in \gen{\Sigma}$ and $y \in Y$ write $\ulcorner y \urcorner^{[f]} = ([f], y)$,
+and let $\ulcorner Y \urcorner^{[f]} = \{ \ulcorner y \urcorner^{[f]} : y \in Y \}$.
+Consider the set of tagged generators
+\[
+    \Stil = \left\{
+        \ulcorner Y \urcorner^{[f]} \xrightarrow{\ulcorner g \urcorner} \ulcorner Z \urcorner^{[f g]}
+        : (X \xrightarrow{f} Y) \in \gen{\Sigma}, (Y \xrightarrow{g} Z) \in \Sigma
+    \right\},
+\]
+where $\ulcorner g \urcorner$ sends $\ulcorner y \urcorner^{[f]}$ to $\ulcorner y g \urcorner^{[f g]}$.
+        \marginnote{In the running example, there are two tagged copies of $X$:\par\smallskip
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+        \node (i) at (0,0) {$\ulcorner X \urcorner^{[\id_X]}$};
+        \node (s) at (2.6,0) {$\ulcorner X \urcorner^{[s]}$};
+        \draw[<->,sketchpoint,thick] (i) -- node[above] {$\ulcorner s \urcorner$} (s);
+        \draw[->,sketch,thick] (i.120) .. controls (-0.75,1.05) and (0.75,1.05) .. (i.60);
+        \draw[->,sketch,thick] (s.120) .. controls (1.85,1.05) and (3.35,1.05) .. (s.60);
+        \node[sketch,above] at (0,0.8) {$\ulcorner e_{bc} \urcorner$};
+        \node[sketch,above] at (2.6,0.8) {$\ulcorner e_{bc} \urcorner$};
+        \end{tikzpicture}\par\smallskip
+        An endomorphism uses $\ulcorner s \urcorner$ an even number of times, so it fixes all pairs.}%
+By Claim~\ref{cl:germs}~(b), every morphism of $\gen{\Stil}$ is likewise of the form
+$\ulcorner Y \urcorner^{[f]} \xrightarrow{\ulcorner g \urcorner} \ulcorner Z \urcorner^{[f g]}$
+with $(Y \xrightarrow{g} Z) \in \gen{\Sigma}$;
+and if it is an endomorphism, then $Y = Z$ and $[f g] = [f]$.
+
+\begin{lemma}[Tagging]\label{lem:tagging}
+    For the set $\Stil$ of tagged generators:
+    \begin{enumerate}[(a)]
+        \item $\Stil$ is equivariant and orbit-finite, every object of $\gen{\Stil}$ has dimension $r$,
+        and $\gen{\Stil}$ is semi-canonical.
+        \item If $\gen{\Sigma}$ has no exiles, then neither has $\gen{\Stil}$.
+        \item If $\gen{\Stil}$ is orbit-finite, then so is $\gen{\Sigma}$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (a) $\Stil$ is the equivariant image of a set of pairs $([f], g)$,
+    which is orbit-finite by Claim~\ref{cl:germs}~(a).
+    As $y \mapsto \ulcorner y \urcorner^{[f]}$ is an injection supported by $\supp([f]) \cup \supp(Y)$,
+    we have $\dim(\ulcorner Y \urcorner^{[f]}) = \dim(Y) = r$.
+
+    Now consider an endomorphism $\ulcorner g \urcorner$ of $\ulcorner Y \urcorner^{[f]}$ in $\gen{\Stil}$.
+    As $[f g] = [f]$, $g$ acts semi-canonically by Claim~\ref{cl:germs}~(c),
+    i.e.~it fixes every point of $\Gen{B} Y$ for some finite $B$.
+    If $\ulcorner y \urcorner^{[f]}$ is $(B \cup \supp([f]) \cup \supp(Y))$-generic,
+    then it has $r$ atoms outside this set, all from $y$;
+    so $y \in \Gen{B} Y$, and $y g = y$.
+    Therefore $\ulcorner g \urcorner$ acts semi-canonically.
+
+    (b) Suppose that an endomorphism $\ulcorner g \urcorner$ of $\ulcorner Y \urcorner^{[f]}$ in $\gen{\Stil}$
+    had an exile $(\ulcorner y \urcorner^{[f]}, A)$.
+    So $A \supseteq \supp(\ulcorner Y \urcorner^{[f]}) = \supp([f]) \cup \supp(Y)$,
+    and $\ulcorner g \urcorner^\pi$ sends $\ulcorner y' \urcorner^{[f]}$ to $\ulcorner y' g^\pi \urcorner^{[f]}$
+    for every $\pi \in \Aut_A(\A)$ and $y' \in Y$.
+    So by the \TransL, $(y, A)$ is an exile of $(Y \xrightarrow{g} Y) \in \gen{\Sigma}$,
+    contradicting that $\gen{\Sigma}$ has no exiles.
+
+    (c) Forgetting the tags, $\ulcorner g \urcorner \mapsto g$,
+    is an equivariant map from the morphisms of $\gen{\Stil}$ to those of $\gen{\Sigma}$.
+    It is onto: given $(X_{i-1} \xrightarrow{f_i} X_i) \in \Sigma$ for $i = 1, \dots, n$,
+    the generators
+    \[
+        \ulcorner X_{i-1} \urcorner^{[f_1 \cdots f_{i-1}]}
+        \xrightarrow{\ulcorner f_i \urcorner}
+        \ulcorner X_i \urcorner^{[f_1 \cdots f_i]}
+    \]
+    of $\Stil$ compose to $\ulcorner f_1 \cdots f_n \urcorner$, which is sent to $f_1 \cdots f_n$
+    (and the identity on a tagged copy of $X$ is sent to $\id_X$).
+    Therefore $\gen{\Sigma}$ is orbit-finite whenever $\gen{\Stil}$ is.
+\end{proof}
+
+\paragraph{Ways back.}
+So $\gen{\Stil}$ is semi-canonical, but it need not be weakly reversible.
+        \marginnote{\emph{Example.}
+        $f : \A^{(2)} \to \binom{\A}{2}$ sending $(b, c) \mapsto \{b, c\}$
+        \begin{mitems}
+            \item is equivariant and onto, and
+            \item $\mu(\binom{\A}{2}) = (2, 1) = \mu(\A^{(2)})$, so top in $\{f\}$.
+            \item But there is no way back.
+        \end{mitems}}%
+Luckily, a composite can use only boundedly many generators $X \to Y$ with no way back $Y \to X$:
+
+\begin{lemma}[Ways back]\label{lem:ways-back}
+    Let $\Sigma'$ be \emph{any} equivariant orbit-finite set of morphisms,
+    and let $\Delta \subseteq \Sigma'$ consist of those generators $X \to Y$ for which $\gen{\Sigma'}$ has some $Y \to X$.
+    Then $\Delta$ is equivariant, and:
+    \begin{enumerate}[(a)]
+        \item $\gen{\Delta}$ is weakly reversible;
+        \item if $\gen{\Delta}$ is orbit-finite, then so is $\gen{\Sigma'}$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (a) We can go back along a composite of generators in $\Delta$ one generator at a time,
+    so it is enough to find a way back in $\gen{\Delta}$ for every generator $(X \xrightarrow{g} Y) \in \Delta$.
+    By definition, there is a path $Y \to X$ of generators in $\Sigma'$.
+    Together with $g$, it forms a cycle,
+            \marginnote[-3\baselineskip]{%
+            \begin{tikzpicture}[font=\footnotesize, >=stealth]
+            \node (X) at (90:1.2) {$X$};
+            \node (Y) at (18:1.2) {$Y$};
+            \node (Y1) at (-54:1.2) {$Y_1$};
+            \node (Y2) at (-126:1.2) {$Y_2$};
+            \node (D) at (162:1.2) {$\cdots$};
+            \draw[->, thick, sketchpoint] (X) to[bend left=20] node[above right=-3pt] {$g$} (Y);
+            \draw[->, sketch] (Y) to[bend left=20] (Y1);
+            \draw[->, sketch] (Y1) to[bend left=20] (Y2);
+            \draw[->, sketch] (Y2) to[bend left=20] (D);
+            \draw[->, sketch] (D) to[bend left=20] (X);
+            \end{tikzpicture}}%
+    and each generator on it has a way back, namely the rest of the cycle.
+    So they all lie in $\Delta$, and this $Y \to X$ is in $\gen{\Delta}$.
+
+    (b) First, let $X \xrightarrow{h} Y$ be a morphism of $\gen{\Sigma'}$
+    between objects \textbf{in the same orbit};
+            \marginnote{%
+            \begin{tikzpicture}[font=\footnotesize, >=stealth]
+            \node (X) at (90:1.2) {$X$};
+            \node (Y) at (18:1.2) {$Y = X^{\pi}$};
+            \node[sketch!75] (Y2) at (-54:1.2) {$X^{\pi^2}$};
+            \node[sketch!50] (D) at (-126:1.2) {$\cdots$};
+            \node (Yn) at (162:1.2) {$X^{\pi^{e-1}}$};
+            \draw[->, thick, sketchpoint] (X) to[bend left=20] node[above right=-3pt] {$h$} (Y);
+            \draw[->, sketch!75] (Y) to[bend left=20] node[right] {$h^{\pi}$} (Y2);
+            \draw[->, sketch!50] (Y2) to[bend left=20] node[below] {$h^{\pi^2}$} (D);
+            \draw[->, sketch!30] (D) to[bend left=20] (Yn);
+            \draw[->, thick, sketch] (Yn) to[bend left=20] node[above left=-3pt] {$h^{\pi^{e-1}}$} (X);
+            \end{tikzpicture}}%
+    we show that there is also some $Y \to X$.
+    We have $Y = X^\pi$ for some $\pi \in \Aut(\A)$,
+    which can furthermore be taken to be finitary -- so $\pi^e = \id_\A$ for some $e \geqslant 1$.
+    Now compose
+    \[
+        Y = X^\pi \xrightarrow{h^\pi} X^{\pi^2}
+        \xrightarrow{h^{\pi^2}} \cdots
+        \xrightarrow{h^{\pi^{e-1}}} X^{\pi^e} = X.
+    \]
+
+    Now consider an arbitrary composite of generators
+    $(X_{i-1} \xrightarrow{g_i} X_i) \in \Sigma'$ for $i = 1, \dots, n$.
+    Put two objects in the same class if there are morphisms both ways between them;
+    so $g_i \in \Delta$ iff $X_{i-1}$ and $X_i$ are in the same class.
+    \[
+        \begin{tikzpicture}[font=\footnotesize, >=stealth, text=black, baseline=(current bounding box.center)]
+        \foreach \c/\u/\v in {0/0/{i_1 - 1},1/{i_1}/{i_2 - 1},2/{i_2}/n} {
+            \begin{scope}[xshift=3.9*\c cm]
+            \fill[sketchfill, rounded corners=8pt] (-1.5,-0.42) rectangle (1.5,0.85);
+            \node[inner sep=2pt] (u\c) at (-1.1,0) {$X_{\u}$};
+            \node[inner sep=2pt] (d\c) at (-0.1,0) {$\cdots$};
+            \node[inner sep=2pt] (v\c) at (1.0,0) {$X_{\v}$};
+            \draw[->, sketch] (u\c) -- (d\c);
+            \draw[->, sketch] (d\c) -- (v\c);
+            \draw[->, sketch, densely dashed] (v\c) to[out=130, in=50] (u\c);
+            \end{scope}
+        }
+        \draw[->, thick, sketchpoint] (v0) -- node[below, sketchpoint] {$g_{i_1}$} (u1);
+        \draw[->, thick, sketchpoint] (v1) -- node[below, sketchpoint] {$g_{i_2}$} (u2);
+        \end{tikzpicture}
+    \]
+    A generator $g_i \notin \Delta$ leaves the class of $X_{i-1}$ for good:
+    if some later $X_k$ were in it, then $X_i \to X_k \to X_{i-1}$ would be a way back.
+    So if $t$ of the $g_i$ are not in $\Delta$, then $X_0, \dots, X_n$ lie in $t + 1$ distinct classes.
+    By the above, those in the same orbit are in the same class, too;
+    hence $t < K$, where $K$ is the number of orbits of objects of $\gen{\Sigma'}$.
+
+    As $\gen{\Delta}$ is orbit-finite,
+    so is the set $I$ of all its morphisms and all identities of $\gen{\Sigma'}$.
+    We have shown that every morphism of $\gen{\Sigma'}$ lies in $\bigcup_{t < K} I (\Sigma' I)^t$;
+    therefore $\gen{\Sigma'}$ is orbit-finite.
+\end{proof}
+
+Altogether:
+\begin{lemma}[Top generators]\label{lem:top}
+    Let $\Sigma$ be top, with $\mu(\Sigma) = (r, d)$, and let $\gen{\Sigma}$ have no exiles.
+    Then there is an equivariant orbit-finite set $\Delta$ of morphisms such that:
+    \begin{enumerate}[(a)]
+        \item every object of $\gen{\Delta}$ has dimension $r$,
+        and $\gen{\Delta}$ is semi-canonical, weakly reversible, and has no exiles;
+        \item if $\gen{\Delta}$ is orbit-finite, then so is $\gen{\Sigma}$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    Apply Lemma~\ref{lem:ways-back} to $\Sigma' = \Stil$, and let $\Delta \subseteq \Stil$ be as there.
+    Then $\gen{\Delta}$ is weakly reversible;
+    and by Lemma~\ref{lem:tagging}~(a) and~(b), the rest of~(a) holds for $\gen{\Stil}$,
+    and hence for $\gen{\Delta} \subseteq \gen{\Stil}$.
+    For~(b), combine Lemma~\ref{lem:ways-back}~(b) and Lemma~\ref{lem:tagging}~(c).
+\end{proof}
+
+%==========================================================================
+\needspace{8\baselineskip}
+\section{Back to the quotient}\label{sec:quotient}
+It remains to show that $\gen{\Delta}$ is orbit-finite for every $\Delta$ as in Lemma~\ref{lem:top}~(a).
+In this section, fix such a $\Delta$.
+            \marginnote[-2\baselineskip]{\emph{RUNNING example} (for this section).
+            From~\S\ref{sec:low}, recall $q_{abc} : \A^{(2)} \to \A^{(2)}$
+            and its image $L_{abc}$, a line and a point, which has support $\{a, b, c\}$.
+
+            Let $\Delta$ be the set of restrictions $L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}$ with $a' = b$, sending:
+            \begin{mitems}
+            \item $(b, x) \mapsto (b', x)$ for $x \neq b, b'$;
+            \item $(b, b') = (a', b') \mapsto (a', c')$, which is the new point;
+            \item $(a, c) \mapsto (b', a') = (b', b)$, so onto the new line.
+            \end{mitems}\par\smallskip
+
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}},2/{L_{a''b''c''}}} {
+                \draw[gray] (0,-0.6*\r) -- (2.3,-0.6*\r);
+                \node[left] at (-0.05,-0.6*\r) {$\l$};
+            }
+            \foreach \x/\l in {0.15/a,0.48/b,0.81/c,1.14/b',1.47/c',1.8/b'',2.13/c''} \node[above] at (\x,0) {$\l$};
+            % q_{a'b'c'}, with a' = b
+            \foreach \x in {0.15,0.81,1.47,1.8,2.13} \draw[->,gray] (\x,-0.07) -- (\x,-0.53);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.14,0) -- (2.7,-0.6);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.7,0) -- (0.48,-0.6);
+            % q_{a''b''c''}, with a'' = b'
+            \foreach \x in {0.15,0.48,0.81,1.47,2.13} \draw[->,gray] (\x,-0.67) -- (\x,-1.13);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.8,-0.6) -- (2.7,-1.2);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (2.7,-0.6) -- (1.14,-1.2);
+            % points; hollow: the missing (b, b), (b', b'), (b'', b'')
+            \foreach \r/\h in {0/0.48,1/1.14,2/1.8} {
+                \foreach \x in {0.15,0.48,0.81,1.14,1.47,1.8,2.13} {
+                \ifdim\x pt=\h pt \draw[gray,fill=white] (\x,-0.6*\r) circle (1.5pt);
+                \else \fill (\x,-0.6*\r) circle (1.5pt); \fi}
+                \fill (2.7,-0.6*\r) circle (1.5pt);
+            }
+            \foreach \r/\l in {0/{(a,c)},1/{(a',c')},2/{(a'',c'')}} \node[right,font=\scriptsize] at (2.75,-0.6*\r) {$\l$};
+            \end{tikzpicture}}%
+By Lemma~\ref{lem:canonical-endo}, every endomorphism $X \to X$ in $\gen{\Delta}$ then acts canonically,
+i.e.~fixes every point of $\Gen{\varnothing} X$.
+
+But we cannot simply collapse all of $\Gen{\varnothing} X$ any more:
+between two different objects, a morphism may well send generic points to non-generic ones.
+Instead, we now fix a target $Z$, and collapse those points of $X$
+that every morphism $X \to Z$ sends to the same generic point of $Z$.
+So let $X$ and $Z$ be objects with some morphism $X \to Z$ in $\gen{\Delta}$, and put
+\[
+    \GenTo{Z} X = \left\{ x \in X \quad\middle|\quad
+    \begin{aligned}
+        &\text{some $z_x \in \Gen{\varnothing} Z$ satisfies $x h = z_x$} \\
+        &\text{for \textbf{all} $(X \xrightarrow{h} Z) \in \gen{\Delta}$}
+    \end{aligned}
+    \right\}.
+\]
+As there is some such $h$, this $z_x$ is unique.
+Both $\GenTo{Z} X$ and $x \mapsto z_x$ are defined equivariantly from $X$ and $Z$, as $\gen{\Delta}$ is equivariant.
+The next claim is where we use that $\gen{\Delta}$ is semi-canonical and weakly reversible:
+\begin{claim}\label{cl:unique}
+    Let $X$ and $Z$ be as above.
+            \marginnote[-0.5\baselineskip]{\emph{Cautionary remark.}
+            For~(a) we \emph{do} need
+            $\gen{\Delta}$ to have no exiles.
+            Given $a \neq b$, let $t_{ab} : \A \smallsetminus \{a\} \to \A \smallsetminus \{b\}$ send $b$ to $a$,
+            fixing all else;
+            consider $\Delta = \{t_{ab} : a \neq b\}$.
+            Each morphism is a bijection, so it fixes the atoms outside its support;
+            so $\gen{\Delta}$ is semi-canonical;
+            and $t_{ba}$ goes back, so it is weakly reversible.
+            But $t_{ab} t_{bc} t_{ca}$ swaps $b$ and $c$ on $X = \A \smallsetminus \{a\}$, and $\id_X$ does not;
+            so~(a) fails for $Z = X$.
+            And $b$ is exiled over $\{a\}$.\par\smallskip
+            \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
+            \foreach \r/\l in {0/a,1/b,2/c,3/a} {\draw[gray] (0,-0.55*\r) -- (2.9,-0.55*\r);
+                \node[left] at (-0.05,-0.55*\r) {$\A \smallsetminus \{\l\}$};}
+            \foreach \r/\l in {0/{t_{ab}},1/{t_{bc}},2/{t_{ca}}} \node[right] at (2.95,-0.55*\r-0.275) {$\l$};
+            \foreach \x/\l in {0.4/a,1.0/b,1.6/c} \node[above] at (\x,0) {$\l$};
+            \foreach \r in {0,1,2} \foreach \x in {2.2,2.7} \draw[->,gray,shorten <=2pt,shorten >=2pt] (\x,-0.55*\r) -- (\x,-0.55*\r-0.55);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.0,0) -- (0.4,-0.55);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.4,-0.55) -- (0.4,-1.1);
+            \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.4,-1.1) -- (1.6,-1.65);
+            \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (1.6,0) -- (1.6,-0.55);
+            \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (1.6,-0.55) -- (1.0,-1.1);
+            \draw[->,sketch,thick,shorten <=2pt,shorten >=2pt] (1.0,-1.1) -- (1.0,-1.65);
+            \foreach \r/\h in {0/0.4,1/1.0,2/1.6,3/0.4} \foreach \x in {0.4,1.0,1.6,2.2,2.7} {
+                \ifdim\x pt=\h pt \draw[gray,fill=white] (\x,-0.55*\r) circle (1.5pt);
+                \else \fill (\x,-0.55*\r) circle (1.5pt); \fi}
+            \end{tikzpicture}}%
+    Then:
+    \begin{enumerate}[(a)]
+        \item $\Gen{\supp(Z)} X \subseteq \GenTo{Z} X$; and
+        \item if $(X \xrightarrow{f} Y) \in \gen{\Delta}$ and there is some $Y \to Z$ in $\gen{\Delta}$,
+        then $x f \in \GenTo{Z} Y$ for all $x \in \GenTo{Z} X$.
+    \end{enumerate}
+\end{claim}
+\begin{proof}
+    (a) Let $x \in \Gen{\supp(Z)} X$, and let $h, h' : X \to Z$ be in $\gen{\Delta}$.
+    Put $B = \supp_X(x)$, which has $r$ atoms and is disjoint from $\supp(X) \cup \supp(Z)$.
+    There is some $Z \xrightarrow{g_0} X$ in $\gen{\Delta}$;
+    take $g \in \Gen{x} \Orbit_{\supp(X) \cup \supp(Z)}(g_0)$, so that $\supp(g)$ is disjoint from $B$, too.
+
+    The endomorphism $X \xrightarrow{h g} X$ acts canonically, so $x h g = x$.
+    Hence $B \subseteq \supp(x) \subseteq \supp(x h) \cup \supp(g)$, and $B \subseteq \supp(x h)$.
+    As $B$ avoids $\supp(Z)$, this means that $x h$ has $r$ atoms outside $\supp(Z)$,
+    i.e.~$x h \in \Gen{\varnothing} Z$.
+    And the endomorphism $Z \xrightarrow{g h'} Z$ acts canonically, so
+    \[
+        x h = (x h) (g h') = (x h g) h' = x h'.
+    \]
+    Therefore $x \in \GenTo{Z} X$, with $z_x = x h$.
+
+    (b) Any $(Y \xrightarrow{h} Z) \in \gen{\Delta}$ gives $(X \xrightarrow{f h} Z) \in \gen{\Delta}$,
+    so $(x f) h = x (f h) = z_x$ does not depend on $h$.
+\end{proof}
+From now on we write $x^{X \to Z}$ instead of $z_x$,
+            \marginnote[-5.5\baselineskip]{In the running example,
+            every composite $L_{abc} \to L_{a''b''c''}$ in $\gen{\Delta}$ is the bijection
+            \[
+                (b, x) \mapsto (b'', x) \quad\text{for $x \neq b, b''$}
+            \]
+            with the leftovers swapping roles: $(b, b'') \mapsto (a'', c'')$ and $(a, c) \mapsto (b'', b)$
+            (if $b'' \neq b$, otherwise $(a, c) \mapsto (a'', c'')$).
+            So every endomorphism is an identity, which exiles nothing;
+            and there are morphisms between any two objects.
+            Hence $\gen{\Delta}$ is semi-canonical, weakly reversible, and has no exiles.}%
+for all $x \in \GenTo{Z} X$.
+
+For $X = Z$ we have $\GenTo{X} X = \Gen{\varnothing} X$, by~(a) and by considering ${h = \id_X}$;
+this is what we collapsed in the warm-up.
+
+Now let $\bot$ be a fixed equivariant element that does not occur in any object of $\gen{\Delta}$.
+For $x \in X$ or $x = \bot$, write $\ulcorner x \urcorner^X_Z = ((X, Z), x)$, and put
+\[
+    X / Z = \{ \ulcorner x \urcorner^X_Z : x \in (X \smallsetminus \GenTo{Z} X) \sqcup \{\bot\} \}.
+\]
+That is, the points of $\GenTo{Z} X$ are collapsed to $\bot$, and the result is tagged with $(X, Z)$
+-- so $\supp(X / Z) = \supp(X) \cup \supp(Z)$.
+For $(X \xrightarrow{f} Y) \in \gen{\Delta}$ and $Z$ with some $Y \to Z$ in $\gen{\Delta}$, let
+\begin{align*}
+    X / Z \xrightarrow{f / Z} Y / Z : \quad
+    \ulcorner \bot \urcorner^X_Z &\mapsto \ulcorner \bot \urcorner^Y_Z, \\
+    \ulcorner x \urcorner^X_Z &\mapsto \begin{cases}
+        \ulcorner \bot \urcorner^Y_Z & \text{if $x f \in \GenTo{Z} Y$,} \\
+        \ulcorner x f \urcorner^Y_Z & \text{if $x f \notin \GenTo{Z} Y$.}
+    \end{cases}
+\end{align*}
+By Claim~\ref{cl:unique}~(b), we again have
+        \marginnote[-11\baselineskip]{In the running example,
+        consider $(L_{abc} \xrightarrow{q_{a'b'c'}} L_{a'b'c'}) \in \Delta$ with $a' = b$,
+        and another object $Z = L_{uvw}$
+        (the other letters are all distinct).
+        By the above, the only $L_{abc} \to L_{uvw}$ in $\gen{\Delta}$ sends all points to generic ones,
+        except $(b, u) \mapsto (v, u)$, $(b, v) \mapsto (u, w)$ and $(b, w) \mapsto (v, w)$.
+        So these three survive, and $q_{a'b'c'} / Z$ is:\par\smallskip
+        \noindent\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+        \foreach \r/\l in {0/{L_{abc}},1/{L_{a'b'c'}}} {
+            \draw[gray] (0,-0.7*\r) -- (2.75,-0.7*\r);
+            \node[left] at (-0.05,-0.7*\r) {$\l$};
+        }
+        \foreach \x/\l in {0.12/a,0.4/b,0.68/c,0.96/b',1.24/c',1.52/u,1.8/v,2.08/w} \node[above] at (\x,0.02) {$\l$};
+        \foreach \x in {0.12,0.68,1.24,2.35,2.62} \draw[->,gray!60] (\x,-0.07) -- (\x,-0.63);
+        \draw[->,gray!60,shorten <=2pt,shorten >=2pt] (0.96,0) -- (3.1,-0.7);
+        \draw[->,gray!60,shorten <=2pt,shorten >=2pt] (3.1,0) -- (0.4,-0.7);
+        \foreach \x in {1.52,1.8,2.08} \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\x,0) -- (\x,-0.7);
+        \foreach \x in {0.12,0.68,0.96,1.24,2.35,2.62,3.1} \fill[gray!60] (\x,0) circle (1.5pt);
+        \foreach \x in {0.12,0.4,0.68,1.24,2.35,2.62,3.1} \fill[gray!60] (\x,-0.7) circle (1.5pt);
+        \draw[gray,fill=white] (0.4,0) circle (1.5pt);
+        \draw[gray,fill=white] (0.96,-0.7) circle (1.5pt);
+        \foreach \y in {0,-0.7} \foreach \x in {1.52,1.8,2.08} \fill (\x,\y) circle (1.5pt);
+        \foreach \r/\l in {0/{(a,c)},1/{(a',c')}} \node[right,font=\scriptsize] at (3.12,-0.7*\r) {$\l$};
+        \end{tikzpicture}\par\smallskip
+        \noindent with the gray points collapsed to $\bot$.
+        Every $X / Z$ has $4$ points, so $\mu(\Delta') = (0, 4) < (1, 1) = \mu(\Delta)$.\par\smallskip
+        Collapsing only $\Gen{\supp(Z)} X$ would not give a functor:
+        $(b, b')$ is $\{u, v, w\}$-generic, but its image $(a', c')$ is not.}%
+\[
+    (f / Z) (g / Z) = (f g) / Z
+\]
+for $X \xrightarrow{f} Y \xrightarrow{g} Y'$ in $\gen{\Delta}$
+and $Z$ with some $Y' \to Z$ in $\gen{\Delta}$ (and hence some ${Y \to Y' \to Z}$).
+Finally, let
+\[
+    \Delta' = \left\{ X / Z \xrightarrow{f / Z} Y / Z \quad\middle|\quad
+    \begin{aligned}
+        &(X \xrightarrow{f} Y) \in \Delta, \\
+        &\text{$Z$ an object with some $Y \to Z$ in $\gen{\Delta}$}
+    \end{aligned}
+    \right\}.
+\]
+The tags make composable generators of $\Delta'$ agree on $Z$, so their composites are of the form $f / Z$.
+Conversely, if $f = f_1 \cdots f_n$ with $f_i \in \Delta$, then $f / Z = (f_1 / Z) \cdots (f_n / Z)$.
+So $\gen{\Delta'} = \{ f / Z : f \in \gen{\Delta} \}$.
+
+\begin{claim}\label{cl:quotient-measure}
+    $\Delta'$ is equivariant and orbit-finite, and every object of $\gen{\Delta'}$ has dimension less than $r$.
+\end{claim}
+\begin{proof}
+    $\Delta'$ is defined equivariantly from $\Delta$ and the objects of $\gen{\Delta}$,
+    so it is equivariant and orbit-finite.
+    For $x \in X \smallsetminus \GenTo{Z} X \subseteq X \smallsetminus \Gen{\supp(Z)} X$,
+    fewer than $r$ atoms of $\supp(x)$ lie outside $\supp(X) \cup \supp(Z) = \supp(X / Z)$;
+    and none for $\bot$.
+    So $\dim(X / Z) < r$.\marginnote[-1.5\baselineskip]{Model theorists will recognise $\dim(X / Z) < r$ as a
+    standard property of Morley rank.}
+\end{proof}
+
+\begin{claim}\label{cl:quotient-no-exiles}
+    As $\gen{\Delta}$ has no exiles, neither has $\gen{\Delta'}$.
+\end{claim}
+\begin{proof}
+    Suppose
+            \marginnote[-1.5\baselineskip]{%
+            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+            \fill[sketchfill] (0,0) rectangle (1.9,1.9);
+            \draw[gray] (0,0) rectangle (4.3,1.9);
+            \draw[sketch] (1.9,0) -- (1.9,1.9);
+            \node[sketch,anchor=north west] at (0.02,1.88) {$\GenTo{Z} X$};
+            \node[anchor=north east] at (4.28,1.88) {$X$};
+            % points that fall in, and stay in
+            \draw[->,sketchpoint,thick,shorten <=2.5pt,shorten >=2.5pt] (3.5,0.95) -- node[above] {$f$} (2.5,0.95);
+            \draw[->,sketch,thick,shorten <=2.5pt,shorten >=2.5pt] (2.5,0.95) -- node[below right=-1pt] {$f_1$} (1.3,0.4);
+            \draw[->,sketch,thick,shorten <=2.5pt,shorten >=2.5pt] (1.3,0.4) -- node[below left=-1pt] {$f_2$} (0.5,1.05);
+            \foreach \x/\y in {3.5/0.95,2.5/0.95,1.3/0.4,0.5/1.05} \fill (\x,\y) circle (1.5pt);
+            \node[below] at (3.5,0.9) {$x$};
+            \end{tikzpicture}\par\smallskip
+            Once in $\GenTo{Z} X$, a point never leaves.
+            So if $x$ comes back, it was never there; and $\ulcorner x \urcorner$ comes back, too.}%
+    that $X / Z \xrightarrow{f / Z} X / Z$ had an exile $(\ulcorner x \urcorner, A)$,
+    where $(X \xrightarrow{f} X) \in \gen{\Delta}$,
+    and we write only $\ulcorner - \urcorner$ for $\ulcorner - \urcorner^X_Z$.
+    So $A \supseteq \supp(X) \cup \supp(Z)$,
+    and $x \in X \smallsetminus \GenTo{Z} X$ as $f / Z$ fixes $\ulcorner \bot \urcorner$.
+    As in Claim~\ref{cl:monoid-no-exiles}, for every $(X \xrightarrow{g} X) \in \gen{\Delta}$ we have
+    \[
+        \ulcorner x \urcorner (g / Z) = \ulcorner x \urcorner \quad\text{iff}\quad x g = x;
+    \]
+    in particular for $g = f^{\pi_1} \cdots f^{\pi_n}$ with $\pi_i \in \Aut_A(\A)$,
+    where $g / Z = (f / Z)^{\pi_1} \cdots (f / Z)^{\pi_n}$.
+    So by the \TransL, $(x, A)$ is an exile of $f$,
+    contradicting that $\gen{\Delta}$ has no exiles.
+\end{proof}
+
+\begin{claim}\label{cl:quotient-of}
+    If $\gen{\Delta'}$ is orbit-finite, then so is $\gen{\Delta}$.
+\end{claim}
+\begin{proof}
+    Let $M'$ be the number of orbits of morphisms of $\gen{\Delta'}$.
+
+    Consider an arbitrary composite $X_0 \xrightarrow{f_1 \cdots f_n} X_n$ of
+    generators $(X_{i-1} \xrightarrow{f_i} X_i) \in \Delta$.
+    Each $X_i$ has a morphism to $X_n$;
+    so let $h_i = (f_1 \cdots f_i) / X_n \in \gen{\Delta'}$ for $0 \leqslant i \leqslant n$,
+    and define the exit sets
+            \marginnote[-9\baselineskip]{%
+            How $f_1 \cdots f_n$ can map $X_0$, part by part.\par\smallskip
+            \begin{tikzpicture}[font=\scriptsize,>=stealth,
+                tag/.style={sketchpoint,dashed,semithick},
+                stp/.style={sketchpoint,very thick},
+                ren/.style={sketchpoint,semithick,decorate,decoration={snake,amplitude=0.55pt,segment length=2.6pt,post length=1.5pt}},
+                end/.style={->,shorten >=1pt}]
+            % X_0: the part avoiding supp(X_n), and the slices, cut where some Y_i ends;
+            % the cuts bulge to the right, as each Y_i contains the slices to its left (not the shaded part)
+            \begin{scope}
+                \clip (2.2,0) ellipse (2.15 and 0.66);
+                \fill[sketchshade] (0,-1) rectangle (1.45,1);
+            \end{scope}
+            \draw (2.2,0) ellipse (2.15 and 0.66);
+            \node[sketch] at (0.8,0.12) {$\GenTo{X_n} X_0$};
+            \foreach \c/\l in {1.82/{Y_1},2.19/{Y_2},2.8/{\begin{aligned} & Y_3 \\ = {} & Y_4 \end{aligned}},
+                3.6/{\begin{aligned} & Y_5 \\ = {} & \cdots \\ = {} & Y_n \end{aligned}}}
+                {\pgfmathsetmacro{\h}{0.66*sqrt(1-((\c-2.2)/2.15)^2)}
+                \draw[sketch] plot[domain=-1:1,samples=21,variable=\s] ({\c+0.13*(1-\s*\s)},{\h*\s});
+                \draw[sketch] (\c,\h) -- (\c,1.65);
+                \node[sketch,anchor=north east,inner sep=1pt] at (\c-0.01,1.65) {$\setlength{\jot}{0pt}\l$};}
+            \node[left] at (0.05,0) {$X_0$};
+            % rows X_1, ..., X_5, time going down
+            \foreach \y/\l in {-0.78/1,-1.05/2,-1.32/3,-1.59/4,-1.86/5} {
+                \draw[gray!60] (0.3,\y) -- (4.2,\y); \node[left] at (0.3,\y) {$X_{\l}$};}
+            \node at (0.1,-2.11) {$\vdots$};
+            % X_n and its generic points: only the rest of X_0 lands outside
+            \begin{scope}
+                \clip (2.2,-2.85) ellipse (2.15 and 0.5);
+                \fill[sketchshade] (0,-3.43) rectangle (3.6,-2.23);
+            \end{scope}
+            \draw (2.2,-2.85) ellipse (2.15 and 0.5);
+            \node[sketch] at (0.8,-2.97) {$\Gen{\varnothing} X_n$};
+            \node[left] at (0.05,-2.85) {$X_n$};
+            % a point of each part, and how it moves
+            \draw[ren,end] (0.8,-0.36) -- (0.8,-2.68);
+            \draw[stp] (1.635,-0.42) -- (1.635,-0.78); \draw[ren,end] (1.635,-0.78) -- (1.635,-2.68);
+            \foreach \x/\a/\b in {2.075/-0.78/-1.05,2.56/-1.05/-1.32,3.25/-1.59/-1.86} {
+                \draw[tag] (\x,-0.42) -- (\x,\a); \draw[stp] (\x,\a) -- (\x,\b); \draw[ren,end] (\x,\b) -- (\x,-2.68);}
+            \draw[tag,end] (3.95,-0.3) -- (3.95,-2.68);
+            \foreach \x/\y in {0.8/-0.36,1.635/-0.42,2.075/-0.42,2.56/-0.42,3.25/-0.42,3.95/-0.3}
+                {\fill (\x,\y) circle (1.2pt); \fill (\x,-2.68) circle (1.2pt);}
+            % legend
+            \begin{scope}[yshift=-3.68cm]
+                \draw[ren] (0.05,0) -- (0.58,0); \node[right] at (0.58,0) {$x^{X_i \to X_n}$};
+                \draw[stp] (1.75,0) -- (2.15,0); \node[right] at (2.15,0) {$f_{i+1}$};
+                \draw[tag] (2.95,0) -- (3.35,0); \node[right] at (3.35,0) {$f_j / X_n$};
+            \end{scope}
+            \end{tikzpicture}}%    
+    \[
+        Y_i = \{ x \in X_0 \smallsetminus \GenTo{X_n} X_0 : \ulcorner x \urcorner^{X_0}_{X_n} h_i
+        = \ulcorner \bot \urcorner^{X_i}_{X_n} \}.
+    \]
+    As in Claim~\ref{cl:monoid-of}, we have $\varnothing = Y_0 \subseteq Y_1 \subseteq \cdots \subseteq Y_n$,
+    and $Y_i \subsetneq Y_{i+1}$ happens for at most $M' - 1$ indices $i$.
+    (If $h_j = h_i^\pi$, then $\pi$ fixes their common domain $X_0 / X_n$, and with it the tag $(X_0, X_n)$;
+    so $Y_j = Y_i^\pi$ again.)
+    Now $f_1 \cdots f_n$ acts as follows.
+    \begin{itemize}
+        \item
+        On $\GenTo{X_n} X_0$ it is $x \mapsto x^{X_0 \to X_n}$.
+
+        \item
+        On $Y_{i+1} \smallsetminus Y_i$, it moves a point $x$ in three stages:
+        \[
+            x
+            {\color{sketch} {}\mapsto{}} x {\color{sketch} f_1 \cdots f_i}
+            {\color{sketchpoint} {}\mapsto{}} x f_1 \cdots {\color{sketchpoint} f_{i+1}}
+            {\color{black} {}\mapsto{} (}x f_1 \cdots f_{i+1}{\color{black})^{X_{i+1} \to X_n}.}
+        \]
+        The first stage adds a tag, applies $h_i$, and removes the tag, as $x \notin Y_i$;
+        the second is $f_{i+1}$;
+        and the third is as displayed because $x f_1 \cdots f_{i+1} \in \GenTo{X_n} X_{i+1}$, as $x \in Y_{i+1}$.
+
+        \item
+        On the rest, it adds a tag, applies $h_n$, and removes the tag.
+    \end{itemize}
+    So $f_1 \cdots f_n$ is determined, in an equivariant way, by $X_0$, $X_n$, $h_n$,
+    and the at most $M' - 1$ triples $(h_i, f_{i+1}, h_{i+1})$ with $Y_i \subsetneq Y_{i+1}$.
+    All of these come from orbit-finite sets, so $\gen{\Delta}$ is orbit-finite.
+\end{proof}
+
+\needspace{8\baselineskip}
+Now $\mu(\Delta') < (r, d)$ by Claim~\ref{cl:quotient-measure},
+and $\gen{\Delta'}$ has no exiles by Claim~\ref{cl:quotient-no-exiles}.
+So $\gen{\Delta'}$ is orbit-finite by the inductive hypothesis,
+and by Claim~\ref{cl:quotient-of} so is $\gen{\Delta}$.
+We have proved:
+\begin{lemma}[Quotient]\label{lem:quotient}
+    Assume the inductive hypothesis.
+    Let $\Delta$ be an equivariant orbit-finite set of morphisms
+    such that every object of $\gen{\Delta}$ has dimension $r$,
+    and $\gen{\Delta}$ is semi-canonical, weakly reversible, and has no exiles.
+    Then $\gen{\Delta}$ is orbit-finite.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+    By~\S\ref{sec:exiles} and~\S\ref{sec:induction}, only the inductive step is left.
+    So assume the inductive hypothesis,
+    and let $\mu(\Sigma) = (r, d)$, where $\gen{\Sigma}$ has no exiles.
+
+    If $\Stop = \varnothing$, then $\gen{\Stop} = \varnothing$ is orbit-finite.
+    Otherwise $\Stop$ is top, with $\mu(\Stop) = (r, d)$ and no exiles in $\gen{\Stop}$, as we saw in~\S\ref{sec:low}.
+    Take $\Delta$ as in Lemma~\ref{lem:top}, applied to $\Stop$;
+    then $\gen{\Delta}$ is orbit-finite by Lemma~\ref{lem:quotient}, and hence so is $\gen{\Stop}$.
+    Either way, $\gen{\Sigma}$ is orbit-finite by Lemma~\ref{lem:low}.
+\end{proof}
+
+\marginnote[-7\baselineskip]{\color{Green} Jingjie: 
+some open (modulo unchecked Claude slop, but not necessarily interesting) questions include: 
+\begin{mitems}
+    \item 
+    Can we compute a function \[
+        l : \text{orbit-finite sets} \to \N
+    \] such that given any orbit-\emph{in}finite submonoid $\gen{\Sigma} \subseteq (Q \to Q)$,
+    an exile can be found in $\Sigma^{\leqslant l(Q)}$?
+
+    \item
+    Are there orbit-infinite submonoids of $(Q_i \to Q_i)$ 
+    where exiles only emerge after very long (in terms of $\mu(Q_i) \to \infty$) compositions?
+
+    \item 
+    Can we decide which $\{0,1\}$-output weighted automata are monoids?
+\end{mitems}
+}
+
+%==========================================================================
+\clearpage
+\appendix
+\setcounter{theorem}{0}
+\renewcommand{\thetheorem}{\Alph{section}.\arabic{theorem}}
+\renewcommand{\theHtheorem}{\Alph{section}.\arabic{theorem}}
+\section{Preliminaries}\label{sec:prelim}
+
+\subsection{Orbits}\label{subsec:prelim-orbits}
+We use freely the standard facts:
+\begin{itemize}
+    \item $x^\pi = x^\sigma$ whenever $\pi$ and $\sigma$ agree on $\supp(x)$.
+    \item $\supp(x^\pi) = \supp(x)^\pi$.
+    \item Every injection from a finite set of atoms into $\A$ extends to some $\pi \in \Aut(\A)$,
+    and even to a \emph{finitary} one, which moves only finitely many atoms
+    -- so $\pi^e = \id_\A$ for some $e \geqslant 1$.
+    As $\A$ is infinite, for finite $A$ and $B$,
+    every finite set of atoms outside $A$ can be mapped by some $\pi \in \Aut_A(\A)$ outside $B$.
+    \item If $f$ is a finitely supported function,
+    then $\supp(x) \cup \supp(f) \supseteq \supp(xf)$ for every $x$ in its domain.
+    \item If $X$ is finite, then $\bigcup_{x \in X} \supp(x) = \supp(X)$
+    -- similarly $\supp(x) \cup \supp(x') = \supp(x, x')$.
+    \item If $X$ is nonempty, then $\bigcap_{x \in X} \supp(x) \subseteq \supp(X)$.
+    \item In particular, we have 
+    \[
+        A \cap \supp(x) \subseteq \supp(\Orbit_A(x)) \subseteq A.
+    \] 
+    In fact, at least one containment is an equality:
+    either $\supp(x) \subseteq A$ and $\Orbit_A(x) = \{x\}$, or else one can show $A \subseteq \supp(\Orbit_A(x))$.
+    \item A finitely supported set is orbit-finite iff it is a finite union of $A$-orbits,
+    for some (equivalently, every) finite $A$ that supports it.
+    \item Orbit-finite sets are preserved under (finite) Cartesian products, (finite) disjoint sums,
+    finitely supported subsets, and images under finitely supported functions.
+\end{itemize}
+
+These facts reduce the orbit-finiteness of $\gen{\Sigma}$ to a bound on supports:
+\begin{lemma}\label{lem:of-iff-bdd-supp}
+    $\gen{\Sigma}$ has orbit-finitely many morphisms
+    iff \[
+        \sup_{(X \xrightarrow{f} Y) \in \gen{\Sigma}} \sizeOf{\supp(f)} < \infty.
+    \]
+\end{lemma}
+\begin{proof}
+    ($\Rightarrow$) is immediate.
+    For ($\Leftarrow$), fix a finite bound $N$ on $\sizeOf{\supp(f)}$.
+    As there are only orbit-finitely many objects, their supports are bounded, say by $K$;
+    so every morphism $X \xrightarrow{f} Y$ of $\gen{\Sigma}$ is supported by $\supp(f) \cup \supp(Y)$,
+    a set of at most $N + K$ atoms that contains $\supp(X) \cup \supp(Y)$.
+    Since \[
+        \{ (X, Y, A) \in (\text{objects of $\gen{\Sigma}$})^2 \times \binom{\A}{\leqslant N + K} : A
+        \supseteq \supp(X, Y) \}
+    \]
+    is orbit-finite, to show that $\gen{\Sigma}$ is orbit-finite it suffices to show that, given $(X, Y, A)$,
+    there are only finitely many morphisms $(X \xrightarrow{f} Y) \in \gen{\Sigma}$ supported by $A$.
+    But any such $A$-supported $f \subseteq X \times Y$ is a union of $A$-orbits in $X \times Y$,
+    of which there are finitely many:
+    as $X, Y$ are both orbit-finite, so is $X \times Y$.
+\end{proof}
+
+\subsection{Generic points}\label{subsec:dim-n-gen}
+\needspace{5\baselineskip}
+Recall dimension and generic points from Definition~\ref{def:dim}.
+Clearly we have:
+\begin{itemize}
+    \item $\Gen{B'} X \subseteq \Gen{B} X$ for finite $B' \supseteq B$.
+    \item $\Gen{B \cup \supp(X)} X = \Gen{B} X = \Gen{B \smallsetminus \supp(X)} X$.
+    \item 
+    As $\sizeOf{\supp_X(x)} \leqslant \dim(X)$ for all $x \in X$,
+    a point $x \in X$ lies in $\Gen{B} X$ iff it still has $\dim(X)$ atoms outside $\supp(X) \cup B$.
+
+    \item 
+    $\Gen{}$ is equivariant:
+    $(\Gen{B} X)^\pi = \Gen{B^\pi} X^\pi$ for every $\pi \in \Aut(\A)$.
+    And $\Gen{B} X \subseteq X$ is supported by $B \cup \supp(X)$, so it is still orbit-finite.
+\end{itemize}
+
+\begin{plainlemma}[Generic points of a single orbit]
+    Let $x$ be finitely supported 
+            \marginnote[-4\baselineskip]{\emph{Example.}
+            $x = (a, b) \in \A^{(2)}$, $A = \{a\}$, $B = \{b\}$.
+            The solid line $\Orbit_A(x)$ splits into two $\{a, b\}$-orbits:
+            \begin{mitems}
+            \item $\{x\}$, of dimension~$0$;
+            \item the rest, $\Gen{B} \Orbit_A(x)$, of dimension~$1$.
+            \end{mitems}
+            So $x \notin \Gen{B} \Orbit_A(x)$.
+            \par\smallskip
+            \begin{tikzpicture}[x=0.85cm,y=0.85cm,font=\footnotesize]
+            \fill[sketchfill] (0,0) rectangle (3.6,3.6);
+            \draw[gray] (0,0) rectangle (3.6,3.6);
+            \draw[white, line width=2.5pt] (0,0) -- (3.6,3.6);
+            \draw[gray, densely dotted] (2.4,0) -- (2.4,3.6);
+            \draw[gray, densely dotted] (0,2.4) -- (3.6,2.4);
+            \draw[sketch, very thick] (1.1,0) -- (1.1,3.6);
+            \fill[white] (1.1,1.1) circle (2.5pt);
+            \fill[white] (1.1,2.4) circle (3pt);
+            \fill[sketchpoint] (1.1,2.4) circle (1.8pt);
+            \node[right, sketchpoint] at (1.12,2.66) {$x$};
+            \node[above] at (1.1,-0.45) {$a$};
+            \node[above] at (2.4,-0.45) {$b$};
+            \node[left] at (0,1.1) {$a$};
+            \node[left] at (0,2.4) {$b$};
+            \end{tikzpicture}
+            }%
+    and let $A, B \subseteq \A$ be finite.
+    Then for every $x' \in \Orbit_A(x)$ we have $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$, so:
+    \begin{gather*}
+        \dim(\Orbit_A(x)) = \sizeOf{\supp_A(x)}, \\
+        \Gen{B} \Orbit_A(x) = \{ x' \in \Orbit_A(x) : \supp_A(x') \cap B = \varnothing \}.
+    \end{gather*}
+    Moreover, $\Gen{B} \Orbit_A(x)$ is a single $(A \cup B)$-orbit (hence nonempty) in $\Orbit_A(x)$,
+    and it is the unique one of maximal dimension, $\dim(\Orbit_A(x))$.
+\end{plainlemma}
+\begin{proof}
+    To see $\supp_{\Orbit_A(x)}(x') = \supp_A(x')$:
+    recall from~\S\ref{subsec:prelim-orbits}
+    that $\supp(x') \cap A \subseteq \supp(\Orbit_A(x')) = \supp(\Orbit_A(x)) \subseteq A$,
+    giving \[
+        \supp_{\supp(x') \cap A}(x') \supseteq \supp_{\supp(\Orbit_A(x))}(x') \supseteq \supp_A(x')
+    \]
+    -- the two ends are equal. 
+
+    For the second part: given $\pi, \tau \in \Aut_A(\A)$,
+    it is easy to check that
+            \marginnote{Continuing from above:
+            $\supp_A(x) = \{b\} = B$, so each $\tau \in \Aut_A(\A)$ either
+            \begin{mitems}
+            \item fixes $b$, in which case $x^\tau \in \{x\}$;
+            \item moves $b$ out of $B$, in which case $x^\tau $ lies in the other $(A \cup B)$-orbit of $\Orbit_A(x)$.
+            \end{mitems}\par\smallskip
+            Note that the criterion is not an ``iff'' as stated because of local symmetries.
+            (But, also, to show that orbit-finiteness does not depend on the choice of a specific finite support,
+            this implication is enough.)}%
+    \[
+        \Orbit_{A \cup B}(x^\pi) = \Orbit_{A \cup B}(x^\tau)
+    \] whenever $\pi$ and $\tau$ map the same subset of $\supp_A(x)$ into $B$ in the same way.
+    Now $\Orbit_{A \cup B}(x^\pi)$ has dimension
+    $\sizeOf{\supp_{A \cup B}(x^\pi)} = \sizeOf{\supp_A(x)^\pi \smallsetminus B}$.
+    This is largest when $\supp_A(x)^\pi$ avoids $B$, which some $\pi \in \Aut_A(\A)$ achieves.
+    All those $x^\pi$'s that attain the maximum dimension $\sizeOf{\supp_A(x)^\pi} = \dim(\Orbit_A(x))$
+    therefore lie in the same $(A \cup B)$-orbit,
+    which also is precisely the set $\Gen{B} \Orbit_A(x)$.
+\end{proof}
+
+\needspace{4\baselineskip}
+The generic points of a general orbit-finite set are assembled from those of its orbits:
+\begin{plainlemma}[Generic points of a set]
+    Let $X$ be orbit-finite, and write
+    \begin{align*}
+        X
+        = {} &
+        \overbrace{\Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Orbit_{\supp(X)}(x_k)}^{\text{all those $x \in
+        X$ with $\sizeOf{\supp_X(x)} = \dim(X)$}} \\
+        {}
+        \sqcup {} &
+        \underbrace{\Orbit_{\supp(X)}(x_{k+1}) \sqcup \cdots \sqcup
+        \Orbit_{\supp(X)}(x_n)}_{\text{lower-dimensional $\supp(X)$-orbits}}.
+    \end{align*}
+    Then, for every finite $B \subseteq \A$:
+    \begin{enumerate}[(a)]
+        \item the $(B \cup \supp(X))$-orbits of $X$ of dimension $\dim(X)$ are
+                    \marginnote{\emph{Example.}
+                    $X = \{a, b\} \times (\A \smallsetminus \{a, b, c\}) \subseteq \A^2$ has $\supp(X) = \{a, b, c\}$;
+                    its $\supp(X)$-orbits are the \textbf{two} lines, of dimension $1 = \dim(X)$.
+
+                    For $B = \{d\}$ with $d \notin \{a, b, c\}$, each line splits into two $(B \cup \supp(X))$-orbits:
+                    a red point, $(a, d)$ or $(b, d)$, of dimension~$0$; and $\Gen{B}$ of the line, of dimension~$1$.
+                    So $X$ still has \textbf{two} $(B \cup \supp(X))$-orbits of top dimension.\par\smallskip
+                    \begin{tikzpicture}[x=0.7cm,y=0.7cm,font=\footnotesize]
+                    \draw[gray] (0,0) rectangle (3.6,3.6);
+                    \foreach \x in {0.7,1.4} {
+                        \draw[sketch, very thick] (\x,0) -- (\x,3.6);
+                        \foreach \y in {0.7,1.4,2.1} \draw[gray,fill=white] (\x,\y) circle (1.5pt);
+                        \fill[sketchpoint] (\x,2.9) circle (1.8pt);
+                    }
+                    \node[above] at (0.7,-0.55) {$a$};
+                    \node[above] at (1.4,-0.55) {$b$};
+                    \foreach \y/\l in {0.7/a,1.4/b,2.1/c,2.9/d} \node[left] at (0,\y) {$\l$};
+                    \end{tikzpicture}}%
+        \[
+            \Gen{B} \Orbit_{\supp(X)}(x_1), \dots, \Gen{B} \Orbit_{\supp(X)}(x_k);
+        \]
+        all other $(B \cup \supp(X))$-orbits of $X$ have smaller dimension;
+
+        \item
+        \(
+            \Gen{B} X = \Gen{B} \Orbit_{\supp(X)}(x_1) \sqcup \cdots \sqcup \Gen{B} \Orbit_{\supp(X)}(x_k).
+        \)        
+    \end{enumerate}
+\end{plainlemma}
+\begin{proof}
+    (a) The $(B \cup \supp(X))$-orbits of $X$ refine the $\supp(X)$-orbits.
+    Out of the $(B \cup \supp(X))$-orbits that any given $\Orbit_{\supp(X)}(x_i)$ splits into,
+    we saw that exactly one -- namely $\Gen{B} \Orbit_{\supp(X)}(x_i)$ -- has the maximal dimension
+    $\dim(\Orbit_{\supp(X)}(x_i))$ (which is at most $\dim(X)$, with equality iff $i \leqslant k$);
+    the others have smaller dimension.
+
+    (b) Each $x \in X$ lies in exactly one $\Orbit_{\supp(X)}(x_i)$,
+    which has dimension $\sizeOf{\supp_X(x)}$.
+    So $x \in \Gen{B} X$ iff $i \leqslant k$ and $\supp_X(x)$ avoids $B$, that is,
+    iff $i \leqslant k$ and $x \in \Gen{B} \Orbit_{\supp(X)}(x_i)$.    
+\end{proof}
+
+\subsection{Morley rank and degree}\label{subsec:morley}
+In Definition~\ref{def:morley} of $\mu(X) = (\dim(X), \deg(X))$,
+$\supp(X)$ can be replaced by any finite $A \supseteq \supp(X)$:
+by the previous lemma, $\dim(X)$ is the largest dimension of an $A$-orbit of $X$,
+and $\deg(X)$ is the number of $A$-orbits of $X$ of this dimension.
+So $\mu(X)$ can be computed from the $A$-orbits of $X$, and one can easily check:
+\begin{plainlemma}
+    Let $X$ and $Y$ be orbit-finite.
+    \begin{enumerate}[(a)]
+        \item $\mu(X) = \mu(\Gen{B} X)$ for every finite $B$.
+        \item If $X \subseteq Y$, then $\mu(X) \leqslant \mu(Y)$.
+        \item Let $f : X \to Y$ be supported by some finite $A$.
+        Then $f$ maps each $A$-orbit $\Orbit_A(x)$ of $X$ onto $\Orbit_A(xf)$,
+        with $\supp_A(x) \supseteq \supp_A(xf)$, so $\dim(\Orbit_A(xf)) \leqslant \dim(\Orbit_A(x))$.
+        Hence $\mu(Xf) \leqslant \mu(X)$.
+
+        If $f$ is injective, then $\supp_A(x f) = \supp_A(x)$ -- so no dimension drops;
+        nor are any orbits merged, and therefore $\mu(Xf) = \mu(X)$.
+    \end{enumerate}
+\end{plainlemma}
+
+\subsection{Independence}\label{subsec:ind}
+\begin{indlemma}\phantomsection\label{lem:ind}
+    Let $x \ind_A y$,
+    and let $x' \in \Orbit_A(x)$ and $y' \in \Orbit_A(y)$ with $x' \ind_A y'$, too.
+    Then $(x', y') \in \Orbit_A((x, y))$.
+\end{indlemma}
+\begin{proof}
+    Applying some element of $\Aut_A(\A)$ to $(x', y')$, we may assume that $x' = x$.
+    Then $y$ and $y'$ both lie in $\Gen{x} \Orbit_A(y)$,
+    which is a single $(A \cup \supp(x))$-orbit by~\S\ref{subsec:dim-n-gen}.
+    So some $\pi \in \Aut_{A \cup \supp(x)}(\A)$ takes $y$ to $y'$, and hence $(x, y)$ to $(x, y')$.
+\end{proof}
+
+\begin{plainlemma}[Independent copies]
+    Let $O = \Orbit_A(y)$ and $n \geqslant 1$.
+    Then $\Gen{x} (O^n) = \Gen{x}^n O$, i.e.~it consists of those $(y_1, \dots, y_n) \in O^n$
+    for which the sets $\supp_A(y_1), \dots, \supp_A(y_n)$ are pairwise disjoint and avoid $\supp(x)$.
+\end{plainlemma}
+\begin{proof}
+    As $\supp(O^n) = \supp(O)$, by~\S\ref{subsec:dim-n-gen} we have
+    \[
+        \supp_{O^n}((y_1, \dots, y_n)) = \bigcup_{i=1}^n \supp_O(y_i) = \bigcup_{i=1}^n \supp_A(y_i).
+    \]
+    This set has at most $n \cdot \dim(O)$ atoms, with equality iff the $\supp_A(y_i)$ are pairwise disjoint;
+    and some $(y_1, \dots, y_n) \in O^n$ attains this, as $\A$ is infinite.
+    So these are the generic points of $O^n$, and $\Gen{x} (O^n)$ consists of those that avoid $\supp(x)$.
+\end{proof}
+
+\end{document}
