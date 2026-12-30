@@ -3,7 +3,7 @@
 `Exiles.tex` / `Exiles.pdf` (14 pages, every section on a new page): a self-contained proof that, for an equivariant orbit-finite set Σ of morphisms, ⟨Σ⟩ is orbit-finite iff it has no exile.
 The user asked Claude to rethink notation, proof, structure and narrative. It replaces nothing: MT26, MT26-s4 and MT26-s4-F are untouched.
 Proofs checked by Claude only. The user read the first version and gave 13 suggestions; the second version (same day) has them:
-S and T for finite sets of atoms, size (r, d), O^(n) for independent copies, T \ind X instead of "T outside supp(X)", the ticket example `go_ab` instead of the sliding hole,
+S and T for finite sets of atoms, size (r, d), O^(n) for independent copies, T \ind X instead of "T outside supp(X)", the running example `[a := b]` (move a value into the free variable; `go_ab` in `checks/`) instead of the sliding hole,
 a rewritten proof of Lemma 13, and more pictures.
 
 ## The proof
