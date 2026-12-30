@@ -152,8 +152,8 @@ const Serial = (() => {
     const sp = ctx.space;
     const xf = C.evalOrUndef(sp, c.m.F, c.x.o, c.x.t);
     return {
-      label: c.label, morph: morphInfo(ctx, at, c.m, c.word, G, { name: c.label === 'trap' ? 'the trap' : 'the leak' }),
-      x: pt(ctx, c.x, decoOf(c.m.src)), xf: xf.o === sp.UNDEF ? '—' : pt(ctx, xf, decoOf(c.m.tgt)), A: c.A.map(a => an(ctx, a)),
+      label: c.label, morph: morphInfo(ctx, at, c.m, c.word, G, { name: 'the ' + c.label }),
+      x: pt(ctx, c.x, decoOf(c.m.src)), xf: xf.o === sp.UNDEF ? '—' : pt(ctx, xf, decoOf(c.m.tgt)), A: (c.A || c.S).map(a => an(ctx, a)),
       wordLocal: localWord(ctx, c.word, G), wordInput: inputWord(ctx, c.word, G), step: c.step,
     };
   }

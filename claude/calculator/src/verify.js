@@ -9,8 +9,9 @@
 //  in the declared order}.
 //
 //    trapLeak(built, cert, tick)   cert = {label, F, src, tgt, word, x, A}   (src, tgt: sets)
+//    exile(built, cert, tick)      cert = {F, src, tgt, word, x, S}   (the page: Exiles.tex, Definition 4)
 //    closed(built, orbits, tick)   orbits = [{F, src, tgt, word}]
-//  Both are generators (tick() yields the driver's progress/pause events) and return
+//  All are generators (tick() yields the driver's progress/pause events) and return
 //  {ok, trust, items: [{label, ok, detail}], …}.
 // ============================================================================
 const Verify = (() => {
@@ -189,6 +190,38 @@ const Verify = (() => {
     return out;
   }
 
+  // --------------------------------------------------------------- exile (Exiles.tex, Definition 4 and Claim 7)
+  // the copies are renamed as functions and applied one after another: f_i is F with its atoms outside S renamed to
+  // atoms that nothing before it has
+  function* exile(built, cert, tick) {
+    tick = tick || noTick;
+    const sp = built.space, items = [];
+    const item = (label, ok, detail) => { items.push({ label, ok: !!ok, detail: detail || '' }); return ok; };
+    const out = { ok: false, trust: TRUST, items };
+    const cw = composeWord(built, cert.word);
+    if (!item('1. the word composes', cw.ok && !cw.empty, cw.empty ? 'the word is empty' : cw.why)) return out;
+    yield* tick();
+    const e = setEq(sp, cw.src, cw.tgt), s3 = setEq(sp, cw.src, cert.src);
+    item('2. an endomorphism: the source set compared with the target set: equal', e.ok, e.ok ? '' : 'they differ at ' + show(built, e.at));
+    const same = C.fnKey(sp, C.reduceSupport(sp, cw.F)) === C.fnKey(sp, C.reduceSupport(sp, cert.F)) && s3.ok;
+    item('3. the recomposed table compared with the certificate\'s: equal', same);
+    if (!e.ok || !same) return out;
+    yield* tick();
+    const F = cw.F, W = cw.src, x = cert.x, S = new Set(cert.S), suppX = leastSupp(sp, W);
+    const okS = item('4. S ⊇ supp X', suppX.every(a => S.has(a))), okx = item('4. x ∈ X, an x without variables', x.t.every(a => a > 0) && C.setHas(sp, W, x));
+    if (!okS || !okx) return out;
+    let next = maxOf([...F.supp, ...W.supp, ...S, ...x.t]) + 1;
+    const copy = () => C.renameFun(sp, F, new Map(F.supp.map(a => [a, S.has(a) ? a : next++])));
+    const at = y => C.evalAt(sp, copy(), y.o, y.t);
+    item('5. x f₁ = x', C.patEq(sp, at(x), x));
+    const k = C.keysIn(sp, W, uniq([...S, ...W.supp])).length;
+    let y = C.evalAt(sp, F, x.o, x.t), back = C.patEq(sp, y, x);
+    for (let n = 1; n < k && !back; n++) { y = at(y); back = C.patEq(sp, y, x); if (n % 50 === 0) yield* tick(); }
+    item('6. x f f₁ ⋯ f_n ≠ x for all n < ' + k + ', the number of S-orbits of X', !back);
+    out.ok = items.every(it => it.ok);
+    return out;
+  }
+
   // --------------------------------------------------------------- closed
   // f with its rows refined over U ⊇ supp f: a row's variables then stand for atoms outside U,
   // so that the rows of the three tables below are read against the same atoms (a table's
@@ -287,6 +320,6 @@ const Verify = (() => {
     return out;
   }
 
-  return { TRUST, trapLeak, closed, letterMorph, composeWord, setEq, leastSupp, keyOf };
+  return { TRUST, trapLeak, exile, closed, letterMorph, composeWord, setEq, leastSupp, keyOf };
 })();
 if (typeof module !== 'undefined') module.exports = Verify;

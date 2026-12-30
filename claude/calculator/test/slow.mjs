@@ -81,7 +81,11 @@ export function slowLookup(S, letters) {
 // (gen [a b] g : A(a) -> B(b); object A [a]; members without the leading |; the condition after the target).
 // Enough for the library and the random draws: it needs every rule written out (no fixed points left to the default)
 // and every type with its parameters.
-export function toOldSyntax(text) {
+// total: with a rule Orbit(…) -> Orbit(…) for every orbit at the end of each generator, as the old syntax has no
+// points that are fixed without a rule
+export function toOldSyntax(text, total) {
+  const ids = [...text.matchAll(/^orbit\s+(\S+)\s+(\d+)/gm)].map(m => { const p = m[1] + (+m[2] ? '(' + Array.from({ length: +m[2] }, (_, i) => 'v' + i).join(', ') + ')' : ''); return '  ' + p + ' -> ' + p; });
+  if (total) text = text.split(/^(?=orbit\s|object\s|generator\s)/m).map(b => /^generator\s/.test(b) ? b.trimEnd() + '\n' + ids.join('\n') + '\n' : b).join('');
   const sub = s => { const m = s.trim().match(/^([^\s_{}]+)\s*(?:_\s*\{([^{}]*)\})?$/); if (!m) throw new Error('toOldSyntax: ' + s); return { name: m[1], args: m[2] ? m[2].split(/[\s,]+/).filter(Boolean) : [] }; };
   const ty = s => { const t = sub(s); return t.name + (t.args.length ? '(' + t.args.join(', ') + ')' : ''); };
   let block = null;
@@ -105,7 +109,9 @@ export function toOldSyntax(text) {
 export function slowRun(dsl, limits) {
   const L = Object.assign({}, SLOW_LIMITS, limits || {});
   const t0 = Date.now();
-  const built = OD.build(OD.parse(toOldSyntax(dsl)));
+  let built;
+  try { built = OD.build(OD.parse(toOldSyntax(dsl))); }
+  catch (e) { if (!/no rule covers/.test(e.message)) throw e; built = OD.build(OD.parse(toOldSyntax(dsl, true))); }
   const ctx = OE.makeCtx(built);
   const run = { depth: 0 };
   const cat = OE.inputCat(ctx, run);

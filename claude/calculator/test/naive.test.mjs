@@ -1,22 +1,26 @@
-// test/naive.test.mjs — the naive panels' computation (src/naive.js, round2.md §5.1, §6.2) against test/slow.mjs,
-// the slow algorithm on the frozen old engine (test/oracle; it shares no code with naive.js).
-//   1. every library example: closed with the same count and levels, or a trap or leak at the same level with the
-//      same complete levels before it (the kind is not compared: a morphism can be both); closed counts = examples.js
-//   2. random draws (seeds from 1, monoid and category, the page's default settings, draws whose generators are traps
-//      or leaks skipped, as the batch does): compared where slow.mjs is decisive and the naive run ends in time
-//   3. every trap or leak: Definition 5 holds at the freshened x; the re-check and the concrete check pass
-//   3a. trapSearch (the ticking copy) = Nom.isTrapSearch on every endomorphism tested in 1 and 2 (the first 2,000)
+// test/naive.test.mjs — the naive saturation (src/naive.js, round5.md) against test/slow.mjs, the slow algorithm on the
+// frozen old engine (test/oracle; it shares no code with naive.js). slow.mjs looks for MT26's traps and leaks, which are
+// exiles, so an exile may come at an earlier level, but not at a later one.
+//   1. every library example (the page's and MT26's): the answer recorded in the library; closed with the same count and
+//      levels as slow.mjs, or an exile where slow.mjs finds a trap or leak, at its level or before
+//   2. random draws (seeds from 1, monoid and category, the page's default settings, draws whose generators exile a
+//      point skipped, as on the page): compared where slow.mjs is decisive and the naive run ends in time
+//   3. every exile: Definition 4 holds at the freshened x; the re-check and the concrete check pass
+//   3a. exileSearch (the ticking copy) = Nom.isExileSearch on every endomorphism tested in 1 and 2 (the first 2,000), and
+//      a trap or leak (Nom.isTrapSearch) is an exile
+//   3b. Nom.isExileSearch against brute force with concrete.js: all S and x over the atoms of a random generator
 //   4. limits: the shifter with memory 1 MB, and with 100 records, ends open with the limit's reason
 //   5. progress on the shifter: events at most 500 ms apart (from the start and to the end too); the level rows
 //   6. the worker protocol through a stub self: stop, paused, no progress after it, resume, done; the posted
 //      certificate has its rows inline
 //   7. the calculator (round 4): every record's word typed back lands in its record; random words equal their
 //      record's word renamed; its errors; the worker's orbits, rows and eval after done, none after a limit
+//   (8. the zoo: zoo.test.mjs, zoo-answers.test.mjs and zoo-draw.test.mjs)
 // Limits are modest (memory 200 MB estimated; deadlines of a few seconds). Run:
 //   NODE_OPTIONS=--max-old-space-size=2048 node --test --test-concurrency=1 test/naive.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DSL, Engine as E, Nom as N, Examples, Random, tryRequire } from './load.mjs';
+import { Core as C, DSL, Engine as E, Nom as N, Obj as O, Concrete as K, Examples, Library, Random, tryRequire } from './load.mjs';
 import { slowRun } from './slow.mjs';
 
 const Naive = tryRequire('naive.js');
@@ -33,23 +37,22 @@ function naiveRun(dsl, { ms = 30000, limits = LIM, onTest = null } = {}) {
   for (;;) { x = it.next(); if (x.done) break; events.push({ t: Date.now() - t0, ev: x.value }); }
   return { r: x.value, ctx, events, t: Date.now() - t0 };
 }
-// 3a: the ticking search against Nom.isTrapSearch, on the first 2,000 tested endomorphisms
-const search = { compared: 0, bad: [] };
-const key = w => w ? JSON.stringify({ o: w.x.o, t: w.x.t, A: w.A }) : null;
+// 3a: the ticking search against Nom.isExileSearch, and the traps and leaks, on the first 2,000 tested endomorphisms
+const search = { compared: 0, traps: 0, bad: [] };
+const key = w => w ? JSON.stringify({ o: w.x.o, t: w.x.t, S: w.S }) : null;
 function onTest(ctx, m, s) {
   if (search.compared >= 2000) return;
   search.compared++;
-  const ref = N.isTrapSearch(ctx.R, m);
-  if (key(ref.trap) !== key(s.trap) || key(ref.leak) !== key(s.leak)) search.bad.push({ ref: [key(ref.trap), key(ref.leak)], got: [key(s.trap), key(s.leak)] });
+  const ref = N.isExileSearch(ctx.R, m), tl = N.isTrapSearch(ctx.R, m);
+  if (key(ref) !== key(s)) search.bad.push({ ref: key(ref), got: key(s) });
+  if (tl.trap || tl.leak) { search.traps++; if (!s) search.bad.push({ trapOrLeak: true, exile: false }); }
 }
 // 3: a hit's witness and checks
 const hits = { n: 0, bad: [] };
 function checkHit(name, ctx, r) {
   hits.n++;
-  const c = r.cert;
-  const d5 = (c.label === 'trap' ? N.trapAt : N.leakAt)(ctx.R, c.m, c.x, c.A).ok;
-  const also = r.also ? N.leakAt(ctx.R, c.m, r.also.x, r.also.A).ok : true;
-  if (!d5 || !also || !r.checks.recheck.ok || !r.checks.concrete.ok) hits.bad.push({ name, d5, also, recheck: r.checks.recheck.ok, concrete: r.checks.concrete.ok });
+  const c = r.cert, d4 = N.exileAt(ctx.R, c.m, c.x, c.S).ok;
+  if (!d4 || !r.checks.recheck.ok || !r.checks.concrete.ok) hits.bad.push({ name, d4, recheck: r.checks.recheck.ok, concrete: r.checks.concrete.ok });
 }
 // naive against slow: null when they agree, else a description
 function compare(r, s) {
@@ -61,25 +64,25 @@ function compare(r, s) {
     return null;
   }
   if (s.kind === 'tl') {
-    if (r.kind !== 'trap' && r.kind !== 'leak') return 'naive ' + r.kind + ', slow ' + s.tl;
-    if (r.level !== s.len) return 'level ' + r.level + ' ≠ ' + s.len;
-    if (JSON.stringify(lv) !== JSON.stringify(s.levels)) return 'levels ' + JSON.stringify(lv) + ' ≠ ' + JSON.stringify(s.levels);
+    if (r.kind !== 'exile') return 'naive ' + r.kind + ', slow ' + s.tl;
+    if (r.level > s.len) return 'level ' + r.level + ' > ' + s.len;
+    if (JSON.stringify(lv) !== JSON.stringify(s.levels.slice(0, lv.length))) return 'levels ' + JSON.stringify(lv) + ' ≠ ' + JSON.stringify(s.levels);
     return null;
   }
   return 'slow is not decisive';
 }
 
-test('1, 5. every library example against slow.mjs; the closed counts are those of examples.js; progress on the shifter', () => {
+test('1, 5. every library example: the recorded answer, and slow.mjs; progress on the shifter', () => {
   assert.ok(Naive, 'src/naive.js loads');
   const bad = [], lines = [];
-  for (const ex of Examples) {
+  for (const ex of [...Library, ...Examples]) {
     const n = naiveRun(ex.dsl, { onTest });
-    const s = slowRun(ex.dsl, { ms: 30000 });
+    const s = slowRun(ex.dsl, { ms: 30000, maxLen: 16 });
     const d = compare(n.r, s);
     if (d) bad.push(ex.id + ': ' + d);
-    if (n.r.kind === 'closed' && n.r.orbits !== ex.count) bad.push(ex.id + ': ' + n.r.orbits + ' orbits, examples.js says ' + ex.count);
-    if (ex.verdict === 'closed' ? n.r.kind !== 'closed' : !['trap', 'leak'].includes(n.r.kind)) bad.push(ex.id + ': naive ' + n.r.kind + ', examples.js ' + ex.verdict);
-    if (n.r.kind === 'trap' || n.r.kind === 'leak') checkHit(ex.id, n.ctx, n.r);
+    if (ex.verdict === 'closed' ? n.r.kind !== 'closed' || n.r.orbits !== ex.count : n.r.kind !== 'exile' || (ex.level && n.r.level !== ex.level))
+      bad.push(ex.id + ': naive ' + n.r.kind + ' ' + n.r.orbits + ' @' + n.r.level + ', the library ' + ex.verdict + ' ' + (ex.count || ex.level));
+    if (n.r.kind === 'exile') checkHit(ex.id, n.ctx, n.r);
     lines.push(ex.id + ' ' + n.r.kind + (n.r.kind === 'closed' ? ' ' + n.r.orbits : ' @' + n.r.level) + ' ' + n.t + ' ms (slow ' + s.ms + ' ms)');
     if (ex.id === 'shifter') {
       // 5: progress events at most 500 ms apart, from the start and to the end; the level events are the final rows
@@ -100,13 +103,13 @@ test('1, 5. every library example against slow.mjs; the closed counts are those 
 });
 
 test('2. random draws against slow.mjs (monoid and category, the page\'s default settings)', () => {
-  const P = category => ({ category, maxOrbits: 3, maxDim: 2, minDim: 2, maxGens: 2, maxSupport: 2, pumpFreeGens: true, tlFreeGens: true });
+  const P = category => ({ category, maxOrbits: 3, maxDim: 2, minDim: 2, maxGens: 2, maxSupport: 2, exileFreeGens: true });
   const draws = [];
   for (const category of [false, true]) {
     let seed = 1, got = 0;
     while (got < 15 && seed < 400) {
       let e = null; try { e = Random.randomExample(seed++, P(category)); } catch (err) { e = null; }
-      if (e && e.built && !e.trivial && !e.genTL && !e.genPump) { draws.push({ category, seed: e.seed, dsl: e.dsl }); got++; }
+      if (e && e.built && !e.trivial && !e.genExile) { draws.push({ category, seed: e.seed, dsl: e.dsl }); got++; }
     }
   }
   assert.equal(draws.length, 30);
@@ -117,7 +120,7 @@ test('2. random draws against slow.mjs (monoid and category, the page\'s default
     const n = naiveRun(d.dsl, { ms: DRAW_MS, onTest });
     const s = slowRun(d.dsl, { ms: DRAW_MS });
     if (n.r.kind === 'error') bad.push(name + ': naive error ' + n.r.reason);
-    if (n.r.kind === 'trap' || n.r.kind === 'leak') checkHit(name, n.ctx, n.r);
+    if (n.r.kind === 'exile') checkHit(name, n.ctx, n.r);
     if (s.kind !== 'open' && n.r.kind !== 'open') {
       compared++;
       kinds[n.r.kind] = (kinds[n.r.kind] || 0) + 1;
@@ -135,12 +138,36 @@ test('2. random draws against slow.mjs (monoid and category, the page\'s default
   assert.deepEqual(bad, []);
 });
 
-test('3, 3a. every trap or leak: Definition 5 and both checks; the ticking search = Nom.isTrapSearch', () => {
+test('3, 3a. every exile: Definition 4 and both checks; the ticking search = Nom.isExileSearch; traps and leaks are exiles', () => {
   assert.ok(hits.n >= 20, hits.n + ' hits');
   assert.deepEqual(hits.bad, []);
   assert.ok(search.compared >= 700, search.compared + ' searches compared');
   assert.deepEqual(search.bad.slice(0, 5), []);
-  console.log('# ' + hits.n + ' traps and leaks checked; ' + search.compared + ' searches compared');
+  console.log('# ' + hits.n + ' exiles checked; ' + search.compared + ' searches compared, ' + search.traps + ' of them of a trap or leak');
+});
+
+test('3b. Nom.isExileSearch against brute force: every S and x over the atoms of a random generator, by concrete.js', () => {
+  const n = { exile: 0, none: 0, notrap: 0 }, bad = [];
+  const subsets = a => a.reduce((r, x) => r.concat(r.map(s => s.concat([x]))), [[]]);
+  for (let seed = 1; seed <= 250; seed++) for (const category of [false, true]) {
+    const e = Random.randomExample(seed, { category });
+    if (!e.built) continue;
+    const parsed = DSL.parse(e.dsl), Cc = K.load(parsed), R = O.makeRegistry(e.built.space);
+    e.built.gens.forEach((g, gen) => {
+      const at = W => O.typeOf(R, { shape: 'base', W: C.objLast(W) }), m = O.mk(R, g.m.f, at(g.m.src), at(g.m.tgt));
+      if (!O.isLoop(m)) return;
+      const atoms = parsed.gens[gen].supp.map(a => e.built.atomNames.indexOf(a) + 1), top = Math.max(0, ...atoms);
+      const pts = K.pointsOver(Cc, [...atoms, ...Array.from({ length: Cc.maxDim }, (_, i) => top + i + 1)]);
+      const want = subsets(atoms).some(S => pts.some(x => K.checkExile(Cc, { word: [{ gen, atoms }], x, S }).ok));
+      const got = N.isExileSearch(R, m), tl = N.isTrapSearch(R, m);
+      n[want ? 'exile' : 'none']++;
+      if (want && !tl.trap && !tl.leak) n.notrap++;
+      if (want !== !!got) bad.push({ seed, category, gen, want, got: key(got) });
+    });
+  }
+  console.log('# brute force: ' + JSON.stringify(n) + ' (notrap: an exile that is neither a trap nor a leak)');
+  assert.ok(n.exile > 50 && n.none > 50, JSON.stringify(n));
+  assert.deepEqual(bad.slice(0, 5), []);
 });
 
 test('4. limits: memory and records end the run open, with the reason', () => {
@@ -194,12 +221,12 @@ test('6. the worker protocol: start, stop (paused at once, then silence), resume
   assert.deepEqual(rows, done.r.levels);
   const prog = w.out.filter(m => m.type === 'progress');
   assert.ok(prog.length > 10 && prog.every(m => m.p && Number.isFinite(m.p.ms)), prog.length + ' progress messages');
-  // a trap: the posted certificate carries its rows and its full word; nothing refers back to the worker
+  // an exile: the posted certificate carries its rows and its full word; nothing refers back to the worker
   const v = stub();
   v.send({ cmd: 'start', dsl: Examples.find(e => e.id === 'tab').dsl });
   assert.ok(await until(() => v.out.some(m => m.type === 'done' || m.type === 'error'), 10000));
   const r = v.out.find(m => m.type === 'done').r;
-  assert.ok(r.kind === 'trap' || r.kind === 'leak', r.kind);
+  assert.equal(r.kind, 'exile');
   assert.equal(r.level, 3);
   const ci = r.cert;
   assert.ok(Array.isArray(ci.morph.rows) && ci.morph.rows.length > 0, 'morph.rows');
@@ -208,7 +235,6 @@ test('6. the worker protocol: start, stop (paused at once, then silence), resume
   assert.equal(ci.wordInput.len, 3);
   assert.ok(typeof ci.x === 'string' && Array.isArray(ci.A), JSON.stringify({ x: ci.x, A: ci.A }));
   assert.ok(r.checks.recheck.ok && r.checks.concrete.ok);
-  if (r.also) assert.ok(typeof r.also.x === 'string' && Array.isArray(r.also.A));
 });
 
 // 7. the calculator (round 4): after a run that closes, every record's word, typed back, lands in its own record with

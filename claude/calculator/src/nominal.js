@@ -6,6 +6,8 @@
 //    points of a set)), generic fixing (Definition 4 via the Fixing Lemma (a)),
 //    traps and leaks (Definition 5), rebasing (Definition 8), acting
 //    canonically (§4) and semi-canonically (§4.2), X† and f† (§5).
+//  These numbers are those of MT26, for engine.js. The page uses only the exiles
+//  (exileAt, isExileSearch), numbered as in Exiles.tex (round5.md).
 // ============================================================================
 const Nom = (() => {
   'use strict';
@@ -116,6 +118,51 @@ const Nom = (() => {
       }
     }
     return { trap, leak };
+  }
+
+  // ------------------------------------------------------ exiles (Exiles.tex, Definition 4)
+  // y f' for a copy f' of m over S that is independent of y and of all atoms below next: the atoms of y outside S are
+  // no atoms of f', so they are read as variables; the atoms of m outside S that show up in the value are new
+  function byCopy(R, m, y, Ss, next) {
+    const sp = R.space, to = new Map(), back = new Map(), fresh = new Map();
+    const v = C.evalOrUndef(sp, m.F, y.o, y.t.map(e => {
+      if (Ss.has(e)) return e;
+      if (!to.has(e)) { const w = -(to.size + 1); to.set(e, w); back.set(w, e); }
+      return to.get(e);
+    }));
+    if (v.o === sp.UNDEF) return { y: v, next };
+    return { y: { o: v.o, t: v.t.map(e => { if (e < 0) return back.get(e); if (Ss.has(e)) return e; if (!fresh.has(e)) fresh.set(e, next++); return fresh.get(e); }) }, next };
+  }
+  // does m : X → X exile x over S? By Claim 7 it does iff x m₁ = x and x m m₁ ⋯ m_{k−1} ≠ x, where X has k S-orbits
+  // and m₁, m₂, … are independent copies of m over S; and once back at x, always at x. path: x m, x m m₁, … until x
+  // is back, or all of them
+  function exileAt(R, m, x, S) {
+    const sp = R.space, X = m.src, Ss = new Set(S), W = O.instance(R, X).W;
+    const cl = { loop: O.isLoop(m), ScontainsSuppX: X.args.every(a => Ss.has(a)), inX: C.setHas(sp, W, x) };
+    if (!cl.loop || !cl.ScontainsSuppX || !cl.inX) return { ok: false, clauses: cl };
+    let next = Math.max(0, ...m.U, ...m.F.supp, ...W.supp, ...S, ...x.t) + 1;
+    const fx = C.freshen(x, null, next); next = fx.next; x = fx.p;
+    cl.fixed = C.patEq(sp, byCopy(R, m, x, Ss, next).y, x);
+    if (!cl.fixed) return { ok: false, clauses: cl };
+    const k = C.keysIn(sp, W, O.uniqSorted([...S, ...W.supp])).length;
+    let y = C.evalAt(sp, m.F, x.o, x.t);
+    const path = [y];
+    for (let n = 1; n < k && !C.patEq(sp, y, x); n++) { const r = byCopy(R, m, y, Ss, next); y = r.y; next = r.next; path.push(y); }
+    cl.back = C.patEq(sp, y, x);
+    return { ok: !cl.back, clauses: cl, k, path };
+  }
+  // the first exile of m, over S with supp X ⊆ S ⊆ supp(m) by size, and x over the keys of X over supp(m) (enough by
+  // the margin remark at Claim 7): {x, S}, or null
+  function isExileSearch(R, m) {
+    if (!O.isLoop(m)) return null;
+    const X = m.src, W = O.instance(R, X).W, AX = new Set(X.args);
+    const C0 = O.uniqSorted(m.gsupp.slice());
+    const keys = C.keysIn(R.space, W, O.uniqSorted([...C0, ...W.supp]));
+    for (const T of C.subsetsBySize(C0.filter(a => !AX.has(a)))) {
+      const S = O.uniqSorted([...X.args, ...T]);
+      for (const x of keys) if (exileAt(R, m, x, S).ok) return { x, S };
+    }
+    return null;
   }
 
   // -------------------------------------------------------------- rebasing
@@ -229,7 +276,7 @@ const Nom = (() => {
     return s;
   }
 
-  return { muOf, objectsOf, muMax, muSigma, imgMu, isTop, isGeneric, GEN, gf, witnessClauses, trapAt, leakAt, isTrapSearch,
+  return { muOf, objectsOf, muMax, muSigma, imgMu, isTop, isGeneric, GEN, gf, witnessClauses, trapAt, leakAt, isTrapSearch, exileAt, isExileSearch,
     beta, rebase, canFail, semiFail, dagSet, dagOf, dagId, dagCompose, dagIdentity, surj, perms };
 })();
 if (typeof module !== 'undefined') module.exports = Nom;

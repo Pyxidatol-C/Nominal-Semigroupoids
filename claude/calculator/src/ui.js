@@ -1,9 +1,10 @@
 // ============================================================================
-//  ui.js — the page (design-minimal.md, round2.md, round3.md): example chips, the dice, Clear and the
-//  lined definition box; beside it the naive saturation of ⟨Σ⟩ with its trap or leak test (src/naive.js),
-//  run in a worker by its verdict chip » (or Ctrl/Cmd+Enter in the box) and stopped by ■; the chip answers "N orbits"
-//  or "∞ orbits", and the levels table (then a certificate) is always shown under the status line. Nothing runs on
-//  open. Explanations live in title attributes.
+//  ui.js — the page (spec/round6.md).  On top, where the example comes from: the zoo (the languages of src/zoo.js,
+//  each beside its bad twin, with the automata and sketches of src/draw.js, a slider for k and a word to follow), the
+//  chips of Exiles.tex, or the dice with its settings.  Below, always the same two panels: the definition, and its naive
+//  saturation (src/naive.js, in a worker).  A pick runs at once where the answer is known to be quick; an edited
+//  definition runs by its chip » or Ctrl/Cmd+Enter, and ■ stops.  Nothing runs on open.
+//  Explanations live in title attributes.
 // ============================================================================
 (() => {
   'use strict';
@@ -37,14 +38,14 @@
   const STOP_GRACE = 1200;           // ms to wait for the worker to answer ■ before ending it
   const STALE_MS = 2000;             // a progress report older than this is flagged
   const STOP_DELAY = 300;            // ■ appears after this many ms of computing
-  const DEFAULT_EX = 'se';
+  const AUTO_MS = 4000;              // a run that a pick has started, and not the user's own », pauses after this time
   const FIELDS = ['r-kind', 'r-seed', 'r-orbits', 'r-dim', 'r-gens', 'r-supp', 'r-free'];
-  const NV_COMPUTING = new Set(['start', 'run', 'stopping']);
+  const COMPUTING = new Set(['start', 'run', 'stopping']);
   // the chip's icons, 16 × 16 (round2.md §4.1)
   const ICON = {
     run: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5L7.5 8 3 12.5M8.5 3.5L13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
-  const DEF5 = 'With A ⊇ supp X and x ∈ X, an endomorphism f of X is a trap if it generically fixes Orbit_A(x) and Orbit_A(xf), and xf ≠ x; a leak if it generically fixes Orbit_A(x) and xf misses an atom of supp_A(x).';
+  const DEF4 = 'Let f : X → X, x ∈ X and S ⊇ supp X, and let f₁, f₂, … be independent copies of f over S. Then f exiles x over S if x f₁ = x, but x f f₁ ⋯ fₙ ≠ x for all n ≥ 0.';
 
   // ---------------------------------------------------------------- the worker (src/naive.js, Naive.workerMain)
   let workerURL = null;   // one blob URL, made once
@@ -60,127 +61,163 @@
   }
 
   // ---------------------------------------------------------------- state
-  // S.dsl: the text the panel holds, set by a chip, the dice or a restore, and by every run; the box is stale when
-  // it differs from it. NV: the naive run. state: idle, start (reading the definition), run, stopping, stopped,
-  // halted (ended by the grace timer), done, error. The time shown while computing is base + (now − t0): base adds
-  // the computed span at every pause.
-  const S = { dsl: null, drawMsg: null };
-  const NV = { w: null, gen: 0, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null };
-  // the calculator's state: the orbits the worker kept (null: none), the last word's answer, its sequence number
-  const CALC = { list: null, total: 0, names: [], kind: '', out: null, seq: 0, timer: null };
-  const nvComputing = () => NV_COMPUTING.has(NV.state);
-  const textStale = txt => S.dsl !== null && norm(txt) !== norm(S.dsl);
+  // One run for each thing that can be in the panels: the good language of the zoo and its twin (they run side by side), the
+  // last example of Exiles.tex, the last random one, and the own definition.  NV is the run in the panels, and CALC its calculator.
+  //   text: the text the run is about, set by a pick, a restore, and by every run; the box is stale when it differs from it
+  //   no, gen: which run object it is, and how often it was reset
+  //   kept: the entry under Own that holds the edits, and its text then (null: none)
+  //   box, word: what the definition box and the calculator's input held when another run came into the panels
+  //   state: idle, start (reading the definition), run, stopping, stopped, halted (ended by the grace timer), done, error
+  // The time shown while computing is base + (now − t0): base adds the computed span at every pause.
+  const blank = () => ({ w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null, auto: false });
+  let runN = 0;
+  const newRun = id => ({ id, no: ++runN, gen: 0, text: null, src: null, name: '', box: '', word: '', drawMsg: null, kept: null,   // src: the text as it was picked, named name
+    ...blank(),
+    calc: { list: null, total: 0, names: [], kind: '', out: null, seq: 0, timer: null } });   // list: the orbits the worker kept (null: none)
+  const RUNS = { good: newRun('good'), bad: newRun('bad'), exiles: newRun('exiles'), random: newRun('random'), own: newRun('own') };
+  let NV = RUNS.good, CALC = NV.calc;
+  const computing = r => COMPUTING.has(r.state);
+  const textStale = txt => NV.text !== null && norm(txt) !== norm(NV.text);
   const EXAMPLES = typeof Examples !== 'undefined' && Array.isArray(Examples) ? Examples : [];
+  const ZOO = typeof Zoo !== 'undefined' && typeof Draw !== 'undefined' ? Zoo.languages : [];
   const exById = id => EXAMPLES.find(e => e.id === id) || null;
   const exampleOf = text => { const t = norm(text); return t ? EXAMPLES.find(e => norm(e.dsl) === t) || null : null; };
 
-  function naiveReset() {
-    if (NV.w) NV.w.terminate();
-    clearTimeout(NV.stopTimer);
-    NV.gen++;
-    Object.assign(NV, { w: null, dsl: null, state: 'idle', p: null, pAt: 0, t0: 0, goAt: 0, base: 0, levels: [], res: null, err: null, defErr: false, stopTimer: null });
-    clearTimeout(CALC.timer);
-    Object.assign(CALC, { list: null, total: 0, names: [], kind: '', out: null, timer: null });
-    calcShow();
+  function naiveReset(r = NV) {
+    if (r.w) r.w.terminate();
+    clearTimeout(r.stopTimer); clearTimeout(r.calc.timer);
+    r.gen++;
+    Object.assign(r, blank());
+    Object.assign(r.calc, { list: null, total: 0, names: [], kind: '', out: null, timer: null });
+    if (r === NV) calcShow();
   }
-  // a new definition in the box (a chip, the dice, a restore): the panel back to idle; nothing runs
-  function loadText(txt) { naiveReset(); S.dsl = txt; S.drawMsg = null; }
-  // a new run on the box's text
-  function naiveStart() {
-    const txt = $('dsl').value;
-    if (!HAS_NAIVE || !txt.trim() || nvComputing()) return;
-    naiveReset();
-    S.dsl = txt; S.drawMsg = null;
-    NV.dsl = txt; NV.state = 'start'; NV.t0 = NV.goAt = Date.now();
-    const g = NV.gen;
-    try { NV.w = newWorker(m => { if (g === NV.gen) onNaive(m); }); }
-    catch (e) { NV.w = null; NV.state = 'error'; NV.err = 'internal: the worker could not start: ' + (e.message || e); render(); return; }
-    NV.w.postMessage({ cmd: 'start', dsl: txt });
-    render(); later();
+  const heads = t => String(t || '').split('\n').map(l => l.trim()).filter(l => /^generator\b/.test(l)).join('\n');
+  // The browser's Undo and Redo do not notice when the page puts another text into the box: a step of theirs to a text that
+  // the box has not had since then is taken back.  had: those texts, by length and hash
+  const PAST = { had: new Set(), was: '' };
+  const textId = t => { let h = 0, g = 7; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (Math.imul(h, 31) + c) | 0; g = (Math.imul(g, 131) ^ c) | 0; } return t.length + ' ' + h + ' ' + g; };
+  const newText = () => { PAST.was = $('dsl').value; PAST.had = new Set([textId(PAST.was)]); };
+  window.addEventListener('input', e => {
+    const box = $('dsl'); if (e.target !== box) return;
+    if (/^history/.test(e.inputType || '') && !PAST.had.has(textId(box.value))) { box.value = PAST.was; e.stopImmediatePropagation(); return; }
+    PAST.was = box.value; PAST.had.add(textId(PAST.was));
+  }, true);
+  // a new definition for a run (a pick, a restore): idle; in the box, if the run is in the panels
+  function loadText(r, txt, name = '') {
+    keepEdit(r, txt); r.kept = null;
+    if (heads(txt) !== heads(r.dsl || r.src)) { r.word = ''; if (r === NV) $('calcIn').value = ''; }   // (the calculator's word is in its generators)
+    naiveReset(r); r.text = r.src = r.box = txt; r.name = name; r.drawMsg = null;
+    if (r === NV) { $('dsl').value = txt; syncGutter(true); r.box = $('dsl').value; newText(); }
   }
-  function naiveResume() {
-    if (NV.state !== 'stopped' || !NV.w) return;
-    S.drawMsg = null;
-    NV.state = 'run'; NV.t0 = NV.goAt = Date.now(); NV.w.postMessage({ cmd: 'resume' });
-    render(); later();
+  // another run into the panels
+  function show(r) {
+    if (r === NV) return;
+    NV.box = $('dsl').value; NV.word = $('calcIn').value;
+    NV = r; CALC = r.calc;
+    $('dsl').value = r.box; newText(); LINT.marks = new Map(); LINT.text = null; syncGutter(); lintLater(0); $('dsl').closest('.lined').scrollTop = 0; $('calcIn').value = r.word;
+    calcShow(); calcOut();
+    if (CALC.list && r.word.trim()) calcEval();   // (typed, or the run made anew, while another one was here)
+  }
+  // a new run on txt; auto: started by a pick
+  function naiveStart(r, txt, auto = false) {
+    if (!HAS_NAIVE || !txt.trim() || computing(r)) return;
+    naiveReset(r);
+    r.text = txt; r.drawMsg = null;
+    r.dsl = txt; r.state = 'start'; r.t0 = r.goAt = Date.now(); r.auto = auto;
+    const g = r.gen;
+    try { r.w = newWorker(m => { if (g === r.gen) onNaive(r, m); }); }
+    catch (e) { r.w = null; r.state = 'error'; r.err = 'internal: the worker could not start: ' + (e.message || e); render(); return; }
+    r.w.postMessage({ cmd: 'start', dsl: txt });
+    render(); later(r);
+  }
+  function naiveResume(r) {
+    if (r.state !== 'stopped' || !r.w) return;
+    r.drawMsg = null; r.auto = false;
+    r.state = 'run'; r.t0 = r.goAt = Date.now(); r.w.postMessage({ cmd: 'resume' });
+    render(); later(r);
   }
   // ■ appears STOP_DELAY ms after a start or a resume: look again then
-  const later = () => setTimeout(() => { if (nvComputing()) render(); }, STOP_DELAY + 10);
+  const later = r => setTimeout(() => { if (computing(r)) render(); }, STOP_DELAY + 10);
   // ■: while it runs, pause it (the store stays, » goes on); while it reads the definition, end it (back to idle)
-  function naiveStop() {
-    if (NV.state === 'start') { naiveReset(); render(); return; }
-    if (NV.state !== 'run' || !NV.w) return;
-    NV.state = 'stopping';
-    NV.w.postMessage({ cmd: 'stop' });
-    clearTimeout(NV.stopTimer);
-    NV.stopTimer = setTimeout(() => {
-      if (NV.state !== 'stopping') return;
-      if (NV.w) NV.w.terminate();
-      NV.w = null; NV.gen++; NV.base += Date.now() - NV.t0; NV.state = 'halted';
+  function naiveStop(r) {
+    if (r.state === 'start') { naiveReset(r); render(); return; }
+    if (r.state !== 'run' || !r.w) return;
+    r.state = 'stopping';
+    r.w.postMessage({ cmd: 'stop' });
+    clearTimeout(r.stopTimer);
+    r.stopTimer = setTimeout(() => {
+      if (r.state !== 'stopping') return;
+      if (r.w) r.w.terminate();
+      r.w = null; r.gen++; r.base += Date.now() - r.t0; r.state = 'halted';
       render();
     }, STOP_GRACE);
     render();
   }
-  function onNaive(m) {
+  function onNaive(r, m) {
     switch (m.type) {
-      case 'started': if (NV.state === 'start') { NV.state = 'run'; NV.t0 = Date.now(); NV.base = 0; } break;
-      case 'progress': NV.p = m.p || null; NV.pAt = Date.now(); break;
-      case 'level': if (m.row) NV.levels.push(m.row); NV.pAt = Date.now(); break;
+      case 'started': if (r.state === 'start') { r.state = 'run'; r.t0 = Date.now(); r.base = 0; } break;
+      case 'progress': r.p = m.p || null; r.pAt = Date.now(); break;
+      case 'level': if (m.row) r.levels.push(m.row); r.pAt = Date.now(); break;
       case 'paused':
-        clearTimeout(NV.stopTimer);
-        if (NV.state === 'stopping' || NV.state === 'run') { NV.base += Date.now() - NV.t0; NV.state = 'stopped'; }
-        if (m.p && isNum(m.p.level)) NV.p = m.p;
+        clearTimeout(r.stopTimer);
+        if (r.state === 'stopping' || r.state === 'run') { r.base += Date.now() - r.t0; r.state = 'stopped'; }
+        if (m.p && isNum(m.p.level)) r.p = m.p;
         break;
       case 'done':
-        clearTimeout(NV.stopTimer);
-        NV.res = m.r || { kind: 'error', reason: 'no result' };
-        if (Array.isArray(NV.res.levels)) NV.levels = NV.res.levels;
-        NV.state = 'done';
+        clearTimeout(r.stopTimer);
+        r.res = m.r || { kind: 'error', reason: 'no result' };
+        if (Array.isArray(r.res.levels)) r.levels = r.res.levels;
+        r.state = 'done';
         // with an answer the worker keeps its store for the calculator; after a limit it is freed at once
-        if (NV.w && ['closed', 'trap', 'leak'].includes(NV.res.kind)) { CALC.kind = NV.res.kind; NV.w.postMessage({ cmd: 'orbits' }); }
-        else { if (NV.w) NV.w.terminate(); NV.w = null; }
+        if (r.w && ['closed', 'exile'].includes(r.res.kind)) { r.calc.kind = r.res.kind; r.w.postMessage({ cmd: 'orbits' }); }
+        else { if (r.w) r.w.terminate(); r.w = null; }
         break;
       case 'orbits':
-        Object.assign(CALC, { list: m.list || [], total: m.total || 0, names: m.names || [] });
-        calcShow();
-        if ($('calcIn').value.trim()) calcEval();
+        Object.assign(r.calc, { list: m.list || [], total: m.total || 0, names: m.names || [] });
+        if (r === NV) { calcShow(); if ($('calcIn').value.trim()) calcEval(); }
         return;
-      case 'rows': calcRows(m.id, m.rows || []); return;
-      case 'eval': if (m.seq === CALC.seq) { CALC.out = m; calcOut(); } return;
+      case 'rows': if (r === NV) calcRows(m.id, m.rows || []); return;
+      case 'eval': if (m.seq === r.calc.seq) { r.calc.out = m; if (r === NV) calcOut(); } return;
       case 'error':
-        clearTimeout(NV.stopTimer);
+        clearTimeout(r.stopTimer);
         // the worker's start (reading and building the definition) says what is wrong with it; anything later is a bug
-        NV.err = m.message || 'error'; NV.defErr = !/^internal: /.test(NV.err); NV.state = 'error';
-        if (NV.w) NV.w.terminate();
-        NV.w = null;
+        r.err = m.message || 'error'; r.defErr = !/^internal: /.test(r.err); r.state = 'error';
+        if (r.w) r.w.terminate();
+        r.w = null;
         break;
       default: return;
     }
+    if (r.auto && r.state === 'run' && nvNow(r) > AUTO_MS) naiveStop(r);
     scheduleRender();
   }
   let renderTimer = null;
   function scheduleRender() { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = null; render(); }, 100); }
   // the ticks: while it computes, the status line and the levels table follow these (the table on no other render)
-  setInterval(() => { if (nvComputing()) render(true); }, 250);
+  setInterval(() => { if (Object.values(RUNS).some(computing)) render(true); }, 250);
 
   // ---------------------------------------------------------------- the panel (round2.md §5.2, round3.md)
-  const nvNow = () => NV.base + (Date.now() - NV.t0);
+  const nvNow = r => r.base + (Date.now() - r.t0);
   // the level being computed (the one after the last complete level), the orbits and the tests so far
-  function nvCur() {
-    const last = NV.levels.length ? NV.levels[NV.levels.length - 1] : null, p = NV.p;
+  function nvCur(r) {
+    const last = r.levels.length ? r.levels[r.levels.length - 1] : null, p = r.p;
     const level = Math.max(p && isNum(p.level) ? p.level : 0, last ? last.n + 1 : 0);
     const orbits = Math.max(p && isNum(p.orbits) ? p.orbits : 0, last ? last.orbits : 0);
-    const tests = p && isNum(p.tests) ? p.tests : NV.levels.reduce((a, r) => a + (r.tests || 0), 0);
+    const tests = p && isNum(p.tests) ? p.tests : r.levels.reduce((a, x) => a + (x.tests || 0), 0);
     return { level, orbits, tests };
   }
-  // the answer recorded in examples.js, when the run's text is an unedited library example: {line, bad}
-  function expectLine(res) {
-    const ex = exampleOf(NV.dsl);
-    if (!ex || !ex.verdict) return { line: '', bad: false };
-    const fin = ex.verdict === 'closed';
-    const want = fin ? pl(ex.count, 'orbit') : 'orbit-infinite';
-    const agree = res.kind === 'closed' ? fin && res.orbits === ex.count : !fin;
-    return agree ? { line: 'As expected for this example: ' + want + '.', bad: false }
+  // the recorded answer (examples.js, or known in zoo.js), when the run's text is an unedited example: {line, bad}
+  function expectLine(run) {
+    const res = run.res, ex = exampleOf(run.dsl), none = { line: '', bad: false };
+    let fin, count, level;
+    if (ex && ex.verdict) { fin = ex.verdict === 'closed'; count = ex.count; level = ex.level; }
+    else {
+      const z = (run.id === 'good' || run.id === 'bad') && ZOO.length && norm(run.dsl) === norm(zooText(run.id)) ? Zoo.known(Z.id, run.id === 'good', Z.k) : null;
+      if (z === null) return none;
+      fin = z > 0; count = z; level = -z;
+    }
+    const want = fin ? pl(count, 'orbit') : 'orbit-infinite, an exile at length ' + level;
+    const agree = res.kind === 'closed' ? fin && res.orbits === count : !fin && (level === undefined || res.level === level);
+    return agree ? { line: 'As expected for this example.', bad: false }
       : { line: 'Expected for this example: ' + want + '; a bug in the page, not a verdict.', bad: true };
   }
   function nvChecks(res) {
@@ -193,84 +230,82 @@
   }
   // the chip and the status line: {v, icon | label, cls, title, dis, act, stat, statCls, aria, ann}
   //   act: run (a new run on the box), resume, show (the levels into view), '' (nothing)
-  function naiveView(stale, empty) {
-    const st = NV.state;
-    const ex = exampleOf($('dsl').value);
-    const runT = 'Run the naive saturation until a verdict, or ■ (Ctrl+Enter in the box)' + (ex && ex.naiveTime ? '; ' + ex.naiveTime : '');
+  function naiveView(run, stale, empty) {
+    const st = run.state;
+    const runT = 'Run the naive saturation until a verdict, or ■ (Ctrl+Enter in the box)';
     const emptyT = 'Pick an example or type a definition first';
-    const msg = S.drawMsg && !NV_COMPUTING.has(st) ? '<span class="late">' + esc(S.drawMsg) + '</span>' : null;
+    const msg = run.drawMsg && !COMPUTING.has(st) ? '<span class="late">' + esc(run.drawMsg) + '</span>' : null;
     if (st === 'idle') return { v: 'idle', icon: true, title: empty ? emptyT : runT, dis: empty, act: 'run', stat: msg || '', aria: 'Run the naive saturation', ann: '' };
-    if (st === 'start') return { v: 'run', label: '…', title: 'Reading the definition', dis: true, stat: 'reading the definition… ' + secs1(Date.now() - NV.t0), aria: 'Reading the definition', ann: 'Running the naive saturation' };
+    if (st === 'start') return { v: 'run', label: '…', title: 'Reading the definition', dis: true, stat: 'reading the definition… ' + secs1(Date.now() - run.t0), aria: 'Reading the definition', ann: 'Running the naive saturation' };
     if (st === 'stopping') return { v: 'run', label: '…', title: 'Stopping', dis: true, stat: 'stopping…', aria: 'Stopping', ann: null };
     // level · orbits · tested
     const at = (lv, orbits, tests) => 'level ' + N(lv) + ' · ' + plural(orbits, 'orbit') + ' · ' + N(tests) + ' tested';
     if (st === 'run') {
-      const c = nvCur(), now = Date.now(), lastAt = Math.max(NV.pAt, NV.t0);
+      const c = nvCur(run), now = Date.now(), lastAt = Math.max(run.pAt, run.t0);
       const late = now - lastAt > STALE_MS ? '<span class="late"> · no report for ' + secs1(now - lastAt) + '</span>' : '';
-      return { v: 'run', label: '…', title: 'Running; ■ stops it', dis: true, stat: at(c.level, c.orbits, c.tests) + ' · ' + secs1(nvNow()) + late, aria: 'Running the naive saturation', ann: 'Running the naive saturation' };
+      return { v: 'run', label: '…', title: 'Running; ■ stops it', dis: true, stat: at(c.level, c.orbits, c.tests) + ' · ' + secs1(nvNow(run)) + late, aria: 'Running the naive saturation', ann: 'Running the naive saturation' };
     }
     if (st === 'stopped' || st === 'halted') {
-      const c = nvCur(), h = st === 'halted', fresh = stale || h;
+      const c = nvCur(run), h = st === 'halted', fresh = stale || h;
       return { v: 'idle', icon: true, title: empty ? emptyT : stale ? runT : h ? 'Start again' : 'Go on from level ' + c.level, dis: empty, act: fresh ? 'run' : 'resume',
-        stat: msg || 'stopped at ' + at(c.level, c.orbits, c.tests) + ' · ' + secs1(NV.base) + (h ? ' · worker ended' : ''),
+        stat: msg || 'stopped at ' + at(c.level, c.orbits, c.tests) + ' · ' + secs1(run.base) + (h ? ' · worker ended' : ''),
         aria: fresh ? 'Run the naive saturation' : 'Go on with the naive saturation', ann: 'Naive saturation stopped at level ' + c.level };
     }
     // an answer (or an error): after an edit of the box it stays, dimmed, and a click runs the new text
     const again = stale && !empty;
     const lead = again ? 'The definition was edited since: a click runs it (Ctrl+Enter).\n' : '';
     const againAria = 'Run the naive saturation on the edited definition';
-    const r = NV.res || {}, k = st === 'error' ? 'error' : r.kind;
-    if (k === 'error' || !['closed', 'trap', 'leak', 'open'].includes(k)) {
-      const m = st === 'error' ? NV.err : (r.reason || 'no result'), def = st === 'error' && NV.defErr;
+    const r = run.res || {}, k = st === 'error' ? 'error' : r.kind;
+    if (k === 'error' || !['closed', 'exile', 'open'].includes(k)) {
+      const m = st === 'error' ? run.err : (r.reason || 'no result'), def = st === 'error' && run.defErr;
       const aria = def ? 'Naive saturation: the definition has an error' : 'Naive saturation: error';
       return { v: 'error', label: '!', cls: 'err', title: lead + m + (def ? '' : '\na bug in the page, not a verdict'), act: again ? 'run' : '', stat: msg || esc(m), statCls: msg ? '' : 'err',
         aria: again ? againAria : aria, ann: aria };
     }
     const time = runTime(r.ms || 0), lines = a => a.filter(Boolean).join('\n');
     if (k === 'closed') {
-      const cmp = expectLine(r), lastN = r.levels && r.levels.length ? r.levels[r.levels.length - 1].n : r.level, L = lastN - 1;
+      const cmp = expectLine(run), lastN = r.levels && r.levels.length ? r.levels[r.levels.length - 1].n : r.level, L = lastN - 1;
       const by = L <= 0 ? 'by the identities alone' : 'by words of up to ' + pl(L, 'letter');
       const aria = 'Naive saturation: ' + pl(r.orbits, 'orbit');
       return { v: 'closed', label: pl(r.orbits, 'orbit') + (cmp.bad ? ' !' : ''), cls: 'yes', act: again ? 'run' : 'show',
-        title: lead + lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in Definition 5 tests.']),
+        title: lead + lines(['⟨Σ⟩ is orbit-finite: ' + pl(r.orbits, 'orbit') + ', ' + by + ' (level ' + lastN + ' adds nothing).', cmp.line, time + ', of which ' + runTime(r.testMs || 0) + ' in tests for exiles.']),
         stat: msg || 'closed at level ' + N(lastN) + ' · ' + N(r.tests) + ' tested · ' + time, aria: again ? againAria : aria, ann: aria };
     }
-    if (k === 'trap' || k === 'leak') {
-      const cmp = expectLine(r), chk = nvChecks(r);
+    if (k === 'exile') {
+      const cmp = expectLine(run), chk = nvChecks(r);
       const c = r.cert || {}, w = c.wordInput ? c.wordInput.head + (c.wordInput.len > 30 ? ' …' : '') : 'f';
-      // the chip says ∞ orbits; which of the two, in its title and the certificate
-      const aria = 'Naive saturation: ∞ orbits (' + k + ')';
+      const aria = 'Naive saturation: ∞ orbits';
       return { v: k, label: '∞ orbits' + (cmp.bad || chk.failed ? ' !' : ''), cls: 'no', act: again ? 'run' : 'show',
-        title: lead + lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): a ' + k + ', f = ' + w + (c.x !== undefined ? ' at x = ' + c.x : '') + (c.A ? ', A = ' + setStr(c.A) : '') + ', found at level ' + r.level + '.',
-          chk.line, r.also ? 'Also a leak at x = ' + r.also.x + ', A = ' + setStr(r.also.A) + '.' : '', cmp.line, 'Definition 5. ' + DEF5]),
+        title: lead + lines(['⟨Σ⟩ is orbit-infinite (Lemma 6): f = ' + w + ' exiles x = ' + c.x + ' over S = ' + setStr(c.A || []) + ' (level ' + r.level + ').',
+          chk.line, cmp.line, 'Definition 4. ' + DEF4]),
         stat: msg || 'found at ' + at(r.level, r.orbits, r.tests) + ' · ' + time, aria: again ? againAria : aria, ann: aria };
     }
     const aria = 'Naive saturation: not finished';
     return { v: 'open', label: 'open', cls: 'unk', act: again ? 'run' : 'show',
-      title: lead + 'Not finished: ' + openReason(r.reason) + '. No trap or leak among the ' + pl(r.tests, 'endomorphism') + ' tested.',
+      title: lead + 'Not finished: ' + openReason(r.reason) + '. No exile among the ' + pl(r.tests, 'endomorphism') + ' tested.',
       stat: msg || at(r.level, r.orbits, r.tests) + ' · ' + time, aria: again ? againAria : aria, ann: aria };
   }
 
   // ---------------------------------------------------------------- the levels and the certificate
-  // rows: the complete levels; part: the level in progress, or the one in which the run ended (a trap or leak, a
+  // rows: the complete levels; part: the level in progress, or the one in which the run ended (an exile, a
   // limit), as a muted last row (null: none)
   function levelsTable(rows, part) {
     if (!rows.length) return '';
-    const tr = (r, cls, title) => '<tr' + (cls ? ' class="' + cls + '"' : '') + (title ? ' title="' + esc(title) + '"' : '') + '><td class="num">' + N(r.n) + '</td><td class="num">' + N(r.new) + '</td><td class="num">' + N(r.orbits) + '</td><td class="num">' + N(r.tests) + '</td></tr>';
-    return '<div class="tablewrap"><table class="compact"><tr><th class="num">level</th><th class="num">new</th><th class="num">orbits</th><th class="num">endomorphisms tested</th></tr>' +
-      rows.map(r => tr(r)).join('') + (part ? tr(part, 'partial', part.title) : '') + '</table></div>';
+    const cols = part ? [...rows, part] : rows, td = (t, r) => '<' + t + ' class="num' + (r === part ? ' partial" title="' + esc(part.title) : '') + '">';
+    const line = (name, get, t = 'td', title = '') => '<tr><th' + (title ? ' title="' + title + '"' : '') + '>' + name + '</th>' + cols.map(r => td(t, r) + N(get(r)) + '</' + t + '>').join('') + '</tr>';
+    return '<div class="tablewrap" tabindex="0" role="region" aria-label="the levels"><table class="compact">' + line('level', r => r.n, 'th') + line('new', r => r.new) + line('orbits', r => r.orbits) + line('tested', r => r.tests || 0, 'td', 'endomorphisms tested') + '</table></div>';
   }
   function partialRow() {
     const r = NV.res, last = NV.levels.length ? NV.levels[NV.levels.length - 1] : null;
     if (!last) return null;
     let c = null, title = '';
     if (NV.state === 'done') {
-      if (r && (r.kind === 'trap' || r.kind === 'leak' || r.kind === 'open') && isNum(r.level) && isNum(r.orbits)) {
+      if (r && (r.kind === 'exile' || r.kind === 'open') && isNum(r.level) && isNum(r.orbits)) {
         c = { level: r.level, orbits: r.orbits, tests: isNum(r.tests) ? r.tests : 0 };
-        title = r.kind === 'open' ? 'Level ' + r.level + ', not finished: the run stopped at a limit.' : 'Level ' + r.level + ', not finished: the ' + r.kind + ' was found here.';
+        title = r.kind === 'open' ? 'Level ' + r.level + ', not finished: the run stopped at a limit.' : 'Level ' + r.level + ', not finished: the exile was found here.';
       }
     } else if (NV.state !== 'idle' && NV.state !== 'error') {
-      c = nvCur();
+      c = nvCur(NV);
       title = 'Level ' + c.level + ', in progress.';
     }
     if (!c || c.level <= last.n) return null;
@@ -292,7 +327,7 @@
     return '<span class="word"><code>' + esc(shown) + (more ? ' …' : '') + '</code>' +
       (w.len !== undefined ? '<span class="len">' + plural(w.len, 'letter') + '</span>' : '') + '<button class="copy" type="button" data-copy="' + id + '">Copy</button></span>';
   }
-  // the certificate in 3–4 lines: the label; f, x, x f, A, supp f; the word over the input; f's rows
+  // the certificate in 3–4 lines: the label; f, x, x f, S, supp f; the word over the input; f's rows
   function certHTML(c) {
     if (!c) return '';
     const m = c.morph || {};
@@ -300,11 +335,11 @@
     if (m.src !== undefined) parts.push('f : ' + esc(m.src) + ' → ' + esc(m.tgt));
     if (c.x !== undefined) parts.push('x = ' + esc(c.x));
     if (c.xf !== undefined) parts.push('x f = ' + esc(c.xf));
-    if (c.A) parts.push('A = ' + esc(setStr(c.A)));
+    if (c.A) parts.push('S = ' + esc(setStr(c.A)));
     if (m.supp) parts.push('supp f = ' + esc(setStr(m.supp)));
     const rows = m.rows ? '<details class="rep"><summary><span class="w">f</span>' + (m.src !== undefined ? '<span class="ty"> : ' + esc(m.src) + ' → ' + esc(m.tgt) + '</span>' : '') +
       (m.supp ? '<span class="small">supp ' + esc(setStr(m.supp)) + '</span>' : '') + '</summary><div class="body">' + rulesHTML(m.rows) + '</div></details>' : '';
-    return '<div class="cert"><div><span class="lbl">' + esc(c.label || 'trap') + '</span></div>' +
+    return '<div class="cert"><div><span class="lbl">' + esc(c.label || 'exile') + '</span></div>' +
       (parts.length ? '<div class="pts">' + parts.map(x => '<span>' + x + '</span>').join(' · ') + '</div>' : '') +
       (c.wordInput ? wordHTML(c.wordInput) : '') + rows + '</div>';
   }
@@ -324,42 +359,52 @@
   }
 
   // ---------------------------------------------------------------- render
-  let bodyKey = null;
-  // tick: called by the 250 ms ticks (while it computes, only they rebuild the levels table)
-  function render(tick) {
-    clearTimeout(renderTimer); renderTimer = null;
-    if (!HAS_NAIVE) return;
-    const txt = $('dsl').value, empty = !txt.trim(), stale = textStale(txt);
-    const X = naiveView(stale, empty);
-    const panel = $('satPanel'), chip = $('satChip'), stat = $('satStat');
-    const ds = NV.state === 'done' || NV.state === 'error' ? X.v : NV.state;
-    if (panel.dataset.state !== ds) panel.dataset.state = ds;
-    panel.classList.toggle('stale', stale);
+  // (not the attribute disabled, with which a button loses the focus)
+  const dim = (b, on) => { if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
+  // a verdict chip and its ■, for the run r with the view X (naiveView)
+  function showChip(chip, stop, r, X) {
     if (chip.dataset.v !== X.v) chip.dataset.v = X.v;
     if (X.icon) { if (!chip.querySelector('svg')) chip.innerHTML = ICON.run; }
     else if (chip.textContent !== X.label || chip.querySelector('svg')) chip.textContent = X.label;
     const cls = 'vchip' + (X.cls ? ' ' + X.cls : '');
     if (chip.className !== cls) chip.className = cls;
     if (chip.title !== X.title) chip.title = X.title;
-    chip.disabled = !!X.dis;
+    dim(chip, X.dis);
     chip.dataset.act = X.act || '';
     if (chip.getAttribute('aria-label') !== X.aria) chip.setAttribute('aria-label', X.aria);
+    // ■: after STOP_DELAY ms of computing; disabled while stopping
+    const nvRun = r.state === 'start' || r.state === 'run';
+    const had = document.activeElement === stop;
+    stop.hidden = !((nvRun && Date.now() - r.goAt >= STOP_DELAY) || r.state === 'stopping');
+    if (had && stop.hidden) chip.focus();
+    dim(stop, !nvRun);
+  }
+  let bodyKey = null;
+  // tick: called by the 250 ms ticks (while it computes, only they rebuild the levels table)
+  function render(tick) {
+    clearTimeout(renderTimer); renderTimer = null;
+    if (!HAS_NAIVE) return;
+    const txt = $('dsl').value, empty = !txt.trim(), stale = textStale(txt);
+    const X = naiveView(NV, stale, empty);
+    const panel = $('satPanel'), stat = $('satStat');
+    showChip($('satChip'), $('satStop'), NV, X);
+    if (TAB === 'zoo') plateChips();
+    const ds = NV.state === 'done' || NV.state === 'error' ? X.v : NV.state;
+    if (panel.dataset.state !== ds) panel.dataset.state = ds;
+    panel.classList.toggle('stale', stale);
+    panel.classList.toggle('dup', TAB === 'zoo' && ZOO.length > 0 && !empty && !stale && norm(txt) === norm(zooText(Z.v)));
     if (stat.__h !== X.stat) { stat.innerHTML = X.stat; stat.__h = X.stat; }
     const scls = 'nstat' + (X.statCls ? ' ' + X.statCls : '');
     if (stat.className !== scls) stat.className = scls;
-    // ■: after STOP_DELAY ms of computing; disabled while stopping
-    const sb = $('satStop'), nvRun = NV.state === 'start' || NV.state === 'run';
-    sb.hidden = !((nvRun && Date.now() - NV.goAt >= STOP_DELAY) || NV.state === 'stopping');
-    sb.disabled = !nvRun;
     // the live region: the changes of state only (running, stopped, the answer), never the ticking status line
     if (X.ann !== null && $('nvLive').textContent !== X.ann) $('nvLive').textContent = X.ann;
-    // the levels table once level 0 is in, filled in as levels end, then the certificate of a trap or leak; while it
+    // the levels table once level 0 is in, filled in as levels end, then the certificate of an exile; while it
     // computes only the ticks rebuild it, and a new run, a pause or an answer at once
-    const r = NV.res, hasCert = NV.state === 'done' && !!r && (r.kind === 'trap' || r.kind === 'leak') && !!r.cert;
+    const r = NV.res, hasCert = NV.state === 'done' && !!r && r.kind === 'exile' && !!r.cert;
     const part = partialRow();
-    const key = NV.gen + ':' + NV.levels.length + ':' + hasCert + ':' + (part ? [part.n, part.new, part.orbits, part.tests, part.title].join(',') : '');
-    const newRun = bodyKey === null || bodyKey.split(':')[0] !== String(NV.gen);
-    if (key !== bodyKey && (tick === true || newRun || !nvComputing())) {
+    const key = NV.no + '.' + NV.gen + ':' + NV.levels.length + ':' + hasCert + ':' + (part ? [part.n, part.new, part.orbits, part.tests, part.title].join(',') : '');
+    const newRun = bodyKey === null || bodyKey.split(':')[0] !== NV.no + '.' + NV.gen;
+    if (key !== bodyKey && (tick === true || newRun || !computing(NV))) {
       bodyKey = key;
       copyTexts.clear();
       const more = $('satMore');
@@ -368,7 +413,7 @@
     }
   }
   // ---------------------------------------------------------------- the calculator (round 4)
-  // After a run with an answer (N orbits, a trap or a leak) the worker keeps its store (Naive.calculator): a word typed
+  // After a run with an answer (N orbits, or an exile) the worker keeps its store (Naive.calculator): a word typed
   // here is composed there, left to right; its value, and the word of its orbit's record renamed into its atoms (the
   // two are equal), are shown. The orbits are listed, each with its word, type and level; their rows on demand.
   function calcShow() {
@@ -412,16 +457,16 @@
   // the chip, and Ctrl/Cmd+Enter in the box: run (the box's text), go on, or bring the answer's levels into view
   function chipClick() {
     const chip = $('satChip');
-    if (!HAS_NAIVE || chip.disabled) return false;
+    if (!HAS_NAIVE || chip.hasAttribute('aria-disabled')) return false;
     const act = chip.dataset.act;
-    if (act === 'run') naiveStart();
-    else if (act === 'resume') naiveResume();
+    if (act === 'run') naiveStart(NV, $('dsl').value);
+    else if (act === 'resume') naiveResume(NV);
     else if (act === 'show') { const d = $('satMore'); if (!d.hidden) d.scrollIntoView({ block: 'nearest' }); }
     return act === 'run' || act === 'resume';
   }
   if (HAS_NAIVE) {
     $('satChip').addEventListener('click', chipClick);
-    $('satStop').addEventListener('click', naiveStop);
+    $('satStop').addEventListener('click', () => naiveStop(NV));
   } else $('satPanel').hidden = true;
 
   // --------------------------------------------------------------- syntax colours (the definition box and the Syntax example)
@@ -528,10 +573,19 @@
   }
   // the coloured copy, with the rest of the word that Tab would complete in gray after the caret (the first that fits,
   // or the one chosen in the Tab menu)
-  const GHOST = { pick: null, shown: '' };
+  // walked: the box was entered with the Tab key, or Escape was pressed in it: until something is typed, Tab goes on to
+  // what comes next on the page
+  const GHOST = { pick: null, shown: '', walked: false };
+  {
+    let key = null;   // the key pressed last, if nothing was pointed at since
+    document.addEventListener('keydown', e => { key = e.key; }, true);
+    document.addEventListener('pointerdown', () => { key = null; GHOST.walked = false; }, true);
+    $('dsl').addEventListener('focus', () => { GHOST.walked = key === 'Tab'; });
+    $('dsl').addEventListener('keydown', e => { if (e.key === 'Escape') GHOST.walked = true; else if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) GHOST.walked = false; }, true);
+  }
   function ghost() {
     const ta = $('dsl'), s = ta.selectionStart;
-    if (document.activeElement !== ta || s !== ta.selectionEnd) return null;
+    if (document.activeElement !== ta || s !== ta.selectionEnd || GHOST.walked) return null;
     const v = ta.value, ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s), before = v.slice(ls, s);
     if (v.slice(s, le < 0 ? v.length : le).trim()) return null;   // it would push the text after the caret aside
     const c = completions(before, v), w = GHOST.pick || c.items[0];
@@ -551,6 +605,7 @@
       const m = M.get(i + 1);
       return m ? '<span class="' + m.cls + '">' + (i + 1) + '</span>' : String(i + 1);
     }).join('\n') + '\n…';
+    bands();
   }
   // the message of a marked line, at once when the pointer is on its number (a title would wait), or at a tap
   function gutterTip(e) {
@@ -574,10 +629,10 @@
   const tipOff = () => { $('gtip').hidden = true; };
   for (const t of ['mousemove', 'click']) $('gutter').addEventListener(t, gutterTip);
   $('gutter').addEventListener('mouseleave', tipOff);
-  window.addEventListener('scroll', tipOff, true);
+  window.addEventListener('scroll', e => { if (!TIP.el || e.target.contains(TIP.el)) tipOff(); }, true);
   $('dsl').addEventListener('input', tipOff);
   // Every title on the page shows in that box too, soon after the pointer enters (the browser's own tooltip waits for a
-  // pointer at rest, and at times does not come), at keyboard focus, or at a tap outside the buttons. The title is taken
+  // pointer at rest, and at times does not come), at keyboard focus, or at a tap, but not on a button that does something else. The title is taken
   // off its element while the pointer is there, so that the browser shows none of its own, and put back after.
   const TIP = { el: null, text: '', timer: null };
   const tipWatch = new MutationObserver(() => {   // a title changed meanwhile (the chip's, as a run goes on)
@@ -585,7 +640,7 @@
     if (t) { TIP.text = t; TIP.el.removeAttribute('title'); if (!$('gtip').hidden) tipAt(); }
   });
   function tipAt() {
-    if (!TIP.el || !TIP.el.isConnected) return;
+    if (!TIP.el || !TIP.el.isConnected || !TIP.text) return;
     const r = TIP.el.getBoundingClientRect();
     showTip(TIP.text, r.left, r.bottom + 6, r.top - 2, '');
   }
@@ -606,11 +661,13 @@
   }
   // the titled element at t; the one the box is for has no title just now
   const titled = t => { for (let e = t; e && e.closest; e = e.parentElement) if (e === TIP.el || e.getAttribute('title')) return e; return null; };
-  document.addEventListener('pointerover', e => { const el = titled(e.target); tipEnter(e.pointerType === 'touch' && el && el.closest('button') ? null : el); });
+  document.addEventListener('pointerover', e => { const el = titled(e.target); tipEnter(e.pointerType === 'touch' && el && el.closest('button:not(.pname)') ? null : el); });
+  // a title that comes and goes (the word's)
+  function setTitle(el, t) { if (t) el.title = t; else if (el !== TIP.el) el.removeAttribute('title'); else { TIP.text = ''; tipOff(); } }
   document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') tipLeave(); });
   document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible') && e.target.getAttribute('title')) tipEnter(e.target); });
   document.addEventListener('focusout', e => { if (e.target === TIP.el) tipLeave(); });
-  document.addEventListener('click', e => { if (TIP.el && TIP.el.closest('button') && TIP.el.contains(e.target)) { clearTimeout(TIP.timer); tipOff(); } });
+  document.addEventListener('click', e => { if (TIP.el && TIP.el.closest('button:not(.pname)') && TIP.el.contains(e.target)) { clearTimeout(TIP.timer); tipOff(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { clearTimeout(TIP.timer); tipOff(); } });
   function lintLater(ms) { clearTimeout(LINT.timer); LINT.timer = setTimeout(lint, ms); }
   function lint() {
@@ -636,6 +693,9 @@
     gutterHTML(n);
     $('dslNotes').textContent = [...M].sort((x, y) => x[0] - y[0]).map(([l, m]) => 'line ' + l + ': ' + m.title.replace(/\n/g, '; ')).join('\n');
   }
+  // behind the text: the lines in which the language and its twin differ, and those of the arrow under the pointer
+  let LIT = [];
+  function bands() { const row = c => n => '<i' + c + ' style="top:' + (8 + 22 * (n - 1)) + 'px"></i>'; $('lit').innerHTML = twinLines().map(row(' class="diff"')).join('') + LIT.map(row('')).join(''); }
   // the chip whose example is in the box (the model's syncChips)
   function syncChips() {
     const t = norm($('dsl').value);
@@ -644,7 +704,7 @@
       b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
     }
   }
-  $('dsl').addEventListener('input', () => { S.drawMsg = null; syncGutter(); syncChips(); render(); });
+  $('dsl').addEventListener('input', () => { NV.drawMsg = null; if (NV === RUNS.own) ownInput(); syncGutter(); syncChips(); titles(); render(); });
   // Ctrl/Cmd+Enter runs, as the chip does; the panel comes into view (below the box on narrow screens)
   $('dsl').addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
@@ -659,7 +719,8 @@
   // spaces; Enter keeps the indentation, but on a blank line starts an unindented one; Tab completes orbit, object or
   // generator at the start of a line and the orbits on an indented one (a menu when several fit; the rest shows in
   // gray); Ctrl/Cmd+/ comments lines out and in; a LaTeX command (\bot, \neq,
-  // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.
+  // \alpha, \mathbb{A}, …) becomes its sign at the next key that is not a letter, Tab included, and in pasted text.  In the
+  // calculator's word a space leaves the braces.
   // None of them inside a comment but the LaTeX. Edits go through execCommand('insertText'), so Undo undoes them.
   const TEX = {
     top: '⊤', bot: '⊥', neq: '≠', ne: '≠', neg: '¬', lnot: '¬', wedge: '∧', land: '∧', vee: '∨', lor: '∨', sim: '~', mid: '|',
@@ -770,9 +831,10 @@
           showMenu(); return;
         }
         if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); accept(); return; }
-        if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); closeMenu(); ghostSync(); return; }
         closeMenu();
       }
+      if (opts.complete && e.key === 'Tab' && GHOST.walked) return;
       const a = auto; auto = null;
       let v = el.value, s = el.selectionStart;
       const t = el.selectionEnd, one = s === t;
@@ -794,6 +856,7 @@
       const code = !(opts.comments && before.includes('#'));
       if (e.key === '_' && code && rest[0] !== '{') { e.preventDefault(); put(el, '_{}', s, s, s + 2); auto = { kind: '_', at: s + 2 }; return; }
       if (e.key === '{' && a && a.kind === '_' && a.at === s && rest[0] === '}') { e.preventDefault(); auto = a; return; }
+      if (e.key === ' ' && !opts.code && rest[0] === '}' && /_\{[^{}]*[^{},\s]$/.test(before)) { e.preventDefault(); put(el, ' ', s + 1, s + 1); return; }   // (the calculator: on to the next letter)
       if (e.key === '}' && rest[0] === '}') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
       if (opts.code && code && e.key === '(' && /^$|^[\s)}\],|]/.test(rest)) { e.preventDefault(); put(el, '()', s, s, s + 1); return; }
       if (opts.code && code && e.key === ')' && rest[0] === ')') { e.preventDefault(); el.setSelectionRange(s + 1, s + 1); return; }
@@ -833,67 +896,388 @@
   typingAids($('dsl'), { code: true, complete: true, tex: true, indent: true, comments: true });
   typingAids($('calcIn'), {});   // the calculator's word: _ gives _{}
 
-  // --------------------------------------------------------------- the example chips
-  // one even row of chips, as in the model, in the order of the notes; dashed where the naive saturation takes long
-  function renderChips() {
-    $('examples').innerHTML = EXAMPLES.map(ex => '<button class="chip' + (ex.naiveTime ? ' heavy' : '') + '" type="button" data-id="' + esc(ex.id) + '" title="' +
-      esc(ex.hover || ex.title || '') + '" aria-pressed="false">' + fmt(ex.label || ex.title || ex.id) + '</button>').join('');
+  // --------------------------------------------------------------- where the example comes from: the tabs
+  const TABS = ['zoo', 'exiles', 'random', 'own'];
+  let TAB = 'zoo';
+  // the run that a tab puts into the panels
+  const runOf = tab => tab === 'zoo' ? RUNS[Z.v] : RUNS[tab];
+  const SYN = { own: null, rest: false };   // whether the syntax is open, for Own (null: not opened yet) and for the rest
+  function openTab(tab, focus) {
+    SYN[TAB === 'own' ? 'own' : 'rest'] = $('syntax').open;
+    TAB = tab; document.querySelector('main').dataset.tab = tab;
+    for (const t of TABS) { const b = $('tab-' + t), on = t === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('v-' + t).hidden = !on; if (on && focus) b.focus(); }
+    // the first random example is drawn (not run) when its tab is first opened
+    if (tab === 'random' && RUNS.random.text === null && !RUNS.random.box) draw(false);
+    if (tab === 'own') { for (const r of Object.values(RUNS)) keepEdit(r, ''); renderOwn(); }
+    $('syntax').open = tab !== 'own' ? SYN.rest : SYN.own === null ? !OWN.list[OWN.i].text.trim() : SYN.own;
+    show(runOf(tab));
+    syncChips(); titles(); render();
   }
-  $('examples').addEventListener('click', e => { const b = e.target.closest('.chip[data-id]'); if (b) openExample(b.dataset.id); });
-  function openExample(id) {
-    const ex = exById(id); if (!ex) return false;
-    $('dsl').value = ex.dsl; syncGutter(true);
-    loadText(ex.dsl); syncChips(); render();
+  for (const t of TABS) $('tab-' + t).addEventListener('click', () => openTab(t));
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    const i = TABS.indexOf(TAB), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (n !== undefined) { e.preventDefault(); openTab(TABS[(n + TABS.length) % TABS.length], true); }
+  });
+  // the lines of the definition in the box that are not in that of the other twin, if they are few
+  function twinLines() {
+    if (TAB !== 'zoo' || !ZOO.length || !zooText('bad') || norm($('dsl').value) !== norm(zooText(Z.v))) return [];
+    // a rule counts with its generator
+    const under = t => { let g = ''; return t.split('\n').map(l => { const w = l.trim().split(/\s+/); if (/^(orbit|object|generator)$/.test(w[0])) { g = w.slice(0, 2).join(' '); return w.join(' '); } return w[0] && g + '\n' + w.join(' '); }); };
+    // … and a state is the same under another name
+    const byKey = v => { const m = new Map(diagram(Z.id, v, Z.k).nodes.map(n => [n.name, n.key])); return l => l.replace(/[A-Za-z][A-Za-z0-9]*/g, w => m.has(w) ? '«' + m.get(w) + '»' : w); };
+    const w = Z.v === 'bad' ? 'good' : 'bad', other = under(zooText(w)).filter(Boolean), has = new Set(other), same = new Set(other.map(byKey(w))), key = byKey(Z.v), L = under($('dsl').value), out = [];
+    L.forEach((l, i) => { if (l && !has.has(l) && !same.has(key(l))) out.push(i + 1); });
+    return out.length * 2 > L.length ? [] : out;
+  }
+  // the title of the definition: what is in the box, if it is as it was picked
+  function titles() {
+    const edited = isEdited(NV), n = NV === RUNS.own ? ownName(OWN.i) : NV.name, t = !n ? 'Definition' : n + (edited ? ', edited' : '');
+    if ($('defTitle').__t !== t) { $('defTitle').innerHTML = fmt(t); $('defTitle').__t = t; }
+    $('b-undo').hidden = !edited; $('b-clear').hidden = NV !== RUNS.own;
+  }
+  // the text of a run's box, and whether it is an edited example
+  const boxOf = r => r === NV ? $('dsl').value : r.box;
+  const isEdited = r => r !== RUNS.own && r.src !== null && norm(boxOf(r)) !== norm(r.src);
+
+  // --------------------------------------------------------------- own definitions
+  // list: {name, text}, at least one; i: the one in the box.  An edited example is kept here when
+  // another text replaces it, and is listed as soon as the tab is opened
+  const OWN = { list: [{ name: '', text: '' }], i: 0 };
+  const ownName = i => OWN.list[i].name || (OWN.list.length > 1 ? 'own ' + (1 + OWN.list.slice(0, i).filter(o => !o.name).length) : '');
+  function ownInput() {
+    const o = OWN.list[OWN.i]; o.text = $('dsl').value;
+    if (o.was && norm(o.text) === norm(o.was.text)) { o.name = o.was.name; o.was = null; renderOwn(); }
+  }
+  // (txt: the text that comes; or '' when the tab Own is opened, while the example keeps its edits)
+  function keepEdit(r, txt) {
+    const t = boxOf(r); if (!isEdited(r) || !t.trim() || norm(t) === norm(txt)) return;
+    const k = r.kept, o = k && k.o; if (k && k.t === t) return;   // listed already (and cleared or changed there since, perhaps)
+    const same = OWN.list.find(o => norm(o.text) === norm(t)); if (same) { r.kept = { o: same, t }; return; }
+    // the edits went on: the same entry, unless something was done with it
+    if (o && OWN.list.includes(o) && o.text === k.t && !(o === OWN.list[OWN.i] && RUNS.own.state !== 'idle')) { o.text = k.t = t; return; }
+    if (OWN.list.length === 1 && !OWN.list[0].text.trim()) OWN.list = [];
+    let name = r.name + ', edited'; for (let n = 2; OWN.list.some(o => o.name === name); n++) name = r.name + ', edited ' + n;
+    OWN.list.push({ name, text: t }); r.kept = { o: OWN.list[OWN.list.length - 1], t };
+    OWN.i = Math.min(OWN.i, OWN.list.length - 1);
+  }
+  function renderOwn() {
+    const at = OWN.list[OWN.i]; OWN.list = OWN.list.filter(o => o === at || o.text.trim()); OWN.i = OWN.list.indexOf(at);
+    if (norm(boxOf(RUNS.own)) !== norm(at.text) || RUNS.own.src === null) loadText(RUNS.own, at.text);
+    $('own').innerHTML = (OWN.list.length > 1 || at.name ? OWN.list.map((o, i) => '<button class="chip' + (i === OWN.i ? ' sel' : '') + '" type="button" data-i="' + i + '" aria-pressed="' + (i === OWN.i) + '">' + fmt(ownName(i)) + '</button>').join('') : '') +
+      '<button class="chip" type="button" data-i="new" title="A new definition" aria-label="A new definition">+</button>';
+  }
+  $('own').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (b.dataset.i === 'new') { if (OWN.list[OWN.i].text.trim()) { OWN.list.push({ name: '', text: '' }); OWN.i = OWN.list.length - 1; } } else OWN.i = +b.dataset.i;
+    renderOwn(); titles(); render();
+    if (b.dataset.i === 'new') $('dsl').focus(); else { ($('own').querySelector('.sel') || $('dsl')).focus(); if (RUNS.own.state === 'idle') naiveStart(RUNS.own, $('dsl').value, true); }
+  });
+
+  // --------------------------------------------------------------- the example chips of Exiles.tex
+  function renderChips() {
+    $('examples').innerHTML = EXAMPLES.map(ex => '<button class="chip" type="button" data-id="' + esc(ex.id) + '" title="' + esc(ex.hover || '') + '" aria-pressed="false">' + fmt(ex.label || ex.id) + '</button>').join('');
+  }
+  $('examples').addEventListener('click', e => { const b = e.target.closest('.chip[data-id]'); if (b) openExample(b.dataset.id, true); });
+  function openExample(id, run) {
+    const ex = exById(id), r = RUNS.exiles; if (!ex) return false;
+    if (run && r.text === ex.dsl && r === NV && !textStale($('dsl').value) && r.state !== 'idle') return true;   // it is there already
+    loadText(r, ex.dsl, ex.label);
+    if (run) naiveStart(r, ex.dsl, true);
+    if (TAB === 'exiles') { syncChips(); titles(); render(); }
     return true;
   }
 
+  // --------------------------------------------------------------- the zoo
+  // Z: the language, k, the half that is in the panels (v) and the one chosen last (want; a twin without an automaton
+  // cannot be in the panels), the word (null: the example word of the language for this k); the last draw: its seed and settings
+  const Z = { id: 'tunnel', k: 2, v: 'good', want: 'good', word: null, seed: null, dice: null };
+  const zooCache = new Map();   // the diagrams (null: no automaton), by language, twin and k, and their drawings
+  function diagram(id, v, k) {
+    const L = Zoo.byId(id), key = id + ' ' + v + ' ' + (L[v] && L[v].length ? k : '');
+    if (!zooCache.has(key)) zooCache.set(key, L[v] ? Zoo.diagram(id, v === 'good', k) : null);
+    return zooCache.get(key);
+  }
+  // the drawing of an automaton, next to that of its twin (null: too large)
+  function picture(id, v, k) {
+    const key = 'pair ' + id + ' ' + k, n = Zoo.byId(id).name;
+    if (!zooCache.has(key)) zooCache.set(key, Draw.pair(diagram(id, 'good', k), diagram(id, 'bad', k), [n + ': the automaton', n + ', the twin: the automaton']));
+    return zooCache.get(key)[v === 'good' ? 0 : 1];
+  }
+  // the arrows of an automaton that its twin has not, for a drawing of only a part of it
+  function changedIn(id, v, k) {
+    const key = 'changes ' + id + ' ' + k;
+    if (!zooCache.has(key)) { const g = diagram(id, 'good', k), b = diagram(id, 'bad', k), c = [Draw.changes(b, g), Draw.changes(g, b)]; zooCache.set(key, c[0] && c[1] ? c : [new Set(), new Set()]); }
+    return zooCache.get(key)[v === 'good' ? 0 : 1];
+  }
+  const zooText = v => { const d = diagram(Z.id, v, Z.k); return d ? d.dsl : ''; };
+  const say = (x, k) => typeof x === 'function' ? x(k) : x;
+  const sayAnswer = a => a === null ? 'not counted here: this takes long' : a > 0 ? pl(a, 'orbit') : '∞ orbits';
+  const zooWord = () => Z.word === null ? Zoo.byId(Z.id).word(Z.k) : Z.word;
+  // the known answer of a half; a twin without an automaton counts as orbit-infinite (its title says why)
+  const answer = (v, k) => { const L = Zoo.byId(Z.id); return L[v] ? Zoo.known(Z.id, v === 'good', k) : -1; };
+
+  function renderLangs() {
+    $('z-langs').innerHTML = ZOO.map(L => '<button class="lang' + (L.n === 13 ? ' gap' : '') + '" type="button" role="radio" data-id="' + L.id + '" title="Zoo.tex, Language ' + L.n + '" aria-checked="false" tabindex="-1"><span class="n">' + L.n + '</span>' + esc(L.name) + '</button>').join('');
+  }
+  // the slider for k: its numbers, with a red bar where the twin is bad; the input is for the keyboard and screen readers
+  function renderK() {
+    const L = Zoo.byId(Z.id), box = $('z-kbox');
+    box.hidden = !L.k; $('z-twins').style.setProperty('--n', L.k ? L.k[1] - L.k[0] + 1 : 0); $('z-twins').classList.toggle('nok', !L.k);
+    if (!L.k) { box.innerHTML = ''; return; }
+    const ks = []; for (let k = L.k[0]; k <= L.k[1]; k++) ks.push(k);
+    box.innerHTML = '<label for="z-k">k</label><div class="ks"><input type="range" id="z-k" min="' + L.k[0] + '" max="' + L.k[1] + '" step="1" value="' + Z.k + '">' +
+      ks.map(k => '<span class="tick' + (answer('bad', k) < 0 ? ' bad' : '') + '" data-k="' + k + '" title="' + esc('k = ' + k + '\ngood: ' + sayAnswer(answer('good', k)) + '\ntwin: ' + sayAnswer(answer('bad', k))) + '">' + k + '</span>').join('') + '</div>';
+    $('z-k').addEventListener('input', e => setK(+e.target.value));
+    markK();
+  }
+  function markK() {
+    for (const x of $('z-kbox').querySelectorAll('[data-k]')) x.classList.toggle('on', +x.dataset.k === Z.k);
+    const i = $('z-k'); if (i) { i.value = Z.k; i.setAttribute('aria-valuetext', 'k = ' + Z.k + ': good ' + sayAnswer(answer('good', Z.k)) + ', twin ' + sayAnswer(answer('bad', Z.k))); }
+  }
+  // the pointer: a press on a number, or a drag along them
+  {
+    let on = false;
+    const to = e => { const ks = $('z-kbox').querySelector('.ks'), b = ks.getBoundingClientRect(), L = Zoo.byId(Z.id), n = L.k[1] - L.k[0]; setK(L.k[0] + Math.max(0, Math.min(n, Math.floor((e.clientX - b.left) / b.width * (n + 1))))); };
+    $('z-kbox').addEventListener('pointerdown', e => { if (e.button || !e.target.closest('.ks')) return; e.preventDefault(); on = true; try { $('z-kbox').setPointerCapture(e.pointerId); } catch (x) { /* a synthetic event */ } to(e); $('z-k').focus({ preventScroll: true }); });
+    $('z-kbox').addEventListener('pointermove', e => { if (on) to(e); });
+    for (const t of ['pointerup', 'pointercancel']) $('z-kbox').addEventListener(t, () => { on = false; });
+  }
+
+  // some words that are in the language, and some that are not; yellow: the twin says the opposite.  A click reads one
+  function examples(v) {
+    const E = Zoo.examples(Z.id, Z.k), line = (is, name, title) => '<dt class="' + name + '" title="' + title + '">' + name + '</dt><dd>' +
+      E.filter(e => e[v] === is).map(e => '<button class="exw' + (e.good !== e.bad ? ' dif' : '') + '" type="button" data-w="' + esc(e.text) + '" aria-pressed="false">' + esc(e.text) + '</button>').join('') + '</dd>';
+    return '<dl class="exs">' + line(true, 'yes', 'words in the language') + line(false, 'no', 'words that are not in it') + '</dl>';
+  }
+  // one half of the plate: the name (its title says why), the answer, the definition, the automaton and the sketch
+  function renderPlate(v) {
+    const L = Zoo.byId(Z.id), d = diagram(Z.id, v, Z.k), el = $('p-' + v), good = v === 'good';
+    el.classList.toggle('none', !d);
+    const why = good ? say(L.why, Z.k) : (L.badFrom ? 'Bad for k ≥ ' + L.badFrom + '. ' : '') + 'Swaps: ' + L.swaps + '. Replacing any one bᵢ by c, wherever it occurs, changes whether the word is in the language.' + (d ? '' : ' There is not even an automaton.');
+    const text = say(good ? L.text : L.twin, Z.k), mark = L.mark && L.mark[good ? 0 : 1], p = d && picture(Z.id, v, Z.k);
+    el.innerHTML = '<div class="head"><button class="pname" type="button" aria-pressed="false" title="' + esc(why) + '">' + (good ? 'good' : 'twin') + '</button>' +
+      (d ? '<button class="arrow stop" type="button" title="Stop: the levels so far stay" aria-label="Stop" hidden>' + $('satStop').innerHTML + '</button><button class="vchip" type="button" data-v="idle" aria-label="Run the naive saturation">' + ICON.run + '</button>'
+        : '<span class="vchip flat" title="' + esc(why) + '" tabindex="0">no DOFA</span>') + '</div>' +
+      '<div class="say"><div class="def"><p>' + (mark ? esc(text).replace(esc(mark), '<mark>' + esc(mark) + '</mark>') : esc(text)).replace(/_([^_]+)_/g, '<var>$1</var>') + '</p>' + examples(v) + '</div><div class="fig sk"></div></div>' +
+      '<div class="fig auto">' + (p ? p.svg : '') + (d ? '' : '<p class="swaps" title="The swaps: replacing any one bᵢ by c changes whether the word is in the language.">' + esc(L.swaps) + '</p>') + '</div>';
+  }
+  // the word: its state in both automata, the arrows that leave it, the sketches, whether it is in the language
+  function renderWord() {
+    const text = zooWord(), inp = $('z-word'), w = Zoo.read(Z.id, text);
+    if (inp.value !== text) inp.value = text;
+    const not = w.bad < 0 ? '' : 'Not a word: ' + Zoo.form(Z.id) + '.';
+    inp.setAttribute('aria-invalid', !!not); setTitle(inp, not);
+    dim($('z-back'), !text);
+    const plain = w.bad < 0 ? Zoo.write(Z.id, w.letters) : null;
+    for (const b of $('z-twins').querySelectorAll('.exw')) b.setAttribute('aria-pressed', b.dataset.w === plain);
+    for (const v of ['good', 'bad']) {
+      const el = $('p-' + v), d = diagram(Z.id, v, Z.k), good = v === 'good', run = Zoo.run(Z.id, good, Z.k, w.letters), box = r => d ? d.nodes.findIndex(n => n.key === r.key) : -1, at = box(run);
+      const sk = Draw.sketch(Z.id, good, Z.k, w.letters, run);
+      el.querySelector('.sk').innerHTML = (sk ? sk.svg : '') + (not ? '<span class="mem" title="' + esc(not) + '">–</span>' : '<span class="mem ' + (run.member ? 'yes' : 'no') + '" title="' + (run.member ? 'The word is in the language.' : run.dead >= 0 ? 'The word is not in the language, whatever comes next.' : 'The word is not in the language.') + '">' + (run.member ? '∈' : '∉') + '</span>');
+      if (!d) continue;
+      if (!picture(Z.id, v, Z.k)) {   // too large to draw: the state that the word reaches, its arrows, and the state before
+        // (a word that is out already: the last state that it was in)
+        const live = at < 0 ? w.letters.slice(0, Math.max(0, run.dead)) : w.letters, on = at < 0 ? box(Zoo.run(Z.id, good, Z.k, live)) : at, was = live.length ? box(Zoo.run(Z.id, good, Z.k, live.slice(0, -1))) : -1, fig = el.querySelector('.auto');
+        const part = Draw.around(d, on, was === on ? -1 : d.arrows.findIndex(a => a.from === was && a.to === on)), hot = changedIn(Z.id, v, Z.k);
+        fig.innerHTML = Draw.dofa(part, { changed: new Set(part.arrows.flatMap((a, i) => hot.has(a.id) ? [i] : [])), label: 'the automaton around the state of the word' }).svg +
+          '<span class="many" title="Too many to draw all: only the state of the word, and its arrows.">' + pl(d.orbits, 'orbit') + ' of states</span>';
+      }
+      el.querySelectorAll('.d-n').forEach(g => g.classList.toggle('d-here', +g.dataset.n === at));
+      el.querySelectorAll('.d-a').forEach(g => g.classList.toggle('d-live', d.arrows[+g.dataset.a].from === at && !g.classList.contains('d-past')));
+    }
+    markExile();
+  }
+  // the states x and x f of an exile's certificate, in its automaton
+  function markExile() {
+    for (const v of ['good', 'bad']) {
+      const d = diagram(Z.id, v, Z.k), r = RUNS[v], c = d && r.state === 'done' && r.res && r.res.kind === 'exile' && r.res.cert && norm(r.dsl) === norm(d.dsl) ? r.res.cert : null, name = x => x === undefined ? '' : String(x).split(/[({]/)[0], x = c ? name(c.x) : '', y = c ? name(c.xf) : '';
+      $('p-' + v).querySelectorAll('.d-n').forEach(g => {
+        const n = d && d.nodes[+g.dataset.n].name, tag = !c ? '' : [n === x ? 'x' : '', n === y ? 'x f' : ''].filter(Boolean).join(', '), t = g.querySelector('.d-tag');
+        g.classList.toggle('d-exiled', !!c && n === x); g.classList.toggle('d-gone', !!c && n === y && n !== x);
+        if (t.textContent !== tag) t.textContent = tag;
+      });
+    }
+  }
+  function setWord(text) { Z.word = text; renderWord(); }
+  $('z-word').addEventListener('input', e => setWord(e.target.value));
+  $('z-back').addEventListener('click', () => { const w = Zoo.read(Z.id, zooWord()); setWord(Zoo.write(Z.id, w.bad >= 0 ? w.letters : w.letters.slice(0, -1))); });
+
+  // the shortest word that leads to a box, as the names in the boxes say
+  function wordTo(d, target) {
+    const from = d.nodes.map(() => null); from[0] = [];
+    for (let i = 0, q = [0]; i < q.length; i++) for (const a of d.arrows) if (a.from === q[i] && !from[a.to]) { from[a.to] = [...from[a.from], a]; q.push(a.to); }
+    let w = [];
+    for (const a of from[target] || []) w = [...w, Zoo.concrete(a.labels[0], d.nodes[a.from].names, Zoo.run(Z.id, d === diagram(Z.id, 'good', Z.k), Z.k, w).t, w.flatMap(x => x.t))];
+    return w;
+  }
+  $('z-twins').addEventListener('click', e => {
+    const el = e.target.closest('.plate'); if (!el) return;
+    const v = el.dataset.v, d = diagram(Z.id, v, Z.k), arrow = e.target.closest('.d-a'), node = e.target.closest('.d-n'), ex = e.target.closest('.exw');
+    if (ex) setWord(ex.dataset.w);
+    else if (arrow) {
+      // from the state of the word, or else from the shortest word to where the arrow starts
+      const a = d.arrows[+arrow.dataset.a], now = Zoo.read(Z.id, zooWord()).letters, w = arrow.classList.contains('d-live') ? now : wordTo(d, a.from);
+      setWord(Zoo.write(Z.id, [...w, Zoo.concrete(a.labels[0], d.nodes[a.from].names, Zoo.run(Z.id, v === 'good', Z.k, w).t, w.flatMap(x => x.t))]));
+    } else if (node) setWord(Zoo.write(Z.id, wordTo(d, +node.dataset.n)));
+    else if (e.target.closest('.stop')) naiveStop(RUNS[v]);
+    else if (e.target.closest('button.vchip')) {
+      const act = e.target.closest('button.vchip').dataset.act;
+      setTwin(Z.want = v);
+      if (act === 'run') { if (textStale($('dsl').value) || norm(NV.text) !== norm(zooText(v))) loadText(NV, zooText(v), zooName(v)); naiveStart(NV, zooText(v)); titles(); }
+      else if (act === 'resume') naiveResume(NV);
+      else if (!$('satMore').hidden) $('satPanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else if (d && (e.target.closest('.pname') || !String(getSelection()))) setTwin(Z.want = v);   // (not after a drag over the text)
+  });
+  // an arrow of the automaton in the panels and the rules that it comes from: the pointer on one marks the other
+  const inBox = v => TAB === 'zoo' && v === Z.v && norm($('dsl').value) === norm(zooText(v)) ? diagram(Z.id, v, Z.k) : null;
+  // the lines of the box, by those of the zoo's definition: the box may have other blank lines
+  const boxLines = () => { const full = t => t.split('\n').flatMap((l, i) => l.trim() ? [i + 1] : []), a = full(zooText(Z.v)), b = full($('dsl').value); return new Map(a.map((n, i) => [n, b[i]])); };
+  function light(lines, arrows) {
+    const box = $('dsl').closest('.lined');
+    LIT = lines; bands();
+    if (lines.length && !arrows) { const y = 8 + 22 * (lines[0] - 1); if (y < box.scrollTop || y + 30 > box.scrollTop + box.clientHeight) box.scrollTop = y - 44; }
+    for (const g of $('z-twins').querySelectorAll('.d-a')) g.classList.toggle('d-lit', !!arrows && g.closest('.plate').dataset.v === Z.v && arrows.includes(+g.dataset.a));
+  }
+  $('z-twins').addEventListener('mouseover', e => {
+    const g = e.target.closest('.d-a'), d = g && inBox(g.closest('.plate').dataset.v);
+    const at = d && boxLines();
+    light(d ? d.arrows[+g.dataset.a].lines.map(n => at.get(n)) : [], null);
+  });
+  $('z-twins').addEventListener('mouseleave', () => light([], null));
+  $('dsl').addEventListener('mousemove', e => {
+    const d = inBox(Z.v); if (!d) return;
+    const n = Math.floor((e.clientY - $('dsl').getBoundingClientRect().top - 8) / 22) + 1, at = boxLines(), on = d.arrows.map((a, i) => a.lines.some(l => at.get(l) === n) ? i : -1).filter(i => i >= 0);
+    light(on.length ? [n] : [], on);
+  });
+  $('dsl').addEventListener('mouseleave', () => light([], null));
+  $('dsl').addEventListener('input', () => light([], null));
+  function setTwin(v) {
+    if (!Zoo.byId(Z.id)[v]) return;
+    Z.v = v;
+    for (const w of ['good', 'bad']) { $('p-' + w).classList.toggle('sel', w === v); const b = $('p-' + w).querySelector('.pname'); if (b) { b.setAttribute('aria-pressed', w === v); b.disabled = !Zoo.byId(Z.id)[w]; } }
+    if (TAB === 'zoo') show(RUNS[v]);
+    titles(); render();
+  }
+  // both answers of the plate; a run is only the plate's if it is about its automaton, unedited
+  function plateChips() {
+    for (const v of ['good', 'bad']) {
+      const chip = $('p-' + v).querySelector('button.vchip'), r = RUNS[v]; if (!chip) continue;
+      const own = r.text !== null && norm(r.text) === norm(zooText(v)), idle = { ...newRun(v), text: zooText(v) };
+      showChip(chip, $('p-' + v).querySelector('.stop'), own ? r : idle, naiveView(own ? r : idle, false, false));
+    }
+    markExile();
+  }
+  const zooName = v => { const L = Zoo.byId(Z.id); return L.name + (v === 'bad' ? ', the twin' : '') + (L.k && L[v] && L[v].length ? ', k = ' + Z.k : ''); };
+  // a slow run that » started is put aside when k or the language changes, and is back with its automaton; two at most
+  const ASIDE = new Map();
+  function putAside(v, t) {
+    const r = RUNS[v], key = x => v + ' ' + norm(x), back = ASIDE.get(key(t)), swap = to => { const was = RUNS[v]; RUNS[v] = to; if (was === NV) show(to); };
+    const ms = r.state === 'done' ? (r.res && r.res.ms) || 0 : r.state === 'stopped' ? r.base : ['run', 'stopping'].includes(r.state) ? nvNow(r) : 0;
+    if (ms > AUTO_MS && !r.auto && !isEdited(r) && norm(r.text) === norm(r.src)) {   // (not a run on edits that were undone)
+      const old = ASIDE.get(key(r.text)); if (old) naiveReset(old);
+      ASIDE.set(key(r.text), r); swap(newRun(v));
+      if (ASIDE.size > 2 + (back ? 1 : 0)) { const [k, o] = [...ASIDE].find(([, o]) => o !== back); ASIDE.delete(k); naiveReset(o); }
+      if (r.state === 'run') setTimeout(() => { if (r.state === 'run' && !Object.values(RUNS).includes(r)) naiveStop(r); });   // (when the page is done with the new pick)
+    }
+    if (back) { ASIDE.delete(key(t)); keepEdit(RUNS[v], t); naiveReset(RUNS[v]); swap(back); }
+  }
+  // a new language or k: both automata; they run at once if the answers are known to be quick, but not at every step of
+  // a drag or of a key held down
+  let lastPick = 0, pickTimer = null;
+  function openZoo(run) {
+    const L = Zoo.byId(Z.id);
+    Z.v = L[Z.want] ? Z.want : 'good';
+    for (const b of $('z-langs').children) { const on = b.dataset.id === Z.id; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+    for (const v of ['good', 'bad']) {
+      renderPlate(v);
+      const t = zooText(v); if (norm(RUNS[v].text) !== norm(t)) putAside(v, t);
+      const r = RUNS[v];
+      if (norm(r.text) !== norm(t) || norm(boxOf(r)) !== norm(t)) loadText(r, t, zooName(v));   // (a twin that does not depend on k keeps its run)
+      else r.name = zooName(v);
+    }
+    const go = () => { for (const v of ['good', 'bad']) { const r = RUNS[v], t = zooText(v); if (t && r.state === 'idle' && norm(r.text) === norm(t) && !isEdited(r) && Zoo.known(Z.id, v === 'good', Z.k) !== null) naiveStart(r, t, true); } };
+    clearTimeout(pickTimer);
+    if (run) { const now = Date.now(), fast = now - lastPick < 250; lastPick = now; if (fast) pickTimer = setTimeout(go, 250); else go(); }
+    renderWord(); setTwin(Z.v); light([], null);
+  }
+  function setLang(id, focus) {
+    const L = Zoo.byId(id); if (!L) return;
+    if (id !== Z.id) { Z.id = id; Z.k = L.k ? L.k[2] : 0; Z.word = null; }
+    renderK(); openZoo(true);
+    const b = $('z-langs').querySelector('[data-id="' + id + '"]');
+    if (focus) b.focus();
+    b.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function setK(k) { if (k === Z.k) return; Z.k = k; markK(); openZoo(true); }
+  $('z-langs').addEventListener('click', e => { const b = e.target.closest('.lang'); if (b) setLang(b.dataset.id); });
+  $('z-langs').addEventListener('keydown', e => {
+    const i = ZOO.findIndex(L => L.id === Z.id), n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: ZOO.length - 1 }[e.key];
+    if (n !== undefined) { e.preventDefault(); setLang(ZOO[(n + ZOO.length) % ZOO.length].id, true); }
+  });
+
   // ---------------------------------------------------------------- the dice and Clear
   const drawParams = () => ({ category: $('r-kind').value === 'cat', maxOrbits: +$('r-orbits').value, maxDim: +$('r-dim').value, minDim: Math.min(2, +$('r-dim').value),
-    maxGens: +$('r-gens').value, maxSupport: +$('r-supp').value, pumpFreeGens: $('r-free').checked, tlFreeGens: $('r-free').checked });
+    maxGens: +$('r-gens').value, maxSupport: +$('r-supp').value, exileFreeGens: $('r-free').checked });
   const hasRandom = () => typeof Random !== 'undefined' && Random && typeof Random.randomExample === 'function';
-  function diceTitle() {
-    if (!hasRandom()) return;
-    $('r-draw').title = 'Random example (seed ' + ($('r-seed').value || 0) + ', ' + ($('r-kind').value === 'cat' ? 'category' : 'monoid') + ')';
-  }
   if (!hasRandom()) { $('r-draw').disabled = true; $('r-draw').title = FIXTURE_MODE ? 'Random draws need the engine build' : 'not available in this build'; }
-  $('r-seed').addEventListener('input', diceTitle);
-  $('r-kind').addEventListener('change', diceTitle);
-  $('r-draw').addEventListener('click', () => {
+  // the first usable example from the seed on, or from the next one when the seed's own is in the box already; the seed
+  // field shows the seed of what was drawn
+  function draw(run) {
     if (!hasRandom()) return;
-    let seed = +$('r-seed').value, tries = 0, ex = null;
-    const Pm = drawParams();
-    while (tries < 400) { let e = null; try { e = Random.randomExample(seed, Pm); } catch (err) { e = null; } seed++; tries++; if (e && e.built && !e.trivial && !e.genPump && !e.genTL) { ex = e; break; } }
-    if (!ex) { S.drawMsg = 'no usable draw in 400 seeds'; render(); return; }
-    $('r-seed').value = seed; diceTitle();
-    $('dsl').value = ex.dsl; syncGutter(true);
-    loadText(ex.dsl); syncChips(); render();
-  });
+    const r = RUNS.random, Pm = drawParams(); const of = JSON.stringify(Pm); let seed = Math.max(0, Math.floor(+$('r-seed').value) || 0), tries = 0, ex = null;
+    if (Z.seed === seed && Z.dice === of && r.src !== null && !isEdited(r)) seed++;
+    while (tries < 400) { let e = null; try { e = Random.randomExample(seed, Pm); } catch (err) { e = null; } seed++; tries++; if (e && e.built && !e.trivial && !e.genExile) { ex = e; break; } }
+    if (!ex) { r.drawMsg = 'no usable draw in 400 seeds'; render(); return; }
+    Z.seed = seed - 1; $('r-seed').value = Z.seed; Z.dice = of;
+    loadText(r, ex.dsl, 'Random, seed ' + Z.seed);
+    if (run) naiveStart(r, ex.dsl, true);
+    titles(); render();
+  }
+  $('r-form').addEventListener('submit', e => { e.preventDefault(); draw(true); });
   $('b-clear').addEventListener('click', () => {
-    $('dsl').value = ''; syncGutter();
-    naiveReset(); S.dsl = null; S.drawMsg = null;
-    syncChips(); render();
+    const o = OWN.list[OWN.i], was = { name: o.name, text: o.text };
+    put($('dsl'), '', 0, $('dsl').value.length);   // (as typing does: Undo brings the text back, and with it the name)
+    naiveReset(RUNS.own); RUNS.own.text = RUNS.own.src = RUNS.own.word = $('calcIn').value = ''; o.name = ''; if (was.name) o.was = was;
+    renderOwn(); titles(); render();
+  });
+  $('b-undo').addEventListener('click', () => {
+    const t = NV.src, zoo = TAB === 'zoo';
+    loadText(NV, t, NV.name);
+    if (!zoo || Zoo.known(Z.id, Z.v === 'good', Z.k) !== null) naiveStart(NV, t, true);
+    syncChips(); titles(); render(); $('dsl').focus();
   });
 
   // ------------------------------------------------------------------ state across reloads
-  // {v, f: the Options fields, dsl: the text the panel holds, text: the box when it differs}; the run is not kept
+  // {v, tab, f: the settings of the dice, z: the zoo's state, own, runs: {id: {src: the text as it was picked, name, box: the
+  // box if it was edited, kept: the entry of own that has the edits, and its text then}}}; the runs are not kept
   function snapshot() {
-    const f = {};
+    const f = {}, runs = {};
     for (const id of FIELDS) { const el = $(id); if (el) f[id] = el.type === 'checkbox' ? el.checked : el.value; }
-    const text = $('dsl').value;
-    return { v: 1, f, dsl: S.dsl, text: textStale(text) || !S.dsl ? text : undefined };
+    for (const r of Object.values(RUNS)) if (r !== RUNS.own) runs[r.id] = { src: r.src, name: r.name, box: isEdited(r) ? boxOf(r) : undefined, kept: r.kept ? { i: OWN.list.indexOf(r.kept.o), t: r.kept.t } : undefined };
+    return { v: 2, tab: TAB, f, z: { ...Z }, own: { list: OWN.list.map(o => ({ ...o })), i: OWN.i }, runs };
   }
   function start(d) {
     d = d || {};
     if (d.f) for (const id of FIELDS) { const el = $(id); if (el && d.f[id] !== undefined) { if (el.type === 'checkbox') el.checked = !!d.f[id]; else el.value = d.f[id]; } }
-    renderChips(); diceTitle();
+    renderChips();
     if (FIXTURE_MODE) $('refs').insertAdjacentHTML('beforeend', ' <span class="tag" title="Fixture build: the page without the engine modules, for testing the page; nothing is computed here.">fixture build</span>');
-    // a restore puts the text back and runs nothing (the panel idle); so does the default example
-    if (d.v === 1 && (typeof d.dsl === 'string' || typeof d.text === 'string')) {
-      S.dsl = typeof d.dsl === 'string' && d.dsl ? d.dsl : null;
-      // typed text comes back exactly as it was; the loaded text gets its final newline, as a chip gives it
-      if (typeof d.text === 'string') { $('dsl').value = d.text; syncGutter(); } else { $('dsl').value = S.dsl || ''; syncGutter(true); }
-      syncChips(); render();
-    } else if (!openExample(DEFAULT_EX)) { if (EXAMPLES.length) openExample(EXAMPLES[0].id); else { syncGutter(); render(); } }
+    // nothing runs: neither on open nor after a restore, which puts the texts back
+    const old = d.v === 2 ? d : {};
+    if (EXAMPLES.length) openExample(EXAMPLES[0].id);
+    if (ZOO.length) {
+      const z = old.z, L = z && Zoo.byId(z.id);
+      if (L) Object.assign(Z, { id: z.id, want: z.want === 'bad' ? 'bad' : 'good', word: typeof z.word === 'string' ? z.word : null, seed: isNum(z.seed) ? z.seed : null, dice: typeof z.dice === 'string' ? z.dice : null, k: L.k ? Math.max(L.k[0], Math.min(L.k[1], +z.k || L.k[2])) : 0 });
+      renderLangs(); renderK(); openZoo(false);
+    } else $('tab-zoo').hidden = true;
+    const o = old.own, own = o && Array.isArray(o.list) ? o.list.filter(x => x && typeof x.text === 'string' && typeof x.name === 'string') : [];
+    if (own.length) { OWN.list = own.map(x => ({ name: x.name, text: x.text })); OWN.i = own[o.i] ? o.i : 0; }
+    for (const [id, x] of Object.entries(old.runs || {})) {
+      const r = RUNS[id]; if (!r || !x || r === RUNS.own) continue;
+      if (typeof x.src === 'string') loadText(r, x.src, typeof x.name === 'string' ? x.name : '');
+      if (typeof x.box === 'string') { r.box = x.box; if (r === NV) { $('dsl').value = x.box; newText(); syncGutter(); } }
+      if (x.kept && typeof x.kept.t === 'string') r.kept = { o: OWN.list[x.kept.i] || null, t: x.kept.t };
+    }
+    openTab(TABS.includes(old.tab) && (old.tab !== 'zoo' || ZOO.length) ? old.tab : ZOO.length ? 'zoo' : 'exiles');
   }
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(snapshot); } catch (e) { /* no host */ }
   const hot = window.claude && window.claude.hot;

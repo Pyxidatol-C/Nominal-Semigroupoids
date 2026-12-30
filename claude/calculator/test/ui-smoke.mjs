@@ -4,8 +4,8 @@
 // Builds the fixture build into DIR (default calc/scratch/ui/smoke), opens it as file:// (so --out must be absolute),
 // and checks: the head order; the step UI is gone (no steps, run bar, verdict chip, dock, per-step pause or batch);
 // nothing runs on open (no worker is made); boot: the default example in the box, its chip selected; the naive panel
-// hidden (fixture build: nothing is computed); the 15 chips (titles that do not mention the proof's run, only the
-// shifter dashed; a click fills the box and selects that chip alone, and starts nothing; an edit unselects it, an
+// hidden (fixture build: nothing is computed); the chips (titles that do not mention the proof's run, none
+// dashed; a click fills the box and selects that chip alone, and starts nothing; an edit unselects it, an
 // undo selects it again); the dice disabled; Options (the random settings only); the Syntax help (closed by default;
 // open (round 3b): the legend, then the grammar, its keywords and its optional parts marked, gray in both themes; the
 // remarks below their productions at 400 and 1280 px and beside them at 700 px; nothing scrolls sideways at 400, 700
@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // visible text blocks with more words than allowed (14), outside closed details, the definition box, pre, tables,
 // certificates and the Syntax help (the one sanctioned reference, round2.md §2)
 export const NOTES_CHECK = `(() => {
-  const skip = 'textarea, pre, table, .cert, #syntax, script, style, svg';
+  const skip = 'textarea, pre, table, .cert, #syntax, .def, script, style, svg';
   const words = s => s.split(/\\s+/).filter(t => /[\\p{L}\\p{N}]/u.test(t)).length;
   const blockOf = el => { while (el && el !== document.body && getComputedStyle(el).display === 'inline') el = el.parentElement; return el; };
   const texts = new Map();
@@ -87,20 +87,20 @@ try {
 
   // ---- boot: the default example in the box, nothing runs
   await sleep(1500);
-  ok('boot: default example se in the box, its chip selected', await p.eval(`document.getElementById('dsl').value === Examples.find(e => e.id === 'se').dsl`) && (await selChips()) === 'se');
+  ok('boot: the zoo at Tunnel, k = 2, its good automaton in the box', await p.eval(`document.querySelector('main').dataset.tab === 'zoo' && document.querySelector('#z-langs .sel').dataset.id === 'tunnel' && document.getElementById('z-k').value === '2' && document.getElementById('dsl').value === Zoo.diagram('tunnel', true, 2).dsl`));
   ok('boot: nothing runs on open (no worker made, 1.5 s later)', (await p.eval(`window.__workers`)) === 0, await p.eval(`window.__workers`));
   ok('the naive panel is hidden on the fixture build (one panel)', await p.eval(`document.getElementById('satPanel').hidden && !document.getElementById('satPanel').offsetParent && document.querySelectorAll('.panel.naive').length === 1`));
   ok('the fixture build says so in the refs line', await p.eval(`/fixture build/.test(document.getElementById('refs').textContent)`));
   const notes0 = await p.eval(NOTES_CHECK);
   ok('no notes on the start page (≤ 14 words a block)', notes0.bad.length === 0 && notes0.blocks > 10, notes0.bad.length ? notes0.bad : notes0.blocks + ' blocks');
-  ok('Theorem 7\'s title no longer says the page runs the proof', await p.eval(`(() => { const r = [...document.querySelectorAll('#refs .ref')].find(e => e.textContent === 'Theorem 7'); return !!r && !/runs its proof|recursion/.test(r.title) && /naive saturation/.test(r.title); })()`));
+  ok('Theorem 5\'s title says why the naive saturation ends', await p.eval(`(() => { const r = [...document.querySelectorAll('#refs .ref')].find(e => e.textContent === 'Theorem 5'); return !!r && !/runs its proof|recursion/.test(r.title) && /naive saturation/.test(r.title); })()`));
   await p.screenshot(join(SHOTS, 'boot-1280.png'));
 
-  // ---- Options: the random settings only
-  await p.eval(`document.getElementById('opts').open = true; 1`);
-  const opts = await p.eval(`[...document.querySelectorAll('#opts input, #opts select, #opts button')].map(e => e.id)`);
-  ok('Options: only the random example settings', opts.join() === 'r-kind,r-seed,r-orbits,r-dim,r-gens,r-supp,r-free', opts);
-  await p.eval(`document.getElementById('opts').open = false; 1`);
+  // ---- the settings of the dice are beside its button
+  await p.click('#tab-random');
+  const opts = await p.eval(`[...document.querySelectorAll('#v-random input, #v-random select, #v-random button')].map(e => e.id)`);
+  ok('Random: one bar with the button and its settings', opts.join() === 'r-draw,r-kind,r-orbits,r-dim,r-gens,r-supp,r-free,r-seed' && await p.eval(`!document.getElementById('v-random').hidden && document.getElementById('v-zoo').hidden`), opts);
+  await p.click('#tab-exiles');
 
   // ---- the Syntax help (round 3b: the grammar)
   {
@@ -183,17 +183,16 @@ try {
       lay.push(r);
     }
     ok('Syntax: nothing scrolls sideways at 400, 700 and 1280 px (page, grammar, lines; the example but at 400 px)', lay.every(x => x.page && !x.wide.length), lay);
-    ok('Syntax: the remarks below their productions at 400 and 1280 px (a narrow box), beside them at 700 px', lay[0].below && lay[2].below && lay[1].beside, lay.map(x => ({ w: x.w, box: x.box, below: x.below, beside: x.beside })));
+    ok('Syntax: the remarks below their productions in a narrow box (at 400 and 1280 px), beside them in one of 560 px or more (at 700 px)', lay.every(x => x.box < 560 ? x.below : x.beside) && lay[0].below && lay[1].beside, lay.map(x => ({ w: x.w, box: x.box, below: x.below, beside: x.beside })));
     await p.eval(`document.getElementById('syntax').open = false; scrollTo(0, 0); 1`);
     await p.viewport(1280, 900);
   }
 
   // ---- chips
   const chips = await p.eval(`[...document.querySelectorAll('#examples .chip')].map(c => ({ id: c.dataset.id, title: c.title, label: c.textContent, heavy: c.classList.contains('heavy') }))`);
-  ok('15 chips, each with a title; only the shifter dashed (the naive saturation takes about 10 s there); the shifter chip reads "shifter"', chips.length === 15 && chips.every(c => c.title.trim() && c.label.trim()) && chips.filter(c => c.heavy).map(c => c.id).join() === 'shifter' && (chips.find(c => c.id === 'shifter') || {}).label === 'shifter', chips.map(c => c.label).join(' | '));
+  ok('the chips: each with a title and a label, none dashed', chips.length === await p.eval('Examples.length') && chips.every(c => c.title.trim() && c.label.trim() && !c.heavy), chips.map(c => c.label).join(' | '));
   const proofHovers = chips.filter(c => /proof|the page|stops open|\bmin\b/.test(c.title));
-  ok('no chip title mentions the proof\'s run; each gives the expected answer', !proofHovers.length && chips.every(c => /orbit-finite, [\d,]+ orbits?|a (trap|leak)\b/.test(c.title)), proofHovers.map(c => c.id + ': ' + c.title));
-  ok('the shifter\'s title: the maths and 551 orbits', /^§7 margin, q_abc on \(𝔸 choose 2\), the shifter: .*: orbit-finite, 551 orbits\.$/.test((chips.find(c => c.id === 'shifter') || {}).title), (chips.find(c => c.id === 'shifter') || {}).title);
+  ok('no chip title mentions the proof\'s run; each gives the expected answer', !proofHovers.length && chips.every(c => /Orbit-finite, [\d,]+ orbits?\b|An exile\b/.test(c.title)), proofHovers.map(c => c.id + ': ' + c.title));
   ok('the dice is disabled on the fixture build, with a title', await p.eval(`document.getElementById('r-draw').disabled && /engine build/.test(document.getElementById('r-draw').title)`));
   const badC = [];
   for (const c of chips) {
@@ -203,20 +202,21 @@ try {
   }
   ok('each chip fills the box with its example and is the only one selected', !badC.length, badC);
   ok('… and no chip starts anything (no worker made)', (await p.eval(`window.__workers`)) === 0);
-  await chip('se');
+  await chip('go');
   // an edit unselects the chip; the undo selects it again
   const edit = await p.eval(`(() => { const t = document.getElementById('dsl'); const v0 = t.value; t.value = v0 + 'orbit q 1\\n'; t.dispatchEvent(new Event('input', { bubbles: true }));
     const a = document.querySelectorAll('#examples .chip.sel').length;
     t.value = v0; t.dispatchEvent(new Event('input', { bubbles: true }));
     return { a, b: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join() }; })()`);
-  ok('an edit unselects the chip; restoring the text selects it again', edit.a === 0 && edit.b === 'se', edit);
+  ok('an edit unselects the chip; restoring the text selects it again', edit.a === 0 && edit.b === 'go', edit);
   // Ctrl+Enter in the box: nothing to run on the fixture build, and no error
   await p.eval(`(() => { const t = document.getElementById('dsl'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); return 1; })()`);
   await sleep(200);
   ok('Ctrl+Enter on the fixture build starts nothing', (await p.eval(`window.__workers`)) === 0);
 
-  // ---- Clear
-  await p.click('#b-clear');
+  // ---- Clear, in the tab Own
+  const setBox0 = () => p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'orbit p 1\\norbit q 1\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  await p.click('#tab-own'); await setBox0(); await p.click('#b-clear');
   await sleep(200);
   const cl = await p.eval(`({ dsl: document.getElementById('dsl').value, gutter: document.getElementById('gutter').textContent, sel: document.querySelectorAll('#examples .chip.sel').length })`);
   ok('Clear: an empty box, no chip selected', cl.dsl === '' && cl.gutter === '1\n…' && cl.sel === 0, cl);
@@ -229,41 +229,42 @@ try {
     ok('after Clear and typing, a reload keeps the typed text and runs nothing', back3.dsl === typed && back3.chips === 0 && back3.workers === 0, back3);
     await p3.close();
   }
+  await p.click('#tab-exiles');
   await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = Examples.find(e => e.id === 'del').dsl; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-  ok('after Clear, typing an example\'s text selects its chip', await p.eval(`document.querySelector('#examples .chip.sel').dataset.id === 'del'`));
+  ok('typing an example\'s text selects its chip', await p.eval(`document.querySelector('#examples .chip.sel').dataset.id === 'del'`));
 
   // ---- widths and themes
-  await chip('sec4');
-  for (const w of [400, 700, 1280]) {
+  for (const tab of ['zoo', 'exiles', 'random', 'own']) for (const w of [400, 700, 1280, 1560]) {
     await p.viewport(w, 900);
-    await p.eval(`scrollTo(0, 0); 1`); await sleep(200);
+    await p.eval(`document.getElementById('tab-${tab}').click(); scrollTo(0, 0); 1`); await sleep(200);
     for (const [media, theme] of [['light', null], ['dark', null], ['dark', 'light'], ['light', 'dark']]) {
       await p.colorScheme(media); await p.theme(theme);
       await sleep(120);
       const o = await p.overflow();
       const tag = (theme ? theme : 'none-' + media);
-      ok('no sideways scroll at ' + w + ' px, ' + tag, o.ok, o.ok ? o.scrollWidth + ' ≤ ' + o.clientWidth : o);
+      ok(tab + ': no sideways scroll at ' + w + ' px, ' + tag, o.ok, o.ok ? o.scrollWidth + ' ≤ ' + o.clientWidth : o);
       const bg = await p.eval(`getComputedStyle(document.body).backgroundColor`);
       const dark = (theme || media) === 'dark';
-      ok('theme ' + tag + ' at ' + w + ' px reads ' + (dark ? 'dark' : 'light'), dark ? bg === 'rgb(18, 22, 29)' : bg === 'rgb(243, 245, 248)', bg);
-      if (w !== 1280 || tag === 'none-light' || tag === 'dark') await p.screenshot(join(SHOTS, 'sec4-' + w + '-' + tag + '.png'), { full: w === 400 && tag === 'none-light' });
+      ok(tab + ': theme ' + tag + ' at ' + w + ' px reads ' + (dark ? 'dark' : 'light'), dark ? bg === 'rgb(18, 22, 29)' : bg === 'rgb(243, 245, 248)', bg);
+      if (w !== 1280 || tag === 'none-light' || tag === 'dark') await p.screenshot(join(SHOTS, tab + '-' + w + '-' + tag + '.png'), { full: w === 400 && tag === 'none-light' });
     }
     await p.colorScheme(''); await p.theme(null);
   }
 
   // ---- hot state round trip: the box, the chip and the fields come back; nothing runs
   await p.viewport(1280, 900);
-  await chip('tab');
+  await p.click('#tab-exiles');
+  await chip('thetaJ');
   await p.eval(`document.getElementById('r-seed').value = 7; document.getElementById('r-kind').value = 'cat'; scrollTo(0, 0); 1`);
   const snap = await p.eval(`window.__snap()`);
-  ok('snapshot taken: the text and the fields, no run', snap && snap.v === 1 && snap.dsl === await exDsl('tab') && snap.f['r-seed'] === '7' && snap.n === undefined && !('o-time' in snap.f), snap && { dsl: (snap.dsl || '').slice(0, 20), f: snap.f });
+  ok('snapshot taken: the text and the fields, no run', snap && snap.v === 2 && snap.tab === 'exiles' && snap.runs.exiles.src === await exDsl('thetaJ') && snap.f['r-seed'] === '7' && snap.z.id === 'tunnel', snap && { tab: snap.tab, z: snap.z, f: snap.f });
   const p2 = await b.newPage();
   await p2.viewport(1280, 900);
   await p2.init(hotStub(snap) + COUNT_WORKERS);
   await p2.goto(URL_);
   await sleep(1200);
   const back = await p2.eval(`({ dsl: document.getElementById('dsl').value, seed: document.getElementById('r-seed').value, kind: document.getElementById('r-kind').value, chips: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), workers: window.__workers })`);
-  ok('hot round trip: the text, its chip and the fields; nothing runs', back.dsl === snap.dsl && back.seed === '7' && back.kind === 'cat' && back.chips === 'tab' && back.workers === 0, back);
+  ok('hot round trip: the text, its chip and the fields; nothing runs', back.dsl === snap.runs.exiles.src && back.seed === '7' && back.kind === 'cat' && back.chips === 'thetaJ' && back.workers === 0, back);
   ok('no console errors (second page)', p2.errors.length === 0, p2.errors);
   ok('no console errors', p.errors.length === 0, p.errors);
 } catch (e) {

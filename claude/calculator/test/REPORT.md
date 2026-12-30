@@ -331,3 +331,27 @@ Fixer round, the full crosscheck on the final sources: 6 shards (monoid and cate
 - The memory limit is an estimate. Against Node's live heap it reads up to about 1.5× low (qabc, Γ' phase). In Chrome the heap is more compact: the runs that ended at 2000 MB estimated peaked at 1.4–1.7 GB, of a worker heap of about 4 GB. An input whose records are larger than estimated could still exhaust the heap.
 
 **Round 3b, the last level (Claude, after the agent).** The levels table listed only complete levels, so on a trap, a leak or a limit the status line ("found at level 3 · 4 orbits · 1 tested") named a level the table did not show. ui.js `partialRow` now adds that level as a muted italic last row (its title says why it is unfinished); during a run the same row shows the level in progress, rebuilt on the 250 ms ticks. ui-engine checks the row on every orbit-infinite example and its absence on the closed ones: 62 passed, 0 failed; ui-smoke 56 passed, 0 failed.
+
+## Round 5: exiles and the zoo (2026-12-30)
+
+On the final sources (25 examples):
+- `naive.test.mjs`: 8 pass, 0 fail (67 s). `examples.test.mjs` (the engine, MT26's examples): 20 pass, 0 fail.
+- `unit-concrete`, `unit-nominal`, `unit-random`, `unit-conditions`, `unit-core`, `regress-fixer`, `verify-serial`: 47 pass, 0 fail.
+- Random draws: of 30, 27 agree with `slow.mjs`, and 3 are undecided there. Brute force on 678 random generators: 0 mismatches; 14 of the exiles are neither a trap nor a leak.
+- ui-smoke: 56 passed, 0 failed. ui-engine, in three parts: 57 + 26 + 8 passed, 0 failed. ui-screens: 12 screenshots, 0 failures.
+
+## Round 6: the page laid out again (2026-12-30)
+
+On the final sources (8 examples of Exiles.tex, 18 languages of Zoo.tex):
+- `zoo.test`: 18 pass, 0 fail. `zoo-draw.test`: 11 pass, 0 fail; 96 of 108 automata are drawn whole, no labels overlap, and one is cut by another arrow (Stutters, k = 3).
+- `zoo-answers.test`, in three parts: 26 + 26 + 26 pass, 0 fail.
+- `naive.test`: 7 pass, 0 fail. `examples.test` (the engine, MT26's examples): 20 pass, 0 fail. The unit tests (`unit-*`, `verify-serial`, `regress-fixer`): 47 pass, 0 fail.
+- ui-engine, in three parts: 47 + 36 + 41 passed, 0 failed. ui-smoke: 160 passed, 0 failed. ui-screens, 14 states at 400, 700, 1280 and 1560 px, light and dark: 112 screenshots, 0 failures.
+- Three reviews of the page, each finding checked a second time. The last one, of the final changes only, had 16 findings, all real and all fixed. The fixes have tests, but were not reviewed again.
+
+### Plainer sentences and example words in the zoo (2026-12-30, later)
+
+The sentences of the 18 languages and of their twins were reworded, on the page and in Zoo.tex, and got words that are in the language and words that are not.
+- All suites of round 6 run again on the final sources, 0 failures: `zoo.test` 18, `zoo-draw.test` 12 (one new: the example words), `zoo-answers.test` 26 + 26 + 26; ui-engine 46 + 4 + 52 + 25 (two new checks: the example words, the names of the tabs), ui-smoke 160, ui-screens 40 screenshots (5 states, 4 widths, light and dark).
+- `checks/short.py words` in `experiment/good-languages`: 162 words in Zoo.tex, each against a definition of its language written separately.
+- Two rounds of cold readers: each reader had only the text (one the page's, one the PDF) and wrote the 36 languages as programs, which were then compared with the automata on about 270,000 words.

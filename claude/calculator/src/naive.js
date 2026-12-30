@@ -3,19 +3,19 @@
 //
 //    run(ctx, G, opts)   a generator: ⟨G⟩ saturated level by level (words over G of
 //                        length 0, 1, 2, …, one record per orbit), every new
-//                        endomorphism tested by Definition 5 over supp X ⊆ A ⊆ supp f
-//                        (the remark beside Lemma 6). It ends
+//                        endomorphism tested for an exile (Exiles.tex, "Deciding").
+//                        It ends
 //                          closed     a level adds nothing
-//                          trap/leak  the first hit (at the least level with one),
+//                          exile      the first one (at the least level with one),
 //                                     re-checked (verify.js) and checked concretely
 //                                     (concrete.js)
 //                          open       a limit (memory, records, word length, canonical
 //                                     form; the tests' deadline opts.ms)
-//                          error      an exception, or a witness that fails Definition 5
+//                          error      an exception, or a witness that fails Definition 4
 //                        It yields {ev:'progress', p} at most every 250 ms (per
 //                        placement and inside each test) and {ev:'level', row} at the
 //                        end of each level.
-//    trapSearch(R, m, tk)   Nom.isTrapSearch as a generator, ticking per (A, x)
+//    exileSearch(R, m, tk)  Nom.isExileSearch as a generator, ticking per (S, x)
 //    calculator(ctx, store, G)  after a run: a word of the declared generators composed, and its orbit's record
 //    workerMain(self)    start / stop / resume, then orbits / rows / eval (the page's naive worker)
 //
@@ -42,31 +42,24 @@ const Naive = (() => {
   const wordBytes = w => { let b = 0; if (w) for (const l of w) b += E.MEM.letter + 8 * l.atoms.length; return b; };
   function openStop(message) { const e = new Error(message); e.open = true; return e; }
 
-  // Definition 5 over supp X ⊆ A ⊆ supp f: N.isTrapSearch line for line (T by size, then the keys), with the same
-  // result (the first trap and the first leak); tk() is ticked before each pair (T, x)
-  function* trapSearch(R, m, tk) {
-    const sp = R.space;
-    if (!O.isLoop(m)) return { trap: null, leak: null };
-    const X = m.src;
+  // N.isExileSearch line for line (S by size, then the keys), with the same result; tk() is ticked before each pair
+  function* exileSearch(R, m, tk) {
+    if (!O.isLoop(m)) return null;
+    const X = m.src, W = O.instance(R, X).W, AX = new Set(X.args);
     const C0 = O.uniqSorted(m.gsupp.slice());
-    const AX = new Set(X.args);
-    const extraAtoms = C0.filter(a => !AX.has(a));
-    const keys = C.keysIn(sp, O.instance(R, X).W, O.uniqSorted([...C0, ...O.instance(R, X).W.supp]));
-    let trap = null, leak = null;
-    for (const T of C.subsetsBySize(extraAtoms)) {
-      const A = [...X.args, ...T];
-      for (const k of keys) {
+    const keys = C.keysIn(R.space, W, O.uniqSorted([...C0, ...W.supp]));
+    for (const T of C.subsetsBySize(C0.filter(a => !AX.has(a)))) {
+      const S = O.uniqSorted([...X.args, ...T]);
+      for (const x of keys) {
         if (tk) yield* tk();
-        if (!trap && N.trapAt(R, m, k, A).ok) trap = { x: k, A: O.uniqSorted(A.slice()) };
-        if (!leak && N.leakAt(R, m, k, A).ok) leak = { x: k, A: O.uniqSorted(A.slice()) };
-        if (trap && leak) return { trap, leak };
+        if (N.exileAt(R, m, x, S).ok) return { x, S };
       }
     }
-    return { trap, leak };
+    return null;
   }
 
   // opts: {limits, ms (a compute-time deadline, for the tests), live (an object kept up to date with the progress
-  // fields, for the worker's paused report), onTest(m, s) (each Definition 5 test, for the tests)}
+  // fields, for the worker's paused report), onTest(m, s) (each test for an exile, for the tests)}
   function* run(ctx, G, opts) {
     opts = opts || {};
     const L = Object.assign({}, LIMITS, opts.limits || {});
@@ -109,20 +102,14 @@ const Naive = (() => {
       yield* pause({ ev: 'level', row: Object.assign({}, row) });
     }
 
-    // the certificate of a hit: x made concrete above every atom of the morphism, its word and A; Definition 5
-    // at (x, A); the re-check and the concrete check of engine.js VERIFY
-    function* certificate(r, s) {
-      const label = s.trap ? 'trap' : 'leak';
-      const w = s[label];
-      let next = Math.max(maxArr(r.m.U), O.wordMax(r.word), maxArr(atomsOfPt(w.x)), maxArr(w.A), s.leak ? maxArr(atomsOfPt(s.leak.x)) : 0) + 1;
+    // the certificate of an exile: x made concrete above every atom of the morphism, its word and S; Definition 4 at
+    // (x, S); the re-check and the concrete check
+    function* certificate(r, w) {
+      let next = Math.max(maxArr(r.m.U), O.wordMax(r.word), maxArr(atomsOfPt(w.x)), maxArr(w.S)) + 1;
       const fx = C.freshen(w.x, null, next); next = fx.next;
-      const x = fx.p, A = w.A.slice();
-      let also = null;
-      if (label === 'trap' && s.leak) { const fl = C.freshen(s.leak.x, null, next); next = fl.next; also = { x: fl.p, A: s.leak.A.slice() }; }
-      const def5 = label === 'trap' ? N.trapAt(R, r.m, x, A) : N.leakAt(R, r.m, x, A);
-      if (!def5.ok) return { kind: 'error', reason: 'the witness fails Definition 5' };
-      if (also && !N.leakAt(R, r.m, also.x, also.A).ok) return { kind: 'error', reason: 'the leak\'s witness fails Definition 5' };
-      const cert = { label, m: r.m, word: r.word, x, A };
+      const x = fx.p, S = w.S.slice(), kind = 'exile';
+      if (!N.exileAt(R, r.m, x, S).ok) return { kind: 'error', reason: 'the witness fails Definition 4' };
+      const cert = { label: kind, m: r.m, word: r.word, x, S };
       const checks = {};
       let word = null;
       try {
@@ -130,18 +117,18 @@ const Naive = (() => {
         word = E.inputLetters(ctx, wIn, Math.max(next, O.wordMax(wIn) + 1));
       } catch (e) {
         const it = { label: 'the word over the input: ' + (e.message || e), ok: false };
-        return { kind: label, cert, also, checks: { recheck: { ok: false, items: [it] }, concrete: { ok: false, items: [it] } } };
+        return { kind, cert, checks: { recheck: { ok: false, items: [it] }, concrete: { ok: false, items: [it] } } };
       }
-      const cj = { label, F: r.m.F, src: O.instance(R, r.m.src).W, tgt: O.instance(R, r.m.tgt).W, word, x, A };
-      try { const rc = yield* lazyV().trapLeak(ctx.built, cj, () => tick()); checks.recheck = { ok: !!rc.ok, items: rc.items }; }
+      const cj = { F: r.m.F, src: O.instance(R, r.m.src).W, tgt: O.instance(R, r.m.tgt).W, word, x, S };
+      try { const rc = yield* lazyV().exile(ctx.built, cj, () => tick()); checks.recheck = { ok: !!rc.ok, items: rc.items }; }
       catch (e) { if (e && e.open) throw e; checks.recheck = { ok: false, items: [{ label: 'the re-check stopped: ' + (e.message || e), ok: false }] }; }
       try {
         const K = lazyConc();
         const Cc = K.load(lazyDSL().parse(ctx.opts.dsl));
-        const res = K.checkCert(Cc, { word, x: K.point(Cc, ctx.space.orbits[x.o].name, x.t), A });
-        checks.concrete = { ok: !!(res.ok && (label === 'trap' ? res.trap : res.leak)), items: res.items };
+        const res = K.checkExile(Cc, { word, x: K.point(Cc, ctx.space.orbits[x.o].name, x.t), S });
+        checks.concrete = { ok: !!res.ok, items: res.items };
       } catch (e) { checks.concrete = { ok: false, items: [{ label: 'the concrete check stopped: ' + (e.message || e), ok: false }] }; }
-      return { kind: label, cert, also, checks };
+      return { kind, cert, checks };
     }
 
     try {
@@ -177,10 +164,10 @@ const Naive = (() => {
             if (O.isLoop(r.m) && !O.isId(R, r.m)) {
               tests++; levelTests++;
               const t0 = computeMs();
-              const s = yield* trapSearch(R, r.m, tick);
+              const s = yield* exileSearch(R, r.m, tick);
               testMs += computeMs() - t0;
               if (opts.onTest) opts.onTest(r.m, s, r);
-              if (s.trap || s.leak) {
+              if (s) {
                 const c = yield* certificate(r, s);
                 return Object.assign(common(), c);
               }
@@ -274,7 +261,7 @@ const Naive = (() => {
 
   // ------------------------------------------------------------ the worker
   // {cmd:'start', dsl, limits?} · {cmd:'stop'} · {cmd:'resume'}  →  started, progress, level, paused, done, error
-  //   after a run that ends at its answer (orbit-finite, a trap or a leak): {cmd:'orbits', cap?} → orbits,
+  //   after a run that ends at its answer (orbit-finite, or an exile): {cmd:'orbits', cap?} → orbits,
   //   {cmd:'rows', id} → rows, {cmd:'eval', word, seq} → eval (the calculator)
   function workerMain(self) {
     const post = m => self.postMessage(m);
@@ -295,7 +282,6 @@ const Naive = (() => {
         delete ci.step;
         out.cert = ci;
       }
-      if (r.also) out.also = { x: S.conv(ctx, {}, { $p: r.also.x }), A: S.conv(ctx, {}, { $a: r.also.A }) };
       if (r.checks) out.checks = { recheck: r.checks.recheck ? { ok: r.checks.recheck.ok, items: (r.checks.recheck.items || []).map(i => ({ label: i.label, ok: i.ok })) } : null,
         concrete: r.checks.concrete ? { ok: r.checks.concrete.ok, items: (r.checks.concrete.items || []).map(i => ({ label: i.label, ok: i.ok })) } : null };
       return JSON.parse(JSON.stringify(out));
@@ -310,7 +296,7 @@ const Naive = (() => {
             finished = true; running = false;
             post({ type: 'done', r: serialise(r.value) });
             // the store stays for the calculator once the run has its answer (not after a limit: free it)
-            if (keep.store && ['closed', 'trap', 'leak'].includes(r.value.kind)) calc = calculator(ctx, keep.store, G);
+            if (keep.store && ['closed', 'exile'].includes(r.value.kind)) calc = calculator(ctx, keep.store, G);
             ctx = null; it = null; keep = {};
             return;
           }
@@ -359,6 +345,6 @@ const Naive = (() => {
     };
   }
 
-  return { run, trapSearch, calculator, workerMain, LIMITS };
+  return { run, exileSearch, calculator, workerMain, LIMITS };
 })();
 if (typeof module !== 'undefined') module.exports = Naive;

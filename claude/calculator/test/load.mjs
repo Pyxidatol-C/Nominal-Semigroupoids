@@ -12,7 +12,9 @@ export const Obj = require(src('objects.js'));
 export const Nom = require(src('nominal.js'));
 export const Engine = require(src('engine.js'));
 export function tryRequire(f) { try { return require(src(f)); } catch (e) { if (e.code === 'MODULE_NOT_FOUND') return null; throw e; } }
-export const Examples = tryRequire('examples.js');
+// Examples: MT26's, for the engine; Library: the page's (Exiles.tex and Zoo.tex)
+export const Examples = require('./mt26-examples.js');
+export const Library = tryRequire('examples.js');
 export const Concrete = tryRequire('concrete.js');
 export const Random = tryRequire('random.js');
 export const Verify = tryRequire('verify.js');

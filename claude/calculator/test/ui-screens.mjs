@@ -1,17 +1,21 @@
 // ui-screens.mjs — the screenshot matrix of design §6.10 for the page of round3.md (the naive saturation only), on any build.
-//   node test/ui-screens.mjs [--build FILE] [--out DIR] [--widths 400,700,1280] [--states start,se-verdict,...] [--themes none-light,none-dark] [--timeout S] [--contact]
+//   node test/ui-screens.mjs [--build FILE] [--out DIR] [--widths 400,700,1280] [--states start,lru-verdict,...] [--themes none-light,none-dark] [--timeout S] [--contact]
 // Defaults: --build dist/step-by-step.html, --out test/out/screens.
-// States (default: start, se-verdict, tab-verdict, shifter-naive, naive-running, syntax):
-//   start          the page as opened (the default example in the box, the panel idle; nothing runs)
-//   se-verdict     se by »: closed, "4 orbits", the levels (always shown, round 3b)
-//   tab-verdict    tab by »: a trap, "∞ orbits", the levels and the certificate
-//   shifter-naive  the shifter by »: "551 orbits" after about 10 s, the levels
-//   naive-running  the shifter 3 s in (■ after the shots)
-//   stopped        the shifter stopped by ■ 3 s in
-//   stale          del by », then the box edited: the answer dimmed
-//   error          a definition error ("!", the red status line)
-//   cleared        after Clear
-//   syntax         the Syntax help open (the grammar, then the example)
+// States (default: start, tunnel, crossings, taxis, meeting, exiles, random, own, running, syntax):
+//   start       the page as opened (Tunnel, k = 2; nothing runs)
+//   tunnel      Tunnel, k = 3, the twin in the panels: an exile
+//   crossings   Even crossings, k = 2: two automata of different shapes
+//   taxis       Taxis, k = 2: only the part around the state of the word
+//   meeting     Meeting: a twin without an automaton
+//   exiles      go_ab: "∞ orbits", the levels and the certificate
+//   random      a random example (seed 1), run
+//   running     the shifter (MT26's, added to the chips) 3 s in (■ after the shots)
+//   stopped     the shifter stopped by ■ 3 s in
+//   stale       del by its chip, then the box edited: the answer dimmed
+//   error       a definition error ("!", the red status line)
+//   cleared     the tab Own, empty: the Syntax help is open
+//   own         the tab Own with an edited example in it
+//   syntax      the Syntax help open (the grammar, then the example)
 // The states that run need the engine build; on a fixture build they are skipped.
 // Themes: data-theme none / light / dark, each under prefers-color-scheme light and dark (six settings, named
 //         <attr>-<media>, e.g. none-dark; --themes picks some of them). With --contact, one contact sheet per state and
@@ -23,15 +27,16 @@ import { launch, hotStub } from './cdp.mjs';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const CALC = dirname(dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
 const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const BUILD = resolve(opt('--build', join(CALC, 'dist', 'step-by-step.html')));
 const OUT = resolve(opt('--out', join(CALC, 'test', 'out', 'screens')));
-const WIDTHS = opt('--widths', '400,700,1280').split(',').map(Number);
-const HEIGHT = { 400: 900, 700: 1000, 1280: 900 };
-const STATES = opt('--states', 'start,se-verdict,tab-verdict,shifter-naive,naive-running,syntax').split(',');
+const WIDTHS = opt('--widths', '400,700,1280,1560').split(',').map(Number);
+const HEIGHT = { 400: 900, 700: 1000, 1280: 900, 1560: 1000 };
+const STATES = opt('--states', 'start,tunnel,crossings,taxis,meeting,exiles,random,own,running,syntax').split(',');
 const THEME_NAMES = opt('--themes', '').split(',').filter(Boolean);
 const CONTACT = args.includes('--contact');
 const RUN_MS = 1000 * +opt('--timeout', '120');
@@ -47,6 +52,7 @@ const STEP_UI = `['runPanel', 'runbar', 'tree', 'detail', 'verdict', 'b-next', '
 const NV_ANSWERED = `!['idle', 'run'].includes(document.getElementById('satChip').dataset.v)`;
 const NV_STATE = st => `document.getElementById('satPanel').dataset.state === '${st}'`;
 
+const SHIFTER = createRequire(import.meta.url)('./mt26-examples.js').find(e => e.id === 'shifter');
 const b = await launch({ dir: join(OUT, '..', 'chrome-screens') });
 try {
   for (const w of WIDTHS) {
@@ -58,50 +64,53 @@ try {
     const fixture = await p.eval(`!!document.getElementById('src-fixtures')`);
     const gone = await p.eval(STEP_UI);
     if (gone.length) fail('step UI present at ' + w, gone);
-    const loadEx = async id => { await p.click(`#examples .chip[data-id="${id}"]`); await p.waitFor(`document.getElementById('dsl').value === Examples.find(e => e.id === ${JSON.stringify(id)}).dsl`, 10000); };
-    const run = async () => { await p.click('#satChip'); await p.waitFor(NV_ANSWERED, RUN_MS); };
-    const wide = w >= 980;
+    const addShifter = () => p.eval(`(() => { if (Examples.some(e => e.id === 'shifter')) return 1; Examples.push(${JSON.stringify(SHIFTER)}); document.getElementById('examples').insertAdjacentHTML('beforeend', '<button class="chip" type="button" data-id="shifter">shifter</button>'); return 1; })()`);
+    const tab = id => p.eval(`document.getElementById('tab-${id}').click(); 1`);
+    const answered = () => p.waitFor(NV_ANSWERED, RUN_MS);
+    const loadEx = async id => { await tab('exiles'); await p.click(`#examples .chip[data-id="${id}"]`); await p.waitFor(`document.getElementById('dsl').value === Examples.find(e => e.id === ${JSON.stringify(id)}).dsl`, 10000); };
+    const zoo = async (id, k, v = 'good') => { await tab('zoo'); await p.click(`#z-langs [data-id=${id}]`); if (k) await p.eval(`(() => { const t = document.getElementById('z-k'); t.value = ${k}; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await p.click('#p-' + v + ' .pname'); if (!fixture) { await answered(); await p.waitFor(`[...document.querySelectorAll('.plate .vchip')].every(c => c.dataset.v !== 'run')`, RUN_MS); } };
     for (const state of STATES) {
       const errs0 = p.errors.length;
-      let region = wide ? 'main' : '#satPanel', expectNaive = null, expectChip = null, after = null;
-      const engineOnly = ['se-verdict', 'tab-verdict', 'shifter-naive', 'naive-running', 'stopped', 'stale', 'error'].includes(state);
+      let region = 'body', expectNaive = null, expectChip = null, after = null;
+      const engineOnly = ['tunnel', 'crossings', 'taxis', 'meeting', 'exiles', 'random', 'own', 'running', 'stopped', 'stale', 'error'].includes(state);
       if (fixture && engineOnly) { console.log('skip ' + state + ' at ' + w + ' px: engine build only'); continue; }
       try {
         if (state === 'start') {
           await p.goto('file://' + BUILD);
           await p.waitFor(`document.getElementById('dsl').value.length > 0`, 30000);
-          await sleep(1500);
+          await sleep(800);
           if (await p.eval(`window.__workers`)) fail('start ' + w + ': a worker was made on open');
-          region = 'main'; expectNaive = 'idle';
-        } else if (state === 'se-verdict') {
-          await loadEx('se'); await run();
-          expectNaive = 'closed'; expectChip = '4 orbits';
-        } else if (state === 'tab-verdict') {
-          await loadEx('tab'); await run();
-          expectNaive = ['trap', 'leak']; expectChip = '∞ orbits';
-        } else if (state === 'shifter-naive') {
-          await loadEx('shifter'); await run();
-          expectNaive = 'closed'; expectChip = '551 orbits';
-        } else if (state === 'naive-running' || state === 'stopped') {
-          await loadEx('shifter'); await p.click('#satChip'); await sleep(3000);
+          expectNaive = 'idle';
+        } else if (state === 'tunnel') { await zoo('tunnel', 3, 'bad'); expectNaive = 'exile'; expectChip = '∞ orbits'; }
+        else if (state === 'crossings') { await zoo('crossings', 2); expectNaive = 'closed'; expectChip = '148 orbits'; }
+        else if (state === 'taxis') { await zoo('taxis', 2); expectNaive = 'closed'; expectChip = '24 orbits'; }
+        else if (state === 'meeting') { await zoo('meeting'); expectNaive = 'closed'; expectChip = '16 orbits'; }
+        else if (state === 'exiles') { await loadEx('go'); await answered(); expectNaive = 'exile'; expectChip = '∞ orbits'; }
+        else if (state === 'random') {
+          await tab('random'); await p.eval(`document.getElementById('r-seed').value = 1; 1`); await p.click('#r-draw'); await answered();
+        } else if (state === 'running' || state === 'stopped') {
+          await addShifter(); await loadEx('shifter'); await sleep(3000);
           expectNaive = 'run';
-          if (state === 'stopped') { await p.click('#satStop'); await p.waitFor(NV_STATE('stopped'), 5000).catch(() => fail(state + ' ' + w + ': ■ not answered')); expectNaive = 'stopped'; }
-          else after = async () => { await p.click('#satStop'); await p.waitFor(NV_STATE('stopped'), 5000).catch(() => fail(state + ' ' + w + ': ■ not answered')); };
+          const halt = async () => { if (await p.eval(NV_STATE('run'))) await p.click('#satStop'); await p.waitFor(NV_STATE('stopped'), 5000).catch(() => fail(state + ' ' + w + ': ■ not answered')); };
+          if (state === 'stopped') { await halt(); expectNaive = 'stopped'; } else after = halt;
         } else if (state === 'stale') {
-          await loadEx('del'); await run();
+          await loadEx('del'); await answered();
           await p.eval(`(() => { const t = document.getElementById('dsl'); t.value += '# edited\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-          expectNaive = ['trap', 'leak'];
+          expectNaive = 'exile';
           if (!(await p.eval(`document.getElementById('satPanel').classList.contains('stale')`))) fail(state + ' ' + w + ': not marked stale');
         } else if (state === 'error') {
+          await tab('own'); await p.click('#b-clear');
           await p.eval(`(() => { const t = document.getElementById('dsl'); t.value = 'generator f_{a} =\\n  p(a) -> p(a)\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
-          await run();
+          await p.click('#satChip'); await answered();
           expectNaive = 'error';
         } else if (state === 'cleared') {
-          await loadEx('se');
-          await p.eval(`document.getElementById('b-clear').click(); 1`);
-          region = '#inPanel'; expectNaive = fixture ? null : 'idle';
+          await tab('own'); await p.click('#b-clear'); expectNaive = fixture ? null : 'idle';
+        } else if (state === 'own') {
+          await loadEx('del'); await answered();
+          await p.eval(`(() => { const t = document.getElementById('dsl'); t.value += '# edited\\n'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+          await loadEx('rho'); await tab('own'); await p.eval(`[...document.querySelectorAll('#own .chip')].slice(-2)[0].click(); document.getElementById('syntax').open = false; 1`); await answered(); expectNaive = 'exile'; expectChip = '∞ orbits';
         } else if (state === 'syntax') {
-          await p.eval(`document.getElementById('syntax').open = true; 1`);
+          await tab('exiles'); await p.eval(`document.getElementById('syntax').open = true; 1`);
           region = '#syntax';
           after = () => p.eval(`document.getElementById('syntax').open = false; 1`);
         }
@@ -150,7 +159,7 @@ try {
     // the hot round trip: the text, its chip and the fields come back; nothing runs (also after an answer)
     try {
       await loadEx('del');
-      if (!fixture) await run();
+      if (!fixture) await answered();
       await p.eval(`document.getElementById('r-seed').value = 11; 1`);
       const snap = await p.eval('window.__snap()');
       const q = await b.newPage();
@@ -159,7 +168,7 @@ try {
       await q.goto('file://' + BUILD);
       await sleep(1500);
       const back = await q.eval(`({ dsl: document.getElementById('dsl').value, seed: document.getElementById('r-seed').value, chips: [...document.querySelectorAll('#examples .chip.sel')].map(c => c.dataset.id).join(), naive: document.getElementById('satPanel').dataset.state, workers: window.__workers })`);
-      const ok = back.dsl === snap.dsl && back.seed === '11' && back.chips === 'del' && back.naive === 'idle' && back.workers === 0;
+      const ok = back.dsl === snap.runs.exiles.src && back.seed === '11' && back.chips === 'del' && back.naive === 'idle' && back.workers === 0;
       report.hot.push({ width: w, ok, back, errors: q.errors });
       if (!ok) fail('hot round trip at ' + w, back); else console.log('ok   hot round trip at ' + w + ' px');
       if (q.errors.length) fail('hot round trip console at ' + w, q.errors);

@@ -18,7 +18,7 @@ const OUT = resolve(opt('--out', join(ROOT, 'dist', 'step-by-step.html')));
 // the page's worker is naive.js's (round2.md §5.1): it reads Engine (the context and the memory estimate), Serial,
 // Verify and Conc, so it comes last; random.js is the dice's, in the page
 const WORKER = ['core', 'canon2', 'dsl', 'random', 'objects', 'nominal', 'engine', 'concrete', 'verify', 'serial', 'naive'];
-const ALL = [...WORKER, 'examples', 'ui'];
+const ALL = [...WORKER, 'examples', 'zoo', 'draw', 'ui'];
 const fail = msg => { console.error('build: ' + msg); process.exit(1); };
 const read = p => readFileSync(p, 'utf8');
 
@@ -49,6 +49,7 @@ if (fixtures) {
   examplesFrom = exPath;
   add('src-fixtures', '// fixture build: no engine modules, so nothing is computed (the naive saturation is hidden)', 'build.mjs');
   add('src-examples', read(exPath), exPath);
+  for (const n of ['zoo', 'draw']) add('src-' + n, read(join(SRC, n + '.js')), 'src/' + n + '.js');   // they need no engine
   add('src-ui', ui, 'src/ui.js');
 } else {
   for (const n of ALL) add('src-' + n, read(join(SRC, n + '.js')), 'src/' + n + '.js');

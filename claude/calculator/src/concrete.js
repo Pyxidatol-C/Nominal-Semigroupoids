@@ -218,6 +218,33 @@ const Conc = (() => {
     return { ok: base && (trapOk || leakOk), items, trap: base && trapOk, leak: base && leakOk, xf };
   }
 
+  // Exiles.tex, Definition 4 on a concrete certificate {word, x, S}: the copies f₁, f₂, … are the word with its atoms
+  // outside S replaced by new ones. bound: at least the number of S-orbits of Q, so of X (Claim 7)
+  function checkExile(C, cert) {
+    const items = [];
+    const item = (label, ok, detail) => { items.push({ label, ok: !!ok, detail }); return ok; };
+    const w = cert.word, x = cert.x, S = new Set(cert.S), ends = w.map(l => letterEnds(C, l));
+    const composes = w.length > 0 && ends.every((e, i) => !i || sameInstance(C, ends[i - 1].tgt.name, ends[i - 1].tgt.args, e.src.name, e.src.args));
+    if (!item('the letters compose', composes)) return { ok: false, items };
+    const first = ends[0].src, last = ends[ends.length - 1].tgt;
+    const endo = item('an endomorphism', sameInstance(C, first.name, first.args, last.name, last.args));
+    const inX = item('x lies in X', has(C, first.name, first.args, x), ptKey(x));
+    const sup = item('S ⊇ supp X', leastParams(C, first.name, first.args).every(a => S.has(a)));
+    if (!endo || !inX || !sup) return { ok: false, items };
+    let next = Math.max(0, ...S, ...x.t, ...w.flatMap(l => l.atoms)) + 1;
+    const copy = () => { const mp = new Map(); return w.map(l => Object.assign({}, l, { atoms: l.atoms.map(a => { if (S.has(a)) return a; if (!mp.has(a)) mp.set(a, next++); return mp.get(a); }) })); };
+    const x1 = evalWord(C, copy(), x);
+    item('x f₁ = x', samePt(x1, x), ptKey(x1));
+    // each entry of a tuple is one of the atoms of S, or none of them
+    let bound = 0;
+    for (const o of C.orbits.values()) bound += (S.size + 1) ** o.dim;
+    let y = evalWord(C, w, x), n = 0;
+    const path = [y];
+    for (; n < bound && !samePt(y, x); n++) { y = evalWord(C, copy(), y); if (path.length < 4) path.push(y); }
+    item('x f f₁ ⋯ f_n ≠ x for all n ≤ ' + bound, !samePt(y, x), path.map(ptKey).join(' ↦ ') + ' …');
+    return { ok: items.every(i => i.ok), items };
+  }
+
   // tests only: instantiate every generator on the pool 1..n, then saturate the concrete maps
   // (identities on the object instances, then compose); maps are tables on the instance's points
   function poolClosure(C, n, limit) {
@@ -272,6 +299,6 @@ const Conc = (() => {
     return { count: maps.size, maps: [...maps.values()], pool, skipped: false };
   }
 
-  return { load, holds, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, poolClosure, pointsOver };
+  return { load, holds, point, ptKey, samePt, atomsOf, has, evalLetter, evalWord, sameInstance, leastParams, checkCert, checkExile, poolClosure, pointsOver };
 })();
 if (typeof module !== 'undefined') module.exports = Conc;

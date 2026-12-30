@@ -6,15 +6,15 @@
 //
 //  Values are group-aware: for a key with a nontrivial stabiliser only values
 //  invariant under it are accepted (up to 10 tries), then the identity if it
-//  lands in the target.  "Skip generators that are traps or leaks" tests each
-//  generator with Nom.isTrapSearch (Definition 5).  Defaults: dimension ≤ 2,
-//  supports of at most 2 atoms.
+//  lands in the target.  "Skip generators that exile a point" tests each
+//  generator with Nom.isExileSearch (tlFreeGens, for the engine's tests: with
+//  Nom.isTrapSearch).  Defaults: dimension ≤ 2, supports of at most 2 atoms.
 // ============================================================================
 const Random = (() => {
   'use strict';
   const C = (typeof Core !== 'undefined') ? Core : require('./core.js');
   const D = (typeof DSL !== 'undefined') ? DSL : require('./dsl.js');
-  // loaded lazily: only the option "skip generators that are traps or leaks" needs them
+  // loaded lazily: only the options that skip generators need them
   const lazy = () => ({
     O: (typeof Obj !== 'undefined') ? Obj : require('./objects.js'),
     N: (typeof Nom !== 'undefined') ? Nom : require('./nominal.js'),
@@ -180,20 +180,21 @@ const Random = (() => {
     let built;
     try { built = D.build(D.parse(dsl)); } catch (e) { return { seed, dsl, error: String(e.message || e) }; }
     const trivial = built.gens.every(g => C.isFiniteImage(built.space, g.m.f) || C.isIdentityMorph(built.space, g.m));
-    let genTL = false;
-    if (P.tlFreeGens) {
-      // Definition 5 on each generator that is an endomorphism (a trap or leak needs one)
+    let genTL = false, genExile = false;
+    if (P.tlFreeGens || P.exileFreeGens) {
+      // each generator that is an endomorphism
       const { O, N } = lazy();
       const R = O.makeRegistry(built.space);
       for (const g of built.gens) {
         const src = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.src) }), tgt = O.typeOf(R, { shape: 'base', W: C.objLast(g.m.tgt) });
         const m = O.mk(R, g.m.f, src, tgt);
         if (!O.isLoop(m)) continue;
-        const r = N.isTrapSearch(R, m);
-        if (r.trap || r.leak) { genTL = true; break; }
+        if (P.exileFreeGens && N.isExileSearch(R, m)) genExile = true;
+        if (P.tlFreeGens) { const r = N.isTrapSearch(R, m); if (r.trap || r.leak) genTL = true; }
+        if (genTL || genExile) break;
       }
     }
-    return { seed, dsl, built, trivial, genTL, genPump: genTL };
+    return { seed, dsl, built, trivial, genTL, genPump: genTL, genExile };
   }
 
   return { mulberry32, randomExample };
