@@ -1,36 +1,52 @@
-# A small zoo of languages over 𝔸 that orbit-finite monoids recognise (2026-12-29)
+# A small zoo of languages over atoms: good ones and their bad twins (2026-12-30)
 
-`Zoo.tex` / `Zoo.pdf` (16 pages) answers a question of the user's: which *interesting* languages of deterministic orbit-finite automata are recognised by an orbit-finite monoid?
-Each language has a definition and a "bad twin", a similar language that no orbit-finite monoid recognises; most have a drawing of the automaton.
-Proofs checked by Claude only. The note uses the theorem of [../from-scratch/](../from-scratch/) ("orbit-finite iff no exile").
+`Zoo.tex` / `Zoo.pdf` (12 pages, two languages on a page): eighteen languages that an orbit-finite monoid recognises, each next to a similar one that none recognises.
+Each entry is only the language, some words that are in it and some that are not, and a short witness:
+- *good*: a monoid, a single-use register automaton (how many copies of each letter are enough), or an automaton without exiles;
+- *bad*: an exile, or words p·wₙ·q for all n in which replacing any single bᵢ by c changes the answer, so that there are orbit-infinitely many classes of words.
 
-| § | good | bad twin | why good |
-| --- | --- | --- | --- |
-| 2 | arcs between equal letters, at most k open: no nesting; an even number of crossings | no crossing; an even number of nestings (k ≥ 3) | no careless loops; walks in a group |
-| 3 | w cancels to ε by aa = ε, at height ≤ k | a b₁b₁ ⋯ bₙbₙ a with all bᵢ ≠ a | walks in a group |
-| 4 | LRU cache of size k: any regular property of the hits and misses | MRU (k ≥ 2): an even number of misses | no careless loops |
-| 5 | the first letter fills half of w, and is at most k off in every prefix | the first letter occurs an even number of times | no careless loops |
-| 6 | any two factors of length m share a letter | they share no letter | a tree of flats, as in Erdős–Lovász 1975 |
-| 7 | the fewest pieces w can be cut into (e.g. with ≤ 2 distinct letters each) are even in number | count the letters that are not in the first piece | directly by the theorem, cutting greedily |
-| 8 | Klin's example; no one dominates; the same from both ends; stutters | one each | by hand |
+An appendix has the three lemmas that some witnesses need (merging, groups, search trees). Proofs by Claude, not checked by the user.
 
-## Tools for the proofs
+| good | bad twin | witness for good |
+| --- | --- | --- |
+| the first letter equals the last | it occurs again | monoid |
+| hats on hooks, ≤ k wrong | any number wrong | no exiles (groups) |
+| an even number of crossings, ≤ k arcs open | of nestings | no exiles (groups) |
+| cars in a tunnel, ≤ k inside | in a cul-de-sac (k ≥ 3) | single-use, k copies |
+| LRU cache: an even number of misses | MRU | single-use, k+1−i copies of the i-th page |
+| no letter is ever more than k ahead of all others | only the first letter | single-use, k copies |
+| Boyer–Moore majority vote, ≤ k people wait | the first letter occurs evenly often | single-use, k copies |
+| an even number of pieces with ≤ 2 letters each | of letters not in the first piece | single-use, 2 + 1 copies |
+| cancellation by aa = 1, height ≤ k | a b₁b₁⋯bₙbₙ a with bᵢ ≠ a | monoid: walks in a tree |
+| any two factors of length m share a letter | no letter twice | monoid (search trees) |
+| Klin's example | for some double letter | monoid |
+| stutters | the first letter does not occur again | monoid |
+| closed λ-terms, ≤ k open | no shadowing (k ≥ 3) | no exiles (merging) |
+| triangles glue to a closed surface, ≤ k free sides | orientable (k ≥ 7); connected (k ≥ 4) | no exiles (merging) |
+| networks that survive the loss of any cable | of any router (k ≥ 4) | no exiles (merging) |
+| closed walks within Manhattan distance k | Euclidean (k ≥ 2) | no exiles (merging) |
+| ≤ k taxis come home; last in, first out | first in, first out (k ≥ 2) | no exiles (merging) |
+| some k atoms meet every letter | no two letters meet | monoid (search trees) |
 
-- Lemma 1 (Swaps), for bad languages: elementary, needs neither the theorem nor a minimal automaton.
-- Lemma 3 (No careless loops) and Lemma 4 (Walks in a group), for good ones.
-- Theorem 14: for a paging policy, competitive ⇔ no careless loops ⇔ every regular trace language is good.
+## The long version
+
+The first version (16 pages, 2026-12-29) is in commit 51914e5: `git show 51914e5:claude/experiment/good-languages/Zoo.pdf > long.pdf`.
+It has full proofs, and some things that the short one leaves out:
+- Theorem 14: for a paging policy, competitive ⇔ no careless loops ⇔ every regular trace language is good;
+- the fewest pieces from *any* good language P that is closed under factors;
+- any positive condition on the factors of length m, instead of `share a letter`.
+
+More about other alphabets, with full proofs and the referees' corrections: [other-alphabets/](other-alphabets/).
 
 ## Checks
 
-`cd checks`, then `python3 run.py MODE [names]`; each takes under a minute. It imports the exact solver of `../trap-length-gap/scripts/4/`.
-
-- `defs`: every automaton against the literal definition, on all words of length ≤ 8 up to renaming (the cache automata only against the same policy function).
-- `solve`: every one of these automata has an orbit-finite transition monoid, for small k.
-- `bad`: the swaps of the bad twins, for n ≤ 5.
-- `caches`: LRU against its definition by distinct letters; the FIFO example; careless loops of length ≤ 6 for LRU, FIFO, MRU, CLOCK and SIEVE.
-- `count`: the number of orbits of the transition monoid (`count.py`), e.g. 39 for cancellation with k = 2; and the table of these 39 by diameter.
+`cd checks`; each mode takes under a minute.
+- `python3 short.py` (for the short version; needs only Python 3): the single-use automata, with exactly the copies that the text allows, against the literal definitions, on all words of length ≤ 8 (7 for k = 3) up to renaming; all swaps, for n ≤ 5, against the literal definitions of the twins; the words after `yes` and `no` in Zoo.tex (mode `words`).
+- `python3 run.py MODE [names]` (for the long version; uses the exact solver of `../trap-length-gap/scripts/4/`): `defs`, `solve`, `bad`, `caches`, `count`.
+- The numbers of orbits in the text come from the calculator ([../../calculator/](../../calculator/)), which has most of the languages of Section 1 as examples.
 
 ## Sources
 
-- Klin's example: Frank, Milius, Urbat, *Positive Data Languages*, arXiv 2304.12947, Remark 2.10. The reversal example of §1: Stefański's thesis, arXiv 2406.18934, §1.4.2.
+- Single-use automata recognise the good languages: Bojańczyk, Stefański, arXiv 1907.10504, Theorem 5. No exiles: [../from-scratch/](../from-scratch/), Theorem 5.
+- Klin's example: Frank, Milius, Urbat, *Positive Data Languages*, arXiv 2304.12947, Remark 2.10.
 - Caches and intersecting families were not found as examples in the literature, after a limited search.
