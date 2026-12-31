@@ -37,7 +37,7 @@
 % names of the example maps
 \newcommand{\del}{\operatorname{del}}
 \newcommand{\const}{\operatorname{const}}
-\newcommand{\mv}[2]{[#1 \coloneqq #2]} % move the value of #2 to #1
+\newcommand{\mv}[2]{{[#1 \coloneqq #2]}} % move the value of #2 to #1
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -75,23 +75,18 @@ Then the transition monoid may be orbit-finite, or not.
 Take $\A \sqcup \{\bot\}$ as the set of states, and compare two ways for a letter $a \in \A$ to act on it.
         \marginnote{The word $a_1 a_2 a_3$ acts by $\del_{a_1} \del_{a_2} \del_{a_3}$,
         which has to remember all three letters:\par\smallskip
-        \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
-        \foreach \r in {0,1,2,3} \draw[gray] (0,-0.55*\r) -- (2.3,-0.55*\r);
-        \foreach \r in {1,2,3} {
-            \node[left] at (-0.05,-0.55*\r+0.275) {$\del_{a_{\r}}$};
-            \draw[->,gray] (2.85,-0.55*\r+0.47) -- (2.85,-0.55*\r+0.08);
-        }
-        \foreach \r in {0,1,2,3} \fill (2.85,-0.55*\r) circle (1.5pt);
-        \node[above] at (2.85,0) {$\bot$};
-        \foreach \x/\i in {0.5/1,1.15/2,1.8/3} \node[above] at (\x,0) {$a_{\i}$};
-        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (0.5,0) -- (2.85,-0.55);
-        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.15,-0.55) -- (2.85,-1.1);
-        \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (1.8,-1.1) -- (2.85,-1.65);
-        \draw[->,gray] (1.15,-0.07) -- (1.15,-0.48);
-        \foreach \r in {0,1} \draw[->,gray] (1.8,-0.55*\r-0.07) -- (1.8,-0.55*\r-0.48);
-        \foreach \x/\k in {0.5/1,1.15/2,1.8/3} \foreach \r in {0,1,2,3} {
-            \ifnum\r<\k \fill (\x,-0.55*\r) circle (1.5pt);
-            \else \draw[gray,fill=white] (\x,-0.55*\r) circle (1.5pt); \fi}
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.25cm,y=0.55cm]
+        \foreach \i in {0,1,2,3} \draw[gray!60,densely dotted] (\i,-0.4) -- (\i,3.4);
+        \begin{scope}[shorten <=2.5pt,shorten >=2.5pt]
+        \foreach \i/\k in {0/0,1/0,2/0,0/1,1/1,0/2} \draw[->,gray!60] (\i,\k) -- (\i+1,\k);
+        \foreach \i/\k in {0/3,1/2,2/1} \draw[->,sketchpoint,thick] (\i,\k) -- (\i+1,0);
+        \end{scope}
+        \foreach \i in {0,...,3} \fill (\i,0) circle (1.5pt);
+        \foreach \k in {1,2,3} \foreach \i in {0,...,3} {
+            \ifnum\i<\k \fill (\i,4-\k) circle (1.5pt);
+            \else \draw[gray,fill=white] (\i,4-\k) circle (1.5pt); \fi}
+        \foreach \k/\l in {3/a_1,2/a_2,1/a_3,0/\bot} \node[left] at (-0.06,\k) {$\l$};
+        \foreach \i in {1,2,3} \node[above] at (\i-0.5,3.3) {$\del_{a_{\i}}$};
         \end{tikzpicture}}%
 \begin{itemize}
     \item $\const_a$ sends every state to $a$: the automaton remembers the last letter.
@@ -181,7 +176,7 @@ the transition monoid is orbit-finite, unless some word exiles some state (Theor
 %==========================================================================
 \section{Atoms and orbits}\label{sec:orbits}
 Throughout, $a, b, c$ are atoms, and $S, T$ are \emph{finite} sets of atoms;
-$X, Y, Z$ are \emph{nonempty orbit-finite} sets, and $x, y$ are their points;
+$X, Y, Z$ are \emph{nonempty orbit-finite} sets, and $x, y, z$ are their points;
 $f, g, h, u, v, w$ are functions, and $\pi, \tau$ are permutations of $\A$.
 All sets, points and functions are finitely supported, and $\supp(x)$ is the least support of $x$.
 Functions act from the right: $x f g = (x f) g$, and $(x f)^\pi = x^\pi f^\pi$.
@@ -218,21 +213,21 @@ All independent pairs look the same:
 \end{lemma}
 \begin{proof}
     Say $x' = x^\pi$ and $y' = y^\tau$, where $\pi$ and $\tau$ fix $S$.
-            \marginnote[-4\baselineskip]{\begin{tikzpicture}[font=\footnotesize,>=stealth]
-            \foreach \y/\p in {0/{},-1.75/{'}} {
-                \begin{scope}[yshift=\y cm]
-                \draw[sketch,fill=sketchfill] (-0.75,0) ellipse (1.15 and 0.5);
-                \draw[sketch,fill=sketchfill] (0.75,0) ellipse (1.15 and 0.5);
-                \draw[sketch,fill=sketchshade] (0,0) ellipse (0.62 and 0.62);
-                \node at (0,0) {$S$};
-                \node at (-1.2,0) {$x\p$};
-                \node at (1.2,0) {$y\p$};
-                \end{scope}
-            }
-            \draw[->,sketchpoint,thick] (-1.2,-0.56) -- node[left] {$\pi$} (-1.2,-1.2);
-            \draw[->,sketchpoint,thick] (1.2,-0.56) -- node[right] {$\tau$} (1.2,-1.2);
-            \draw[->,gray] (0,-0.66) -- node[right] {$\id$} (0,-1.09);
-            \end{tikzpicture}}%
+            \marginnote[-4\baselineskip]{\begin{tikzpicture}[font=\footnotesize,>=stealth,x=0.85cm,y=0.85cm]
+        \foreach \x/\p in {0/{},2.9/{'}} {
+            \begin{scope}[shift={(\x,0)}]
+            \draw[sketch,fill=sketchfill] (0,0.75) ellipse (0.5 and 1.1);
+            \draw[sketch,fill=sketchfill] (0,-0.75) ellipse (0.5 and 1.1);
+            \draw[sketch,fill=sketchshade] (0,0) ellipse (0.62 and 0.55);
+            \node at (0,0) {$S$};
+            \node at (0,1.15) {$x\p$};
+            \node at (0,-1.15) {$y\p$};
+            \end{scope}
+        }
+        \draw[->,sketchpoint,thick] (0.6,1.15) -- node[above] {$\pi$} (2.3,1.15);
+        \draw[->,sketchpoint,thick] (0.6,-1.15) -- node[above] {$\tau$} (2.3,-1.15);
+        \draw[->,gray] (0.72,0) -- node[above] {$\id$} (2.18,0);
+        \end{tikzpicture}}%
     Use $\pi$ on $S \cup \supp(x)$, and $\tau$ on $S \cup \supp(y)$.
     These two maps agree where both are defined, i.e.~on $S$ at most;
     and together they are injective, as $\supp(x')$ and $\supp(y')$ share no atoms outside $S$.
@@ -344,12 +339,12 @@ We say that $\gen{\Sigma}$ \emph{has an exile} if one of its endomorphisms exile
     Let $\Sigma$ be an equivariant orbit-finite set of morphisms.
     Then $\gen{\Sigma}$ is orbit-finite iff it has no exile.
 \end{theorem}
-It is not enough to look for exiles of the generators:
-        \marginnote{\emph{RUNNING example} (moving values).
+It is not enough to look for exiles of generators:
+        \marginnote{\emph{RUNNING example} (one free variable).
         Atoms are variables.
-        In state $(a, x)$, only $a$ is free, and $x$ holds the value that we follow.
+        A state $(a, x)$ is a memory: $a$ is free, $x$ holds $1$, and all others hold $0$.
         Then $\mv{a}{b}$ moves the value of $b$ to $a$, and now $b$ is free.
-        If $a$ was not free, we reset to $(b, a)$.
+        If $a$ was not free, the program crashes ($\bot$).
         \par\smallskip
         Three moves swap the values of $b$ and $c$, with $a$ as the temporary variable ($\circ$ is free):\par\smallskip
         \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.25cm,y=0.6cm]
@@ -365,17 +360,17 @@ It is not enough to look for exiles of the generators:
         \foreach \k/\l in {3/a,2/b,1/c,0/x} \node[left] at (-0.06,\k) {$\vphantom{b}\l$};
         \foreach \i/\l/\r in {0/a/b,1/b/c,2/c/a} \node[above] at (\i+0.5,3.3) {$\vphantom{b}\l \coloneqq \r$};
         \end{tikzpicture}}%
-on $\A^{(2)}$, let
+on $\A^{(2)} \sqcup \{\bot\}$, for~$a \neq b$, let
 \[
     \mv{a}{b} : \quad
     \begin{aligned}
         (a, b) &\mapsto (b, a), \\
         (a, x) &\mapsto (b, x) \quad\text{for $x \neq a, b$,} \\
-        \text{all else} &\mapsto (b, a).
+        \text{all else} &\mapsto \bot.
     \end{aligned}
 \]
-No $\mv{a}{b}$ exiles anything: an independent copy $\mv{a'}{b'}$ fixes only $(b', a')$.
-But $\mv{a}{b} \mv{b}{c} \mv{c}{a}$ exiles $(a, b)$ over $\{a\}$:
+No $\mv{a}{b}$ exiles anything, as each of them fixes only $\bot$.
+But $\mv{a}{b} \allowbreak \mv{b}{c} \allowbreak \mv{c}{a}$ exiles $(a, b)$ over $\{a\}$:
 it swaps $(a, b)$ and $(a, c)$ and fixes all other $(a, x)$,
 so its independent copies $\mv{a}{b_i} \mv{b_i}{c_i} \mv{c_i}{a}$ fix both $(a, b)$ and $(a, c)$.
 Over $\varnothing$, it exiles nothing; so the choice of $S$ matters.
@@ -389,25 +384,27 @@ One half of the theorem is easy, by exiling many points at once:
     Take
             \marginnote{\emph{Proof idea.}
             Only $g_i$ moves $x_i$ away, and no later $g_j$ brings it back:\par\smallskip
-            \begin{tikzpicture}[x=0.95cm,y=1cm,font=\footnotesize,>=stealth]
-            \foreach \r in {0,1,2,3} \draw[gray] (0,-0.5*\r) -- (3.1,-0.5*\r);
+            \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.25cm,y=0.9cm]
+            \foreach \r in {0,1,2,3} \draw[gray!60,densely dotted] (\r,0.2) -- (\r,-2.75);
+            \foreach \r in {1,2,3} \node[above] at (\r-0.5,0.15) {$g_{\r}$};
             \foreach \i in {1,2,3} {
-                \pgfmathsetmacro{\a}{0.95*\i-0.65}
-                \pgfmathsetmacro{\b}{0.95*\i-0.2}
-                \node[above] at (\a,0) {$x_{\i}$};
+                \pgfmathsetmacro{\a}{1-\i}
+                \pgfmathsetmacro{\b}{0.55-\i}
+                \node[left] at (-0.06,\a) {$x_{\i}$};
+                \begin{scope}[shorten <=2.5pt,shorten >=2.5pt]
                 \foreach \r in {1,2,3} {
-                \pgfmathsetmacro{\c}{\b+0.27*mod(\r-\i,2)}
-                \pgfmathsetmacro{\d}{\b+0.27*mod(\r-\i+1,2)}
-                \ifnum\r<\i \draw[->,gray] (\a,-0.5*\r+0.43) -- (\a,-0.5*\r+0.07); \fi
-                \ifnum\r=\i \draw[->,sketchpoint,thick,shorten <=2pt,shorten >=2pt] (\a,-0.5*\r+0.5) -- (\b,-0.5*\r); \fi
-                \ifnum\r>\i \draw[->,sketch,shorten <=2pt,shorten >=2pt] (\d,-0.5*\r+0.5) -- (\c,-0.5*\r); \fi
+                \pgfmathsetmacro{\c}{\b+0.22*mod(\r-\i+4,2)}
+                \pgfmathsetmacro{\d}{\b+0.22*mod(\r-\i+3,2)}
+                \ifnum\r<\i \draw[->,gray!60] (\r-1,\a) -- (\r,\a); \fi
+                \ifnum\r=\i \draw[->,sketchpoint,thick] (\r-1,\a) -- (\r,\b); \fi
+                \ifnum\r>\i \draw[->,sketch,thick] (\r-1,\d) -- (\r,\c); \fi
                 }
+                \end{scope}
                 \foreach \l in {0,1,2,3} {
-                \pgfmathsetmacro{\c}{\b+0.27*mod(\l-\i,2)}
-                \ifnum\l<\i \fill (\a,-0.5*\l) circle (1.4pt); \else \fill (\c,-0.5*\l) circle (1.4pt); \fi
+                \pgfmathsetmacro{\c}{\b+0.22*mod(\l-\i+4,2)}
+                \ifnum\l<\i \fill (\l,\a) circle (1.5pt); \else \fill (\l,\c) circle (1.5pt); \fi
                 }
             }
-            \foreach \r in {1,2,3} \node[left] at (-0.02,-0.5*\r+0.25) {$g_{\r}$};
             \end{tikzpicture}}%
     \[
         ((x_1, g_1), \dots, (x_n, g_n)) \in \Orbit_S((x, f))^{(n)},
@@ -417,7 +414,7 @@ One half of the theorem is easy, by exiling many points at once:
     Then $g$ moves every $x_i$.
     Indeed, if $j \neq i$, then $x_i \ind_S g_j$, so $x_i g_j = x_i$ by~\eqref{eq:ind};
     hence $x_i g_1 \cdots g_{i-1} = x_i$.
-    Next, $g_i$ exiles $x_i$ over $S$, as $f$ exiles $x$; and $g_{i+1}, \dots, g_n$ are independent copies of $g_i$.
+    Next, $g_i$ exiles $x_i$ over $S$, as $f$ does to $x$; and $g_{i+1}, \dots, g_n$ are independent copies of $g_i$ over $S$.
     So $x_i g = x_i g_i g_{i+1} \cdots g_n \neq x_i$.
 
     On the other hand, take $x' \in \Orbit_S(x)$ with $x' \ind_S (g_1, \dots, g_n)$, and hence $x' \ind_S g$.
@@ -504,18 +501,18 @@ This cannot go on for ever, so there are no counterexamples, and the theorem is 
 
 There are two steps, $\Sigma \leadsto \Delta \leadsto \Delta'$.
         \marginnote{Images shrink until they do not; then most points collapse:\par\smallskip
-        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-        \foreach \r/\w in {0/1.5,1/1.25,2/1.0,3/0.8,4/0.8,5/0.8,6/0.8} \draw[sketch,line width=2.2pt] (0,-0.36*\r) -- (\w,-0.36*\r);
-        \foreach \r in {0,...,5} \draw[->,gray] (0.15,-0.36*\r-0.07) -- (0.15,-0.36*\r-0.3);
-        \draw[gray,decorate,decoration={brace,mirror,amplitude=3pt}] (-0.12,0.05) -- node[left=3pt] {$\Sigma$} (-0.12,-2.2);
-        \draw[->,sketch,densely dashed] (0.86,-2.16) to[out=0,in=0,looseness=0.9] (0.86,-1.08); % a way back
-        \draw[gray,decorate,decoration={brace,amplitude=3pt}] (1.4,-1.02) -- node[right=3pt] {$\Delta$} (1.4,-2.2);
-        \draw[->,sketchpoint,thick] (2.0,-1.62) -- (2.55,-1.62);
-        \foreach \r in {3,...,6} { \draw[sketch,line width=2.2pt] (3.1,-0.36*\r) -- (3.45,-0.36*\r);
-          \fill[sketchpoint] (2.85,-0.36*\r) circle (1.7pt); }
-        \foreach \r in {3,4,5} { \draw[->,gray] (3.25,-0.36*\r-0.07) -- (3.25,-0.36*\r-0.3);
-          \draw[->,gray] (2.85,-0.36*\r-0.07) -- (2.85,-0.36*\r-0.3); }
-        \node at (3.85,-1.62) {$\Delta'$};
+        \begin{tikzpicture}[x=0.62cm,y=0.85cm,font=\footnotesize,>=stealth]
+        \foreach \r/\h in {0/1.5,1/1.25,2/1.0,3/0.8,4/0.8,5/0.8,6/0.8} \draw[sketch,line width=2.2pt] (\r,0) -- (\r,\h);
+        \foreach \r in {0,...,5} \draw[->,gray,shorten <=2.5pt,shorten >=2.5pt] (\r,0.15) -- (\r+1,0.15);
+        \draw[gray,decorate,decoration={brace,amplitude=3pt}] (-0.1,1.65) -- node[above=3pt] {$\Sigma$} (6.1,1.65);
+        \draw[->,sketch,densely dashed] (6,0.86) to[out=90,in=90,looseness=0.55] (3,0.86); % a way back
+        \draw[gray,decorate,decoration={brace,mirror,amplitude=3pt}] (2.9,-0.12) -- node[below=3pt] {$\Delta$} (6.1,-0.12);
+        \draw[->,sketchpoint,thick] (4.5,-0.72) -- (4.5,-1.2);
+        \foreach \r in {3,...,6} { \draw[sketch,line width=2.2pt] (\r,-1.75) -- (\r,-1.4);
+          \fill[sketchpoint] (\r,-2.05) circle (1.7pt); }
+        \foreach \r in {3,4,5} \foreach \y in {-1.57,-2.05}
+          \draw[->,gray,shorten <=2.5pt,shorten >=2.5pt] (\r,\y) -- (\r+1,\y);
+        \node[left] at (2.8,-1.75) {$\Delta'$};
         \end{tikzpicture}}%
 For the first, note that images can only shrink along a path of generators, but not for ever.
 So in~\S\ref{sec:lose}, we cut long paths into pieces that do not lose anything any more, and that have a way back.
@@ -529,47 +526,56 @@ So we can collapse these points; what is left is $\Delta'$, and its dimension is
 \paragraph{Size.}
 We first refine the dimension.
 Let $T \ind X$ be a set of $\dim(X)$ atoms, and let
-        \marginnote{In other words, take any $S \supseteq \supp(X)$ with $S \ind T$.
-        Then $X_T$ consists of the points that use the atoms $T$, in the highest-dimensional $S$-orbits of $X$.\par\smallskip
-        \emph{Example.}
-        For $X = \A \sqcup \A^{(2)}$ and $T = \{b, c\}$,
+        \marginnote{\emph{Example.}
+        For $X = \A \sqcup \A^{(2)} \sqcup \binom{\A}{2}$ and $T = \{b, c\}$,
         \[
-            X_T = \{(b, c), (c, b)\}.
+            X_T = \{ (b, c), \, (c, b), \, \{b, c\} \}.
         \]
-        So $\size(X) = (2, 2)$.
-        This is not Morley's degree, which is $1$.\par\smallskip
-        \begin{tikzpicture}[x=0.72cm,y=0.72cm,font=\footnotesize]
-        \draw[gray, thick] (0,0) -- (0,2.6);
-        \node[above] at (0,-0.6) {$\A$};
-        \fill[sketchfill] (0.7,0) rectangle (3.3,2.6);
-        \draw[white, line width=2.5pt] (0.7,0) -- (3.3,2.6);
-        \draw[gray] (0.7,0) rectangle (3.3,2.6);
-        \node[right] at (3.3,1.3) {$\A^{(2)}$};
-        \draw[gray, densely dotted] (1.4,0) -- (1.4,1.9) -- (0.7,1.9);
-        \draw[gray, densely dotted] (2.6,0) -- (2.6,0.7) -- (0.7,0.7);
-        \fill[sketchpoint] (1.4,1.9) circle (2pt);
-        \fill[sketchpoint] (2.6,0.7) circle (2pt);
-        \node[above] at (1.4,-0.6) {$b$};
-        \node[above] at (2.6,-0.6) {$c$};
-        \node[left] at (0.7,0.7) {$b$};
-        \node[left] at (0.7,1.9) {$c$};
-        \end{tikzpicture}}%
+        So $\size(X) = (2, 3)$.\par\smallskip
+        \begin{tikzpicture}[x=0.66cm,y=0.66cm,font=\footnotesize]
+        \draw[gray,thick] (0,0) -- (0,2.6);
+        \fill[sketchfill] (0.9,0) rectangle (3.5,2.6);
+        \draw[white,line width=2.5pt] (0.9,0) -- (3.5,2.6);
+        \draw[gray] (0.9,0) rectangle (3.5,2.6);
+        \draw[gray,fill=sketchfill] (4.5,0.12) -- (4.5,2.6) -- (6.98,2.6) -- cycle;
+        \foreach \x/\l in {0/\A,2.2/\A^{(2)},5.6/\binom{\A}{2}} \node at (\x,3.2) {$\l$};
+        \begin{scope}[gray,densely dotted]
+        \draw (1.6,0) -- (1.6,1.9) -- (0.9,1.9);
+        \draw (2.8,0) -- (2.8,0.7) -- (0.9,0.7);
+        \draw (5.2,0) -- (5.2,1.9) -- (4.5,1.9);
+        \end{scope}
+        \foreach \x/\y in {1.6/1.9,2.8/0.7,5.2/1.9} \fill[sketchpoint] (\x,\y) circle (2pt);
+        \foreach \x/\l in {1.6/b,2.8/c,5.2/b} \node at (\x,-0.35) {$\vphantom{b}\l$};
+        \foreach \x/\y/\l in {0.9/0.7/b,0.9/1.9/c,4.5/1.9/c} \node[left] at (\x,\y) {$\l$};
+        \end{tikzpicture}\par\smallskip
+        Every $X$ looks like this, up to a bijection supported by $\supp(X)$:
+        \[
+            \bigsqcup_i
+            \begin{aligned}[t]
+                & (\A \smallsetminus \supp(X))^{(n_i) / G_i}, \text{ where} \\
+                & (a_1, \dots, a_{n_i}) \sim (a_{\sigma(1)}, \dots, a_{\sigma(n_i)}) \\
+                & \text{for all } \sigma \in G_i \leqslant \operatorname{Sym}(n_i).
+            \end{aligned}
+        \]
+        The points of $X_T$ are the tuples that use all of $T$, up to $G_i$; so $n_i$ is maximal.
+        Morley's degree only counts these~$i$, so here it is $1 + 1 = 2$, whilst our degree is $2 + 1 = 3$.}%
 \[
     X_T = \{ x \in X : T \subseteq \supp(x) \}.
 \]
 By the choice of $\dim(X)$, the points of $X_T$ have no other atoms outside $\supp(X)$;
 so there are only finitely many of them, and there is at least one.
-Their number does not depend on $T$, as permutations that fix $\supp(X)$ can take $T$ to any other such set.
+Their number $\sizeOf{X_T}$ does not depend on $T$,
+as permutations that fix $\supp(X)$ can take $T$ to any other such set.
 We call it the \emph{degree} $\deg(X)$ of $X$, and let
 \[
     \size(X) = (\dim(X), \deg(X)), \quad\text{ordered lexicographically.}
 \]
 \begin{claim}\label{cl:size}
     Size never grows,
-            \marginnote{\emph{Proof idea.}
+            \marginnote{\emph{In terms of orbits.}
             Let $S = \supp(f)$.
             Then $f$ maps $S$-orbits onto $S$-orbits, and their dimension cannot grow.
-            If size does not drop, $f$ matches up the highest-dimensional ones, and $X_T$ with $Y_T$ (red):\par\smallskip
+            If all sizes agree, $f$ matches up the highest-dimensional ones, and $X_T$ with $Y_T$ (red):\par\smallskip
             \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
             \foreach \x/\l in {0/X,2.9/Y} {
                 \node at (\x+0.65,0.9) {$\l$};
@@ -604,36 +610,53 @@ We call it the \emph{degree} $\deg(X)$ of $X$, and let
     and if they are equal, then $(X f)_T \subseteq (X_T) f$, so $\deg(X f) \leqslant \deg(X)$.
 
     (c) We have just seen that $(X f)_T \subseteq Y_T$ and $(X f)_T \subseteq (X_T) f$.
-    As $X_T$, $(X f)_T$ and $Y_T$ all have $d$ elements, both are equalities, and $f$ is injective on $X_T$.
+    As $X_T$, $(X f)_T$ and $Y_T$ all have $d$ elements, both are equalities, and $f$ maps $X_T$ bijectively onto $Y_T$.
 \end{proof}
 
 \paragraph{Cutting long paths.}
 From now on, let $\Sigma$ be a counterexample.
 \textbf{We may assume that distinct objects of $\gen{\Sigma}$ are disjoint}:
-replacing every object $X$ with $\{X\} \times X$ changes neither dimensions, nor orbit-finiteness, nor exiles.
+replacing every object $X$ with $\{X\} \times X$ changes neither sizes, nor orbit-finiteness, nor the existence of exiles.
 Then a nonempty subset of an object $Y$ knows what $Y$ is, and in particular its support contains $\supp(Y)$.
 
 As $\gen{\Sigma}$ is orbit-infinite, it has morphisms of every length.
 Write $\im(f) = X f$ for the image of $X \xrightarrow{f} Y$.
 Consider the largest size of $\im(f)$, among all morphisms $f$ of length $n$.
         \marginnote{\emph{We run the proof on the running example}, to see where it breaks down.
-        The image of $\mv{a}{b}$ consists of all states where $b$ is free:
+        The image of $\mv{a}{b}$ consists of $\bot$ and all states where $b$ is free:
         \[
-            I_b = \{ (b, x) : x \neq b \},
+            I_b = \{ (b, x) : x \neq b \} \sqcup \{\bot\},
         \]
         a set of size $(1, 1)$.
         For distinct $a_0, \dots, a_n$, the composite
         \[
             \mv{a_0}{a_1} \mv{a_1}{a_2} \cdots \mv{a_{n-1}}{a_n}
         \]
-        has image $I_{a_n}$.
+        moves the value of each $a_i$ to $a_{i-1}$, and now $a_n$ is free (here, $n = 3$):\par\smallskip
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.25cm,y=0.6cm]
+        \foreach \i in {0,1,2,3} \draw[gray!60,densely dotted] (\i,-0.4) -- (\i,4.4);
+        \begin{scope}[shorten <=2.5pt,shorten >=2.5pt]
+        \foreach \i in {0,1,2} {
+            \draw[->,gray!60] (\i,0) -- (\i+1,0);
+            \draw[->,gray,densely dashed] (\i,4-\i) -- (\i+1,3-\i); % the free place
+            \draw[->,sketchpoint,thick] (\i,3-\i) -- (\i+1,4-\i);
+        }
+        \foreach \i/\k in {0/2,0/1,1/4,1/1,2/4,2/3} \draw[->,gray!60] (\i,\k) -- (\i+1,\k);
+        \end{scope}
+        \foreach \i in {0,1,2,3} \foreach \k in {0,...,4} {
+            \ifnum\numexpr\i+\k=4 \draw[gray,fill=white] (\i,\k) circle (2pt);
+            \else \fill (\i,\k) circle (1.5pt); \fi}
+        \foreach \k/\l in {4/a_0,3/a_1,2/a_2,1/a_3,0/x} \node[left] at (-0.06,\k) {$\l$};
+        \foreach \i/\l/\r in {0/a_0/a_1,1/a_1/a_2,2/a_2/a_3} \node[above] at (\i+0.5,4.3) {$\l \coloneqq \r$};
+        \end{tikzpicture}\par\smallskip\noindent
+        So it has image $I_{a_n}$.
         Its length is $n$: its support has $n + 1$ atoms, but $m$ moves that match up like this have at most $m + 1$,
         and if they do not match up, the composite is constant.
         So $(r, d) = (1, 1)$ and $N = 1$.
         \par\smallskip
         For the same reason, $\Delta_0$ consists of the bijections
         \begin{align*}
-            I_b \to I_c : \quad (b, x) &\mapsto (c, x), \\ (b, c) &\mapsto (c, b)
+            I_b \to I_c : \quad (b, c) &\mapsto (c, b), \\ (b, x) &\mapsto (c, x), \\ \bot &\mapsto \bot
         \end{align*}
         for $b \neq c$.}%
 It can only decrease as $n$ grows:
@@ -680,22 +703,26 @@ This set is equivariant and orbit-finite.
     Each $u_{i-1} u_i$ has length $2 N$, so its image has size at most $(r, d)$;
     and at least that, as $w = \cdots u_{i-1} u_i \cdots$.
     So the red maps are in $\Delta_0$,
-    and $w$ is $u_0$, followed by a morphism of $\gen{\Delta_0}$ and by the inclusion $\im(u_m) \subseteq X_{m+1}$,
-    which needs no other atoms, as $\supp(X_{m+1}) \subseteq \supp(\im(u_m))$.
-    If $\gen{\Delta_0}$ were orbit-finite, then the supports of these $w$ would be bounded;
-    but by Lemma~\ref{lem:bounded} they are not, as the $w$ have different lengths and hence lie in different orbits.
+    and $w$ is $u_0$, followed by a morphism of $\gen{\Delta_0}$ and by the inclusion $\im(u_m) \subseteq X_{m+1}$;
+    this last map has no atoms beyond those of $\im(u_m)$,
+    as distinct objects are disjoint and hence $\supp(X_{m+1}) \subseteq \supp(\im(u_m))$.
+    If $\gen{\Delta_0}$ were orbit-finite, then the supports of these $w$'s would be bounded;
+    but by Lemma~\ref{lem:bounded} they are not,
+    as the $w$'s have different lengths and hence lie in different orbits.
 \end{proof}
-\needspace{3\baselineskip}
-So we can choose an equivariant $\Delta \subseteq \Delta_0$ with as few orbits as possible
+\paragraph{Keeping few pieces.}
+We may not need all of $\Delta_0$.
         \marginnote{\emph{In the running example}, $\Delta_0$ has only one orbit, so $\Delta = \Delta_0$.
         Now there are infinitely many objects: one $I_a$ for each atom.\par\smallskip
-        If we add the object $\A$, with
+        If we add a map to $\A \sqcup \{\bot\}$, with
         \[
-            \A^{(2)} \to \A, \quad (a, x) \mapsto x,
+            (a, x) \mapsto x, \quad \bot \mapsto \bot,
         \]
-        then $\Delta_0$ also contains the maps $I_b \to \A$, $(b, x) \mapsto x$, which have no way back.
+        then $\Delta_0$ also contains its restrictions to $I_b$, which have no way back.
         As they can only come last, $\Delta$ does without them.}%
-such that $\gen{\Delta}$ is orbit-infinite.
+So among all equivariant $\Delta \subseteq \Delta_0$ for which $\gen{\Delta}$ is orbit-infinite,
+\textbf{we fix one with as few orbits as possible}.
+There is one, as $\Delta_0$ itself qualifies by Claim~\ref{cl:delta-zero}.
 
 \begin{lemma}[Nothing is lost]\label{lem:lose}
     Let $\Delta$ and $(r, d)$ be as above.
@@ -704,30 +731,30 @@ such that $\gen{\Delta}$ is orbit-infinite.
         and every $X \xrightarrow{g} Y$ in $\gen{\Delta}$ maps $X_T$ bijectively onto $Y_T$,
         for every set $T \ind g$ of $r$ atoms.
         \item $\Delta$ is again a counterexample, and $1 \leqslant r \leqslant \dim(\Sigma)$.
-        \item If there is a morphism $X \to Y$ in $\gen{\Delta}$, then there is also some $Y \to X$.
+        \item In $\gen{\Delta}$, if there is a morphism $X \to Y$, then there is also some $Y \to X$.
     \end{enumerate}
 \end{lemma}
 \begin{proof}
     (a) Let $\im(u) \xrightarrow{v} \im(v)$ be in $\Delta_0$.
     Both objects have size at most $(r, d)$, as $u$ and $v$ have length $N$;
-    and at least $(r, d)$ by Claim~\ref{cl:size}, as $\im(u v)$ is the image of $\im(u)$ under $v$,
-    and a subset of $\im(v)$.
+    and at least $(r, d)$ by Claim~\ref{cl:size}, as $\im(u v)$, which has size $(r, d)$ by definition of $\Delta_0$,
+    is the image of $\im(u)$ under $v$, and a subset of $\im(v)$.
     So all three have size $(r, d)$, and the second part holds for $g \in \Delta_0$ by Claim~\ref{cl:size}(c).
-    Hence it also holds for every composite $g = g_1 \cdots g_n$, if $T \ind g_i$ for all $i$.
-    Any other $T \ind g$ can be taken to such a set by a permutation that fixes $\supp(g)$.
-    So it holds for all $T \ind g$.
+    Hence it also holds for every composite $g = g_1 \cdots g_n$, provided that $T \ind g_i$ for all $i$.
+    But any other $T \ind g$ can be taken to such a set by a permutation that fixes $\supp(g)$,
+    so it holds for all $T \ind g$.
 
     (b) \emph{$\gen{\Delta}$ has no exile.}
     Suppose that some $I \xrightarrow{g} I$ in $\gen{\Delta}$ were to exile $x$ over $S$.
     Write $g = g_1 \cdots g_n$, where all $g_i$ are in $\Delta$, and hence restrictions of some $v_i$ in $\gen{\Sigma}$:
     \[
         \begin{tikzpicture}[font=\footnotesize,>=stealth,text=black,x=1cm,y=1cm,baseline=(current bounding box.center)]
-        \foreach \x/\n/\l in {0/A/{Y = Y_0},2.4/B/{Y_1},4.6/C/{Y_2},8.6/E/{Y_n = Y}} \node (\n) at (\x,0) {$\l$};
-        \foreach \x/\n/\l in {0/a/{I = I_0},2.4/b/{I_1},4.6/c/{I_2},8.6/e/{I_n = I}} \node[sketchpoint] (\n) at (\x,-1.05) {$\l$};
-        \node (D) at (6.5,0) {$\cdots$}; \node[sketchpoint] (d) at (6.5,-1.05) {$\cdots$};
-        \foreach \u/\v/\l in {A/B/1,B/C/2,C/D/3,D/E/n} \draw[->] (\u) -- node[above] {$v_{\l}$} (\v);
-        \foreach \u/\v/\l in {a/b/1,b/c/2,c/d/3,d/e/n} \draw[->,sketchpoint,thick] (\u) -- node[below] {$g_{\l}$} (\v);
-        \foreach \x in {0,2.4,4.6,8.6} \node[rotate=90] at (\x,-0.53) {$\subseteq$};
+        \foreach \x/\n/\l in {0/A/{Y = Y_0},2.4/B/{Y_1},4.6/C/{Y_2},8.6/E/{Y_n = Y}} \node (\n) at (\x,-1.05) {$\l$};
+        \foreach \x/\n/\l in {0/a/{I = I_0},2.4/b/{I_1},4.6/c/{I_2},8.6/e/{I_n = I}} \node[sketchpoint] (\n) at (\x,0) {$\l$};
+        \node (D) at (6.5,-1.05) {$\cdots$}; \node[sketchpoint] (d) at (6.5,0) {$\cdots$};
+        \foreach \u/\v/\l in {A/B/1,B/C/2,C/D/3,D/E/n} \draw[->] (\u) -- node[below] {$v_{\l}$} (\v);
+        \foreach \u/\v/\l in {a/b/1,b/c/2,c/d/3,d/e/n} \draw[->,sketchpoint,thick] (\u) -- node[above] {$g_{\l}$} (\v);
+        \foreach \x in {0,2.4,4.6,8.6} \node[rotate=-90] at (\x,-0.53) {$\subseteq$};
         \end{tikzpicture}
     \]
     The $v_i$ do compose: the codomain of $v_i$ and the domain of $v_{i+1}$ both contain $I_i$,
@@ -735,35 +762,35 @@ such that $\gen{\Delta}$ is orbit-infinite.
     Likewise, $Y_0$ and $Y_n$ both contain $I$, so they are the same object $Y$.
     So $g$ is the restriction of $f = v_1 \cdots v_n : Y \to Y$.
     As $I$ determines $Y$, we have $S \supseteq \supp(I) \supseteq \supp(Y)$;
-    so independent copies of $f$ over $S$ restrict to independent copies of $g$.
-    So $f$ would exile $x$ over $S$, although $\gen{\Sigma}$ has no exile.
+    so independent copies of $f$ over $S$ restrict to those of $g$.
+    So $f$ would exile $x$ over $S$, but $\gen{\Sigma}$ has no exile.
 
-    \emph{$1 \leqslant r \leqslant \dim(\Sigma)$.}
-    The second part is clear, by Claim~\ref{cl:size}(a).
+    \emph{The bounds on $r$.}
+    We have $r \leqslant \dim(\Sigma)$ by Claim~\ref{cl:size}(a).
     If $r$ were $0$, then every point of $X$ would be supported by $\supp(X)$,
     and hence every $X \to Y$ in $\gen{\Delta}$ by $\supp(X) \cup \supp(Y)$; so $\gen{\Delta}$ would be orbit-finite.
 
-    (c) It is enough to show this for every generator $X \xrightarrow{g} Y$ in $\Delta$.
-    Suppose that there were no way back $Y \to X$, and take a composite
+    (c) It is enough to show this for generators $X \xrightarrow{g} Y$ in $\Delta$.
+    Suppose that there were no way back $Y \to X$ in $\gen{\Delta}$, and consider a composite
     \[
         \cdots X^\pi \xrightarrow{g^\pi} Y^\pi \to \cdots \to X^\tau \xrightarrow{g^\tau} Y^\tau \cdots
     \]
     of generators in $\Delta$, which uses $\Orbit(g)$ twice.
-    There is a morphism $X^\pi \to X^\tau$, and hence also some $X^\tau \to X^\pi$, by Lemma~\ref{lem:ladder}(a),
-    applied to the preorder ``there is a morphism $X \to Y$'' on objects.
+    Its middle part gives a morphism $X^\pi \to X^\tau$,
+    and hence there is also some $X^\tau \to X^\pi$, by Lemma~\ref{lem:ladder}(a),
+    applied to the preorder ``there is a morphism $X \to Y$ in $\gen{\Delta}$'' on objects.
     So we get $Y^\pi \to X^\tau \to X^\pi$, and thus a way back $Y \to X$ after all.
 
     So every composite would use $\Orbit(g)$ at most once;
     what comes before and after is composed of generators in $\Delta \smallsetminus \Orbit(g)$.
     But these only generate an orbit-finite category, as $\Delta$ has as few orbits as possible.
-    Hence $\gen{\Delta}$ would be orbit-finite, too.
-    This is impossible, so there is a way back.
+    Hence $\gen{\Delta}$ would be orbit-finite, too, which is impossible.
 \end{proof}
 
 %==========================================================================
-\section{Almost equal}\label{sec:almost}
+\section{All roads lead to Rome}\label{sec:almost}
 Let $\Delta$ and $(r, d)$ be as in Lemma~\ref{lem:lose}.
-From now on, all morphisms are in $\gen{\Delta}$, and $T$ always consists of $r$ atoms.
+\textbf{From now on, all morphisms are in $\gen{\Delta}$, and $T$ always consists of $r$ atoms.}
 Two morphisms $f, f' : X \to Y$ are \emph{almost equal}, written $f \equiv f'$,
 if they agree on $X_T$ for $T \ind (f, f')$.
 It does not matter which such $T$ we take, as they are all related by permutations that fix $f$ and $f'$.
@@ -776,39 +803,47 @@ It does not matter which such $T$ we take, as they are all related by permutatio
     \end{enumerate}
 \end{claim}
 \begin{proof}
-    The first part is clear; for transitivity, take $T$ independent from all three morphisms.
-    Below, $T$ is always independent from all morphisms involved, and we use Lemma~\ref{lem:lose}(a).
+    Below, we always choose $T$ to be independent from all morphisms involved.
+    So any $X \xrightarrow{f} Y$ among them maps $X_T$ bijectively onto $Y_T$, by Lemma~\ref{lem:lose}(a).
+
+    The first part is clear; for transitivity, three morphisms are involved.
 
     (a) If $x \in X_T$, then $x f = x f' \in Y_T$, and hence $x f g = x f' g'$.
 
     (b) Let $S = \supp(X) \cup \supp(Y)$, and let $x \in X_T$.
     Then $x f \in Y_T$, so both $x$ and $x f$ are supported by $S \cup T$.
-    Now $T \ind_S f$ and $T \ind_S f^\pi$.
-    So by Lemma~\ref{lem:ind}, applied to a tuple that lists $T$, some $\tau$ fixes $S \cup T$ and takes $f$ to $f^\pi$.
+    By our choice of $T$, we have $T \ind f$ and $T \ind f^\pi$, and hence also the weaker $T \ind_S f$ and $T \ind_S f^\pi$.
+    So by Lemma~\ref{lem:ind} over $S$, applied to a tuple that lists $T$,
+    some $\tau$ fixes $S \cup T$ and takes $f$ to $f^\pi$.
     Therefore $x f^\pi = (x f)^\tau = x f$.
 
     (c) $f$ permutes the $d$ elements of $X_T$, so $f^{d!}$ fixes all of them.
 \end{proof}
 
 Claim~\ref{cl:almost} does not need that no one is exiled; the next lemma does:
-        \marginnote[-4\baselineskip]{\begin{tikzpicture}[font=\footnotesize]
-        \draw[sketch,fill=sketchfill] (0,0) ellipse (1.55 and 0.95);
-        \draw[sketch,fill=sketchshade] (-0.65,0) ellipse (0.72 and 0.5);
-        \node at (-0.65,0) {$X$}; \node at (0.55,0.55) {$f$};
-        \draw[sketchpoint,thick,densely dashed] (1.35,-0.3) ellipse (0.62 and 0.3);
-        \node[sketchpoint] at (1.75,-0.3) {$T$};
-        \draw[sketchpoint,thick] (2.55,0.7) ellipse (0.62 and 0.3);
-        \node[sketchpoint] at (2.55,0.7) {$T$};
+        \marginnote[-9\baselineskip]{\begin{tikzpicture}[font=\footnotesize,x=0.93cm,y=0.93cm]
+        \foreach \x in {-0.8,0.8} \fill[sketchfill] (\x,0) ellipse (1.45 and 0.8);
+        \begin{scope}
+        \clip (-0.8,0) ellipse (1.45 and 0.8);
+        \fill[sketchshade] (0.8,0) ellipse (1.45 and 0.8); % they share exactly supp(X)
+        \end{scope}
+        \foreach \x in {-0.8,0.8} \draw[sketch] (\x,0) ellipse (1.45 and 0.8);
+        \node at (0,0) {$X$}; \node at (1.15,0.42) {$f$}; \node at (-1.45,0) {$f_1$};
+        \draw[sketchpoint,thick,densely dashed] (2.05,-0.2) ellipse (0.62 and 0.3);
+        \node[sketchpoint] at (2.42,-0.2) {$T$};
+        \draw[sketchpoint,thick] (2.05,1.05) ellipse (0.62 and 0.3);
+        \node[sketchpoint] at (2.05,1.05) {$T$};
         \end{tikzpicture}\par\smallskip
         \noindent $f$ fixes $X_T$ pointwise: for the solid $T$ by definition of $f \equiv \id_X$,
-        for the dashed $T$ by Lemma~\ref{lem:almost-id}.}%
+        for the dashed $T$ by Lemma~\ref{lem:almost-id}.
+        In the proof, $T$ may meet $f$, but not the copy $f_1$, as $x \ind_{\supp(X)} f_1$.}%
 \begin{lemma}\label{lem:almost-id}
     Let $f : X \to X$ be almost equal to $\id_X$.
-    Then $f$ fixes all points of $X_T$ for every $T \ind X$, \textbf{even if $T$ meets $\supp(f)$}.
+    Then $f$ fixes all points of $X_T$ for every $T \ind X$, \textbf{even if $T \nind (f, \id_X)$}.
 \end{lemma}
 \begin{proof}
     Suppose that $f$ were to move some $x \in X_T$.
-            \marginnote[-2\baselineskip]{\emph{In the running example}, this fails, and the proof breaks down here:
+            \marginnote[-5\baselineskip]{\emph{In the running example}, this fails, and the proof breaks down here:
             \[
                 f = \mv{a}{b} \mv{b}{c} \mv{c}{a},
             \]
@@ -833,10 +868,12 @@ Claim~\ref{cl:almost} does not need that no one is exiled; the next lemma does:
             \end{tikzpicture}}%
     We show that $f$ would then exile $x$ over $\supp(X)$, which is impossible.
     Let $f_1, f_2, \dots$ be independent copies of $f$ over $\supp(X)$.
-    Like $f$, they are almost equal to $\id_X$; and $T \ind f_i$, as $x \ind_{\supp(X)} f_i$.
+    Like $f$, they are almost equal to $\id_X$.
+    Moreover, $T \ind f_i$: as $T \subseteq \supp(x)$ and $x \ind_{\supp(X)} f_i$,
+    any atom of $T$ in $\supp(f_i)$ would be in $\supp(X)$, but $T \ind X$.
     So every $f_i$ fixes all points of $X_T$; in particular, $x f_1 = x$.
 
-    Now suppose that $x$ were to come back, i.e.~$x f f_1 \cdots f_n = x$.
+    Now suppose that $x$ came back, i.e.~$x f f_1 \cdots f_n = x \in X_T$.
     Then $T \subseteq \supp(x) \subseteq \supp(x f) \cup \supp(f_1) \cup \cdots \cup \supp(f_n)$,
     but $T \ind f_i$ for all $i$; so $x f \in X_T$.
     But then all $f_i$ would fix $x f$, and $x f = x f f_1 \cdots f_n = x$, although $f$ moves $x$.
@@ -847,20 +884,20 @@ Claim~\ref{cl:almost} does not need that no one is exiled; the next lemma does:
 Going back and forth, we get the same for all morphisms:
 \begin{lemma}\label{lem:almost-equal}
     Let $h, h' : X \to Z$ be almost equal.
-    Then they agree on $X_T$ for every $T \ind (X, Z)$, \textbf{even if $T$ meets $\supp(h)$ or $\supp(h')$}.
+    Then they agree on $X_T$ for every $T \ind (X, Z)$, \textbf{even if $T \nind (h, h')$}.
 \end{lemma}
 \begin{proof}
     We go from $X$ to $Z$ by $h$, come back by some $g$, and go to $Z$ again by $h'$.
-            \marginnote[-2\baselineskip]{\begin{tikzpicture}[x=0.75cm,font=\footnotesize,>=stealth]
-            \fill[sketchfill] (-0.32,0.35) rectangle (0.32,-1.75); \fill[sketchfill] (1.88,0.35) rectangle (2.52,-2.45);
-            \node[sketch] at (0,0.6) {$X_T$}; \node[sketch] at (2.2,0.6) {$Z_T$};
-            \node (x) at (0,0) {$x$}; \node (z) at (2.2,-0.7) {$z$}; \node (y) at (0,-1.4) {$x$}; \node (w) at (2.2,-2.1) {$z$};
-            \draw[->,sketchpoint,thick] (x) -- node[above] {$h$} (z);
-            \draw[->,sketch,thick] (z) -- node[above] {$g$} (y);
-            \draw[->,sketchpoint,thick] (y) -- node[above] {$h'$} (w);
-            \draw[gray,decorate,decoration={brace,mirror,amplitude=3pt}] (-0.42,0.05) -- node[left=3pt] {$h g \equiv \id$} (-0.42,-1.45);
-            \draw[gray,decorate,decoration={brace,amplitude=3pt}] (2.62,-0.65) -- node[right=3pt] {$g h' \equiv \id$} (2.62,-2.15);
-            \end{tikzpicture}\par\smallskip
+            \marginnote[-2\baselineskip]{\begin{tikzpicture}[x=1.15cm,y=1cm,font=\footnotesize,>=stealth]
+        \fill[sketchfill] (-0.3,-0.25) rectangle (2.3,0.25); \fill[sketchfill] (0.7,-1.35) rectangle (3.3,-0.85);
+        \node[sketch,left] at (-0.3,0) {$X_T$}; \node[sketch,left] at (0.7,-1.1) {$Z_T$};
+        \node (x) at (0,0) {$x$}; \node (z) at (1,-1.1) {$z$}; \node (y) at (2,0) {$x$}; \node (w) at (3,-1.1) {$z$};
+        \draw[->,sketchpoint,thick] (x) -- node[above right=-2pt] {$h$} (z);
+        \draw[->,sketch,thick] (z) -- node[above left=-2pt] {$g$} (y);
+        \draw[->,sketchpoint,thick] (y) -- node[above right=-2pt] {$h'$} (w);
+        \draw[gray,decorate,decoration={brace,amplitude=3pt}] (-0.05,0.35) -- node[above=3pt] {$h g \equiv \id$} (2.05,0.35);
+        \draw[gray,decorate,decoration={brace,mirror,amplitude=3pt}] (0.95,-1.45) -- node[below=3pt] {$g h' \equiv \id$} (3.05,-1.45);
+        \end{tikzpicture}\par\smallskip\noindent
             Both round trips lead back to where they started.}%
 
     \emph{The way back.}
@@ -1007,23 +1044,25 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
     A point $x \in X_0$ travels along this path, and at some time it may become settled for $Z$.
     So let
             \marginnote[-5\baselineskip]{How $f_1 \cdots f_n$ moves the points of $X_0$:\par\smallskip
-            \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-            \fill[sketchfill] (0.35,-3.3) -- (0.35,0) -- (1.35,0) -- (1.35,-0.55) -- (1.9,-0.55) -- (1.9,-1.65) -- (2.75,-1.65) -- (2.75,-3.3) -- cycle;
+            \begin{tikzpicture}[x=0.72cm,y=0.75cm,font=\footnotesize,>=stealth]
+            \fill[sketchfill] (0,0) -- (0,1) -- (1,1) -- (1,1.55) -- (3,1.55) -- (3,2.4) -- (6,2.4) -- (6,0) -- cycle;
             \foreach \r/\l in {0/{X_0},1/{X_1},2/{X_2},3/{X_3},4/{X_4},6/{Z}} {
-                \draw[gray!60] (0.35,-0.55*\r) -- (3.95,-0.55*\r);
-                \node[left] at (0.32,-0.55*\r) {$\l$};
+                \draw[gray!60] (\r,0) -- (\r,3.6);
+                \node[above] at (\r,3.6) {$\vphantom{X_0}\l$};
             }
-            \node[left] at (0.32,-2.72) {$\vdots$};
-            \node[sketch,fill=sketchfill,inner sep=1pt] at (1.62,-2.75) {settled};
-            \draw[->,sketch,thick,shorten <=2.5pt,shorten >=2.5pt] (0.8,0) -- (0.8,-3.3);
-            \draw[sketchpoint,thick,densely dashed,shorten <=2.5pt] (2.4,0) -- (2.4,-1.1);
-            \draw[sketchpoint,line width=1.6pt] (2.4,-1.1) -- (2.4,-1.65);
-            \draw[->,sketch,thick,shorten >=2.5pt] (2.4,-1.65) -- (2.4,-3.3);
-            \draw[->,sketchpoint,thick,densely dashed,shorten <=2.5pt,shorten >=2.5pt] (3.4,0) -- (3.4,-3.3);
-            \foreach \x in {0.8,2.4,3.4} { \fill (\x,0) circle (1.5pt); \fill (\x,-3.3) circle (1.5pt); }
-            \node[sketchpoint,right] at (2.4,-1.38) {$f_3$};
-            \node[sketchpoint,right] at (2.4,-0.8) {$h_2$};
-            \node[sketchpoint,right] at (3.4,-0.8) {$h_n$};
+            \node[above] at (5,3.6) {$\vphantom{X_0}\cdots$};
+            \node[sketch,fill=sketchfill,inner sep=1pt] at (5,1.25) {settled};
+            \begin{scope}[shorten <=2.5pt,shorten >=2.5pt]
+            \draw[->,sketch,thick] (0,0.45) -- (6,0.45);
+            \draw[sketchpoint,thick,densely dashed,shorten >=0pt] (0,2.05) -- (2,2.05);
+            \draw[sketchpoint,line width=1.6pt,shorten <=0pt,shorten >=0pt] (2,2.05) -- (3,2.05);
+            \draw[->,sketch,thick,shorten <=0pt] (3,2.05) -- (6,2.05);
+            \draw[->,sketchpoint,thick,densely dashed] (0,3.05) -- (6,3.05);
+            \end{scope}
+            \foreach \y in {0.45,2.05,3.05} { \fill (0,\y) circle (1.5pt); \fill (6,\y) circle (1.5pt); }
+            \node[sketchpoint,above] at (2.5,2.05) {$f_3$};
+            \node[sketchpoint,above=2pt,fill=white,inner sep=1pt] at (1,2.05) {$h_2$};
+            \node[sketchpoint,above=2pt,fill=white,inner sep=1pt] at (3,3.05) {$h_n$};
             \end{tikzpicture}\par\smallskip
             From $X_i$ on, settled points move in a way that is supported by $\supp(X_i) \cup \supp(Z)$.}%
     \begin{gather*}

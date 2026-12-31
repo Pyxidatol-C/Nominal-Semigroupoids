@@ -5297,20 +5297,23 @@ generator ρ_{a, b} : Q -> Q =
   Atom(a) -> Pair(a, b)
   Pair(x, y) -> Atom(x)
 ` },
-  { id: 'go', label: 'go_ab', hover: '§2, return tickets: (a, x) is in town a, with a ticket to x. An exile at length 3: round a triangle, two tickets are swapped.', verdict: 'exile', level: 3,
-    dsl: `orbit Ticket 2     # in a, ticket to x
-generator go_{a, b} : Q -> Q =
-  Ticket(a, b) -> Ticket(b, a)
-  Ticket(a, x) -> Ticket(b, x)
-  Ticket(x, y) -> Ticket(b, a)
+  { id: 'go', label: '[a := b]', hover: '§2, the running example. In the memory (a, x), a is free, x holds 1, and all others hold 0. An exile at length 3: [a := b][b := c][c := a] swaps the values of b and c.', verdict: 'exile', level: 3,
+    dsl: `orbit Memory 2     # (a, x): a is free, x holds 1
+orbit ⊥ 0          # crashed
+generator move_{a, b} : Q -> Q =     # [a := b]
+  Memory(a, b) -> Memory(b, a)
+  Memory(a, x) -> Memory(b, x)
+  Memory(x, y) -> ⊥
 ` },
-  { id: 'goI', label: 'I_a → I_b', hover: '§3, return tickets: go_ab restricted to the travellers in town a. An exile at length 3.', verdict: 'exile', level: 3,
-    dsl: `orbit Ticket 2
-object I_{a} =     # in town a
-  Ticket(a, x)
-generator go_{a, b} : I_{a} -> I_{b} =
-  Ticket(a, b) -> Ticket(b, a)
-  Ticket(a, x) -> Ticket(b, x)
+  { id: 'goI', label: 'I_a → I_b', hover: '§3, the running example: [a := b] restricted to the memories where a is free, and ⊥. An exile at length 3.', verdict: 'exile', level: 3,
+    dsl: `orbit Memory 2
+orbit ⊥ 0
+object I_{a} =     # a is free, or crashed
+  Memory(a, x)
+  | ⊥
+generator move_{a, b} : I_{a} -> I_{b} =     # [a := b]
+  Memory(a, b) -> Memory(b, a)
+  Memory(a, x) -> Memory(b, x)
 ` },
   { id: 'theta', label: 'θ_ab', hover: '§5: θ_ab sends a to (a, b), and flips all pairs. An exile: a.', verdict: 'exile', level: 1,
     dsl: `orbit Atom 1
