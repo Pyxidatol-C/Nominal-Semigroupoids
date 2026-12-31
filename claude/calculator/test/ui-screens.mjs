@@ -7,7 +7,7 @@
 //   crossings   Even crossings, k = 2: two automata of different shapes
 //   taxis       Taxis, k = 2: only the part around the state of the word
 //   meeting     Meeting: a twin without an automaton
-//   exiles      go_ab: "∞ orbits", the levels and the certificate
+//   exiles      [a := b] (id go): "∞ orbits", the levels and the certificate
 //   random      a random example (seed 1), run
 //   running     the shifter (MT26's, added to the chips) 3 s in (■ after the shots)
 //   stopped     the shifter stopped by ■ 3 s in

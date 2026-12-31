@@ -13,7 +13,7 @@ The page follows Exiles.tex instead of MT26, and gets the examples of Zoo.tex. (
 ## 2. The examples (src/examples.js)
 
 Two groups of chips. The hover title says what the example is, where it is from, and the expected answer.
-- **Exiles**, in the order of the text: const_a (2 orbits), del_a, (a b), rho_ab (5), go_ab (length 3; the page opens with it), I_a -> I_b, theta_ab, J_a -> J_c.
+- **Exiles**, in the order of the text: const_a (2 orbits), del_a, (a b), rho_ab (5), [a := b] (id go; length 3; the page opens with it), I_a -> I_b, theta_ab, J_a -> J_c.
 - **Zoo**, in the order of Zoo.tex, the good language before its bad twin: first = last (3), first again; hats (119), my hat; even crossings (148), even nestings; tunnel (120), cul-de-sac; LRU (16), MRU; majority (186), half (42); pieces (48); aa = 1 (252); edges meet (16); tags (41), no tag in itself.
 
 MT26's examples (q_abc, the shifter, s and e_bc, section 4, ...) left the page. They are in test/mt26-examples.js, where the engine's tests use them.
