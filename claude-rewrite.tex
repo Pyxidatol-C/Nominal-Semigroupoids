@@ -62,7 +62,8 @@
 
 \title{Which automata are monoids?
 \\ Those that exile no one}
-\author{written by Claude (Opus 5.6), after the notes of Boja\'nczyk, Ghosh, Klin and Yang}
+\author{written by Claude (Opus 5.6), after the notes of Boja\'nczyk, Ghosh, Klin and Yang;
+\\ read, checked, and revised by Jingjie Yang.}
 \date{\today}
 \maketitle
 
@@ -615,9 +616,9 @@ We call it the \emph{degree} $\deg(X)$ of $X$, and let
 
 \paragraph{Cutting long paths.}
 From now on, let $\Sigma$ be a counterexample.
-\textbf{We may assume that distinct objects of $\gen{\Sigma}$ are disjoint}:
+\textbf{In this section, we may assume that distinct objects of $\gen{\Sigma}$ are disjoint}:
 replacing every object $X$ with $\{X\} \times X$ changes neither sizes, nor orbit-finiteness, nor the existence of exiles.
-Then a nonempty subset of an object $Y$ knows what $Y$ is, and in particular its support contains $\supp(Y)$.
+Then a nonempty subset of an object $Y$ knows what $Y$ is, so its support contains $\supp(Y)$.
 
 As $\gen{\Sigma}$ is orbit-infinite, it has morphisms of every length.
 Write $\im(f) = X f$ for the image of $X \xrightarrow{f} Y$.
@@ -849,14 +850,8 @@ Claim~\ref{cl:almost} does not need that no one is exiled; the next lemma does:
             \]
             restricted to $I_a$, is almost equal to $\id$, but it swaps $(a, b)$ and $(a, c)$.
             So it exiles both of them.\par\medskip
-            In general, $x$ is stuck in the wrong place, or some atom of $T$ is lost for ever:\par\smallskip
+            In general, some atom of $T$ is lost for ever, or $x$ is stuck in the wrong place:\par\smallskip
             \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
-            \fill[sketchfill] (-0.4,-0.45) rectangle (1.6,0.35);
-            \node[sketch,anchor=west] at (1.65,-0.05) {$X_T$};
-            \fill[sketchpoint] (0,0) circle (1.6pt) node[below=1pt] {$x$};
-            \fill (1.2,0) circle (1.6pt) node[below=1pt] {$x f$};
-            \draw[->,sketchpoint,thick,shorten <=3pt,shorten >=3pt] (0,0) -- node[above=-1pt] {$f$} (1.2,0);
-            \begin{scope}[yshift=-1.2cm]
             \fill[sketchfill] (-0.4,-0.45) rectangle (0.4,0.35);
             \node[sketch,anchor=east] at (-0.42,-0.05) {$X_T$};
             \fill[sketchpoint] (0,0) circle (1.6pt) node[below=1pt] {$x$};
@@ -864,6 +859,12 @@ Claim~\ref{cl:almost} does not need that no one is exiled; the next lemma does:
             \draw[->,sketchpoint,thick,shorten <=3pt,shorten >=3pt] (0,0) -- node[above=-1pt] {$f$} (1.2,0);
             \draw[->,sketch,shorten <=3pt,shorten >=3pt] (1.2,0) -- node[above=-1pt] {$f_1$} (2.0,0);
             \draw[->,sketch,shorten <=3pt,shorten >=3pt] (2.0,0) -- node[above=-1pt] {$f_2$} (2.8,0);
+            \begin{scope}[yshift=-1.2cm]
+            \fill[sketchfill] (-0.4,-0.45) rectangle (1.6,0.35);
+            \node[sketch,anchor=east] at (-0.42,-0.05) {$X_T$};
+            \fill[sketchpoint] (0,0) circle (1.6pt) node[below=1pt] {$x$};
+            \fill (1.2,0) circle (1.6pt) node[below=1pt] {$x f$};
+            \draw[->,sketchpoint,thick,shorten <=3pt,shorten >=3pt] (0,0) -- node[above=-1pt] {$f$} (1.2,0);
             \end{scope}
             \end{tikzpicture}}%
     We show that $f$ would then exile $x$ over $\supp(X)$, which is impossible.
@@ -926,14 +927,29 @@ By Lemma~\ref{lem:almost-equal}, if $x \in X_T$ for some $T \ind (X, Z)$, then f
         \marginnote[-\baselineskip]{\emph{RUNNING example} (for this section).
         On $\A \sqcup \A^{(2)}$, let $\theta_{ab}$ send $a \mapsto (a, b)$, fix the other atoms,
         and flip all pairs.
-        It exiles $a$; where does the proof notice?
+        It exiles $a$ over $\varnothing$:\par\smallskip
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.25cm,y=0.5cm]
+        \foreach \i in {0,1,2,3} \draw[gray!60,densely dotted] (\i,-0.4) -- (\i,3.4);
+        \begin{scope}[shorten <=2.5pt,shorten >=2.5pt]
+        \foreach \i in {0,1,2} \draw[->,gray!60] (\i,3) -- (\i+1,3);
+        \foreach \i in {1,2} \draw[->,gray!60] (\i,2) -- (\i+1,2);
+        \foreach \i/\k in {0/1,0/0,1/0,2/1} \draw[->,gray!60] (\i,\k) -- (\i+1,1-\k);
+        \draw[->,sketchpoint,thick] (0,2) -- (1,1);
+        \draw[->,sketchpoint,thick] (1,1) -- (2,0);
+        \draw[->,sketchpoint,thick] (2,0) -- (3,1);
+        \end{scope}
+        \foreach \i in {0,1,2,3} \foreach \k in {0,1,2,3} \fill (\i,\k) circle (1.5pt);
+        \foreach \k/\l in {3/x,2/a,1/{(a, b)},0/{(b, a)}} \node[left] at (-0.06,\k) {$\l$};
+        \foreach \i/\l in {0/{a b},1/{a_1 b_1},2/{a_2 b_2}} \node[above] at (\i+0.5,3.3) {$\theta_{\l}$};
+        \end{tikzpicture}\par\smallskip\noindent
+        Where does the proof notice?
         All sizes are $(2, 2)$, so $N = 1$; the image of $\theta_{ab}$ is
         \[
             J_a = (\A \smallsetminus \{a\}) \sqcup \A^{(2)};
         \]
         and we may take for $\Delta$ the orbit of all
         \[
-            J_a \xrightarrow{\theta_{cb}} J_c, \quad\text{$a, b, c$ distinct.}
+            J_a \xrightarrow{\theta_{ba}} J_b, \quad a \neq b.
         \]
         Now $f \equiv f'$ iff both flip all pairs, or neither does.
         So for any $Z$, all pairs are settled.
@@ -952,17 +968,19 @@ We now collapse all of them.
     Let $X$ and $Z$ be as above.
     \begin{enumerate}[(a)]
         \item If $x \in X$ is not settled for $Z$, then it has fewer than $r$ atoms outside $\supp(X) \cup \supp(Z)$.
-        \item Settled points stay settled along the way:
+        \item Once settled, always settled:
         if $x \in X$ is settled for $Z$, and there are $X \xrightarrow{f} Y \to Z$, then $x f$ is settled for $Z$, too.
         \item Restricted to the points that are settled for $Z$,
         every $h : X \to Z$ is supported by $\supp(X) \cup \supp(Z)$.
     \end{enumerate}
 \end{claim}
 \begin{proof}
-    (a) Otherwise, as $\dim(X) = r$, we would have $x \in X_T$ for some $T \ind (X, Z)$,
-    and $x$ would be settled by Lemma~\ref{lem:almost-equal}.
+    (a) Otherwise, $T = \supp(x) \smallsetminus (\supp(X) \cup \supp(Z))$ would consist of exactly $r$ atoms,
+    as $\dim(X) = r$.
+    So $x \in X_T$ and $T \ind (X, Z)$, and $x$ would be settled by Lemma~\ref{lem:almost-equal}.
 
-    (b) If $h \equiv h' : Y \to Z$, then $f h \equiv f h'$ by Claim~\ref{cl:almost}(a), and so $x f h = x f h'$.
+    (b) If $h \equiv h' : Y \to Z$, then $f h \equiv f h' : X \to Z$ by Claim~\ref{cl:almost}(a),
+    and so $x f h = x f h'$ whenever $x \in X$ is settled for $Z$.
 
     (c) Let $\pi$ fix $\supp(X) \cup \supp(Z)$.
     If $x$ is settled for $Z$, then so is $x^\pi$; and $h^\pi \equiv h$ by Claim~\ref{cl:almost}(b).
@@ -971,25 +989,42 @@ We now collapse all of them.
 \end{proof}
 
 \paragraph{The quotient.}
-Let $X / Z$ be $X$ with all points that are settled for $Z$ collapsed to one new point $\bot_{X/Z}$,
-which we add even if there are none.
-It remembers $X$ and $Z$, e.g.~as $(\bot, X, Z)$; so
-        \marginnote[-5\baselineskip]{\emph{In the running example},
+Let $X / Z$ be $X$ with all points that are settled for $Z$ collapsed to one new point,
+$\bot_{X/Z} = (\bot, X, Z)$.
+        \marginnote[-10\baselineskip]{\emph{In the running example},
         \[
             J_a / Z = (\A \smallsetminus \{a\}) \sqcup \{\bot\},
         \]
-        and $\theta_{cb} / Z$ sends $c \mapsto \bot$ and fixes everything else:
-        this is $\del_c$, from the first page.\par\smallskip
-        So $\gen{\Delta'}$ has an exile: for $Z = J_a$, the composite
-        \[
-            J_a / Z \xrightarrow{\theta_{cb} / Z} J_c / Z \xrightarrow{\theta_{ab'} / Z} J_a / Z
-        \]
-        sends $c \mapsto \bot$, for ever, but its independent copies fix $c$.\par\smallskip
-        Hence $\theta_{cb} \theta_{ab'}$ exiles $c$ in $J_a$, too:
-        it sends $c \mapsto (c, b) \mapsto (b, c)$, and its independent copies fix $(b, c)$.}%
-\[
-    \supp(X / Z) = \supp(X) \cup \supp(Z).
-\]
+        and $\theta_{ba} / Z$ is $\del_b$, from the first page.
+        So $\theta_{ba} \theta_{ab} : J_a \to J_a$ becomes $\del_b$, too:\par\smallskip
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.75cm,y=0.5cm]
+        \fill[sketchfill] (-0.32,-0.5) rectangle (2.32,1.5);
+        \foreach \i/\j/\p in {0/a/b,1/b/a,2/a/b} {
+            \node (h\i) at (\i,4.1) {$J_{\j}$};
+            \node (c\i) at (\i,3) {$\vphantom{b}c$}; \node (p\i) at (\i,2) {$\vphantom{b}\p$};
+            \node (u\i) at (\i,1) {$(a, b)$}; \node (v\i) at (\i,0) {$(b, a)$};
+            \node (H\i) at (\i,-2.2) {$J_{\j} / Z$};
+            \node (C\i) at (\i,-3.3) {$\vphantom{b}c$}; \node (P\i) at (\i,-4.3) {$\vphantom{b}\p$};
+            \node (B\i) at (\i,-5.3) {$\bot$};
+        }
+        \draw[->,sketchpoint,thick] (1,-0.62) -- (1,-1.62);
+        \draw[->] (h0) -- node[above=-1pt] {$\theta_{ba}$} (h1); \draw[->] (h1) -- node[above=-1pt] {$\theta_{ab}$} (h2);
+        \draw[->] (H0) -- node[above=-1pt] {$\theta_{ba} / Z$} (H1);
+        \draw[->] (H1) -- node[above=-1pt] {$\theta_{ab} / Z$} (H2);
+        \foreach \i/\j in {0/1,1/2} {
+            \draw[->,gray!60] (c\i) -- (c\j); \draw[->,gray!60] (C\i) -- (C\j); \draw[->,gray!60] (u\i) -- (v\j);
+        }
+        \draw[->,gray!60] (v0) -- (u1); \draw[->,gray!60] (p1) -- (u2); \draw[->,gray!60] (P1) -- (B2);
+        \draw[->,gray!60] (B0) -- (B1);
+        \begin{scope}[sketchpoint,thick]
+        \draw[->] (p0) -- (v1); \draw[->] (v1) -- (u2);
+        \draw[->] (P0) -- (B1); \draw[->] (B1) -- (B2);
+        \end{scope}
+        \end{tikzpicture}\par\smallskip\noindent
+        For $Z = J_a$, both exile $b$ over $\{a\}$: their independent copies fix $b$, but also $(a, b)$ and $\bot$.}%
+This point is not in $X$, as no set occurs inside one of its own elements;
+for the same reason, $X / Z$ determines $X$ and $Z$, and so $\supp(X / Z) = \supp(X) \cup \supp(Z)$.
+
 Given $X \xrightarrow{f} Y \to Z$, let $X/Z \xrightarrow{f / Z} Y/Z$ send $\bot_{X/Z} \mapsto \bot_{Y/Z}$, and
 \[
     x \mapsto \begin{cases}
@@ -998,13 +1033,35 @@ Given $X \xrightarrow{f} Y \to Z$, let $X/Z \xrightarrow{f / Z} Y/Z$ send $\bot_
     \end{cases}
 \]
 By Claim~\ref{cl:settled}(b), we have $(f/Z) (g/Z) = (fg)/Z$ for all $X \xrightarrow{f} Y \xrightarrow{g} Y' \to Z$.
+        \marginnote{Three cases, for $x \neq \bot_{X/Z}$:\par\smallskip
+        \begin{tikzpicture}[font=\footnotesize,>=stealth,x=1.12cm,y=0.95cm]
+        \node (x) at (0,1) {$x$};
+        \node (y) at (1,1.5) {$x f$}; \node (b) at (1,0) {$\bot$};
+        \node (z) at (2,2) {$x f g$}; \node (c) at (2,1) {$\bot$}; \node (d) at (2,0) {$\bot$};
+        \draw[->,sketch] (x) -- (y); \draw[->,sketch] (y) -- (z);
+        \draw[->,sketchpoint] (x) -- (b); \draw[->,sketchpoint] (y) -- (c); \draw[->,sketchpoint] (b) -- (d);
+        \node at (0.5,2.6) {$f/Z$}; \node at (1.5,2.6) {$g/Z$};
+        \begin{scope}[right,align=left,inner sep=1pt]
+        \node at (2.4,2) {$x f g$ not settled};
+        \node at (2.4,1) {$x f g$ settled,\\ but $x f$ not};
+        \node at (2.4,0) {$x f$ settled, \\ so $x f g$, too};
+        \end{scope}
+        \end{tikzpicture}\par\smallskip\noindent
+        So $x \mapsto \bot$ iff $x f g$ is settled, as for $(f g) / Z$.}%
 Let
 \[
     \Delta' = \{ X/Z \xrightarrow{f/Z} Y/Z : \text{$(X \xrightarrow{f} Y) \in \Delta$, and there is some $Y \to Z$} \}.
 \]
 This set is equivariant and orbit-finite.
-As the objects $X/Z$ remember $X$ and $Z$,
-every morphism of $\gen{\Delta'}$ is of the form $f/Z$ with $f \in \gen{\Delta}$.
+If $X/Z \xrightarrow{f/Z} Y/Z$ and $Y'/Z' \xrightarrow{g/Z'} Y''/Z'$ can be composed,
+then $Y/Z = Y'/Z'$, so $Y = Y'$ and $Z = Z'$; hence their composite is $(f g) / Z$.
+Conversely, $\id_X / Z = \id_{X/Z}$, and $(f_1 \cdots f_n) / Z = (f_1 / Z) \cdots (f_n / Z)$
+for all $f_1, \dots, f_n \in \Delta$.
+Therefore
+\[
+    \gen{\Delta'} = \{ X/Z \xrightarrow{f/Z} Y/Z :
+    \text{$(X \xrightarrow{f} Y) \in \gen{\Delta}$, and there is some $Y \to Z$} \}.
+\]
 We claim that $\Delta'$ is a counterexample of smaller dimension.
 
 \begin{claim}\label{cl:q-dim}
@@ -1021,13 +1078,23 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
 \begin{proof}
     Suppose that some $f/Z : X/Z \to X/Z$ were to exile $x$ over $S$.
     We show that $f : X \to X$ would then exile $x$ over $S$, too, which is impossible.
-    First, $x \neq \bot_{X/Z}$, as $f/Z$ fixes $\bot_{X/Z}$; so $x \in X$ is not settled for $Z$.
-    Let $f_1, f_2, \dots$ be independent copies of $f$ over $S$.
-    As $S \supseteq \supp(X) \cup \supp(Z)$, $f_1/Z, f_2/Z, \dots$ are independent copies of $f/Z$ over $S$.
-    So $x (f_1/Z) = x$, and hence $x f_1 = x$.
-    And if $x f f_1 \cdots f_n = x$ for some $n$, then also $x (f/Z) (f_1/Z) \cdots (f_n/Z) = x$, as $x$ is not settled;
-    but $f/Z$ exiles $x$.
-    So $f$ would exile $x$ over $S$.
+    First, $x \neq \bot_{X/Z}$, as $f/Z$ fixes $\bot_{X/Z}$; that is, $x \in X$, and $x$ is not settled for $Z$.
+    Let $f_1, f_2, \dots$ be independent copies of $f$ over $S$, i.e.~for all $n \geqslant 1$,
+    \[
+        (f_1, \dots, f_n) \in \Orbit_S(f)^{(n)}, \quad (x, f) \ind_S (f_1, \dots, f_n).
+    \]
+    As $S \supseteq \supp(X) \cup \supp(Z)$, passing from $f_i$ to $f_i / Z$ adds no atoms outside $S$,
+    and commutes with permutations that fix $S$.
+    So $f_1/Z, f_2/Z, \dots$ are independent copies of $f/Z$ over $S$, i.e.~for all $n \geqslant 1$,
+    \[
+        (f_1/Z, \dots, f_n/Z) \in \Orbit_S(f/Z)^{(n)}, \quad (x, f/Z) \ind_S (f_1/Z, \dots, f_n/Z).
+    \]
+    Hence $f$ would exile $x$ over $S$:
+    \begin{itemize}
+        \item $x f_1 = x$, as $x (f_1/Z) = x \neq \bot_{X/Z}$.
+        \item $x f f_1 \cdots f_n \neq x$ for all $n \geqslant 0$.
+        Otherwise, $x (f/Z) (f_1/Z) \cdots (f_n/Z) = x$, as $x$ is not settled for $Z$; but $f/Z$ exiles $x$. \qedhere
+    \end{itemize}
 \end{proof}
 
 \begin{claim}\label{cl:q-infinite}
@@ -1043,7 +1110,7 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
     \]
     A point $x \in X_0$ travels along this path, and at some time it may become settled for $Z$.
     So let
-            \marginnote[-5\baselineskip]{How $f_1 \cdots f_n$ moves the points of $X_0$:\par\smallskip
+            \marginnote[-5\baselineskip]{How $f_1 \cdots f_n$ moves the points of $X_0$; at the bottom, those that $/Z$ collapses to $\bot$:\par\smallskip
             \begin{tikzpicture}[x=0.72cm,y=0.75cm,font=\footnotesize,>=stealth]
             \fill[sketchfill] (0,0) -- (0,1) -- (1,1) -- (1,1.55) -- (3,1.55) -- (3,2.4) -- (6,2.4) -- (6,0) -- cycle;
             \foreach \r/\l in {0/{X_0},1/{X_1},2/{X_2},3/{X_3},4/{X_4},6/{Z}} {
@@ -1069,21 +1136,23 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
         D_i = \{ x \in X_0 : \text{$x f_1 \cdots f_i$ is settled for $Z$} \}, \\
         h_i = (f_1 \cdots f_i) / Z \in \gen{\Delta'}.
     \end{gather*}
-    By Claim~\ref{cl:settled}(b), $D_0 \subseteq D_1 \subseteq \cdots \subseteq D_n$.
+    So $D_0$ consists of exactly the points of $X_0$ that are settled for $Z$.
+    Once settled, always settled: $D_0 \subseteq D_1 \subseteq \cdots \subseteq D_n$, by Claim~\ref{cl:settled}(b).
+
     We first show that $D_{i-1} \neq D_i$ for fewer than $k$ indices $i$.
-    The points of $X_0 / Z$ that $h_i$ sends to the collapsed point are those of $D_i \smallsetminus D_0$,
-    and $\bot_{X_0/Z}$ itself.
+    In $X_0 / Z$, the points of $D_0$ are collapsed to $\bot_{X_0/Z}$;
+    so the points that $h_i$ sends to $\bot_{X_i/Z}$ are $\bot_{X_0/Z}$ and those of $D_i \smallsetminus D_0$.
     As $\gen{\Delta'}$ has only $k$ orbits, these sets lie in at most $k$ orbits;
     so by Lemma~\ref{lem:ladder}(b), applied to $\subseteq$, fewer than $k$ of the inclusions between them are strict.
 
     Now we can describe $f_1 \cdots f_n : X_0 \to Z$, part by part.
     \begin{itemize}
-        \item On $D_0$, it is supported by $\supp(X_0) \cup \supp(Z)$, by Claim~\ref{cl:settled}(c).
+        \item On $X_0 \smallsetminus D_n$, it acts as $h_n$, which also supports this domain.
         \item On $D_i \smallsetminus D_{i-1}$, it acts as $h_{i-1}$, then as $f_i$,
         and then as $f_{i+1} \cdots f_n$ on the settled points of $X_i$,
-        which is supported by $\supp(X_i) \cup \supp(Z)$, for the same reason.
+        which is supported by $\supp(X_i) \cup \supp(Z)$, by Claim~\ref{cl:settled}(c).
         So this part, including its domain, is supported by $\supp(h_{i-1}) \cup \supp(f_i)$.
-        \item On $X_0 \smallsetminus D_n$, it acts as $h_n$.
+        \item On $D_0$, it is supported by $\supp(X_0) \cup \supp(Z)$, for the same reason.
     \end{itemize}
     So $f_1 \cdots f_n$ consists of at most $k + 1$ parts,
     each supported by the supports of at most two morphisms from $\Delta$ or $\gen{\Delta'}$.
@@ -1093,7 +1162,7 @@ We claim that $\Delta'$ is a counterexample of smaller dimension.
 
 \begin{proof}[Proof of Theorem~\ref{thm:main}]
     One half is Lemma~\ref{lem:exile-infinite}.
-            \marginnote[-3\baselineskip]{\begin{tikzpicture}[font=\footnotesize,>=stealth]
+            \marginnote[-8\baselineskip]{\begin{tikzpicture}[font=\footnotesize,>=stealth]
             \node (S) at (0,0) {$\Sigma$}; \node (D) at (0,-3.05) {$\Delta$}; \node (E) at (0,-7.05) {$\Delta'$};
             \draw[->,sketch,thick] (S) -- (D); \draw[->,sketch,thick] (D) -- (E);
             \node[right] at (0.2,0) {smallest counterexample};
